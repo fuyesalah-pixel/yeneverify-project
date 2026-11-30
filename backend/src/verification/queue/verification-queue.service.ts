@@ -16,6 +16,8 @@ import { QUEUE_NAMES } from '../../queue/queue.constants';
 import { AppConfigService } from '../../config/config.service';
 
 export const VERIFICATION_JOB_NAME = 'process-verification';
+/** Text-first submissions use a distinct BullMQ job name for observability. */
+export const VERIFY_TEXT_JOB_NAME = 'verify-text-job';
 // BullMQ forbids ':' inside custom job ids (Custom Id cannot contain
 // ':'), so the dedup prefix uses a dash instead of the natural
 // 'verification:<uuid>' colon form.
@@ -35,10 +37,31 @@ export class VerificationQueueService {
    * BullMQ refuses a second job while the first is still waiting.
    */
   async enqueue(verificationId: string, opts?: { delayMs?: number }): Promise<void> {
+    await this.enqueueNamed(VERIFICATION_JOB_NAME, { verificationId }, opts);
+  }
+
+  /**
+   * Enqueue a text-only verification. Same queue/worker, different job
+   * name so metrics and logs can distinguish the fast path from image jobs.
+   */
+  async enqueueText(verificationId: string, opts?: { delayMs?: number }): Promise<void> {
+    await this.enqueueNamed(
+      VERIFY_TEXT_JOB_NAME,
+      { verificationId, inputKind: 'TEXT_ONLY' },
+      opts,
+    );
+  }
+
+  private async enqueueNamed(
+    name: string,
+    data: Record<string, unknown>,
+    opts?: { delayMs?: number },
+  ): Promise<void> {
+    const verificationId = data.verificationId as string;
     const jobId = `${VERIFICATION_JOB_ID_PREFIX}${verificationId}`;
     await this.queue.add(
-      VERIFICATION_JOB_NAME,
-      { verificationId },
+      name,
+      data,
       {
         jobId,
         attempts: this.config.queue.jobAttempts,

@@ -63,7 +63,8 @@ export interface VerificationDetailDto {
   durationMs: number | null;
   duplicateOf: DuplicateOfDto | null;
   needsSupplementary: SupplementaryPrompt | null;
-  receipt: ReceiptSummaryDto;
+  /** Null for text-only verifications that never uploaded an image. */
+  receipt: ReceiptSummaryDto | null;
   createdAt: string;
   completedAt: string | null;
 }

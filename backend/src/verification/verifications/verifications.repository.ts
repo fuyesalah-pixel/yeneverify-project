@@ -46,11 +46,17 @@ const DETAIL_SELECT = {
 
 export type VerificationDetailRow = Prisma.VerificationGetPayload<{ select: typeof DETAIL_SELECT }>;
 
+export type VerificationInputKindValue = 'IMAGE' | 'TEXT_ONLY';
+export type OcrSourceValue = 'CLIENT' | 'SERVER' | 'QR' | 'NONE';
+
 export type CreatePendingInput = {
   merchantId: string;
   verifiedByUserId: string;
-  receiptId: string;
+  /** Null for text-only submissions; still required for the image path. */
+  receiptId: string | null;
   source: 'TRANSACTION' | 'BILLING';
+  inputKind?: VerificationInputKindValue;
+  ocrSource?: OcrSourceValue;
   /** Client-scanned QR hint; persisted so the queue worker sees it. */
   qrContent?: string | null;
   qrType?: string | null;
@@ -99,6 +105,9 @@ export type VerificationRow = {
   merchantId: string;
   verifiedByUserId: string;
   source: string;
+  /** Legacy fixtures omit these; every real ROW_SELECT row has them. */
+  inputKind?: VerificationInputKindValue;
+  ocrSource?: OcrSourceValue;
   bankCode: string | null;
   bankReference: string | null;
   referenceNormalized: string | null;
@@ -136,6 +145,8 @@ const ROW_SELECT = {
   merchantId: true,
   verifiedByUserId: true,
   source: true,
+  inputKind: true,
+  ocrSource: true,
   bankCode: true,
   bankReference: true,
   referenceNormalized: true,
@@ -270,6 +281,8 @@ export class VerificationsRepository {
         verifiedByUserId: input.verifiedByUserId,
         receiptId: input.receiptId,
         source: input.source,
+        inputKind: input.inputKind ?? 'IMAGE',
+        ocrSource: input.ocrSource ?? 'NONE',
         status: 'PENDING',
         qrContent: input.qrContent ?? null,
         qrType: input.qrType ?? null,

@@ -59,6 +59,16 @@ const pendingRow = (overrides: Partial<VerificationWithReceipt> = {}): Verificat
     ...overrides,
   }) as VerificationWithReceipt;
 
+/** Text-only rows have no receipt relation at all. */
+const textOnlyRow = (overrides: Partial<VerificationWithReceipt> = {}): VerificationWithReceipt =>
+  ({
+    ...row(),
+    inputKind: 'TEXT_ONLY',
+    ocrSource: 'CLIENT',
+    receipt: null,
+    ...overrides,
+  }) as VerificationWithReceipt;
+
 const OCR_TEXT = 'CBE transfer FT26195DBK5W81465291 1200.00 Selam Coffee';
 
 /** Prisma Decimal stand-in for fixtures that read .toNumber(). */
@@ -103,7 +113,7 @@ type Deps = {
   };
   projector: { project: jest.Mock };
   audit: { log: jest.Mock };
-  queue: { enqueue: jest.Mock; retry: jest.Mock };
+  queue: { enqueue: jest.Mock; enqueueText: jest.Mock; retry: jest.Mock };
   receiptsRepo: { findByIdForMerchant: jest.Mock };
   credits: { checkSubmissionAllowed: jest.Mock };
   notifications: { notifyLowBalance: jest.Mock; notifyExhausted: jest.Mock };
@@ -145,7 +155,11 @@ const makeDeps = (stubAdapter: BankAdapter): Deps => ({
   },
   projector: { project: jest.fn() },
   audit: { log: jest.fn() },
-  queue: { enqueue: jest.fn(async () => undefined), retry: jest.fn(async () => undefined) },
+  queue: {
+    enqueue: jest.fn(async () => undefined),
+    enqueueText: jest.fn(async () => undefined),
+    retry: jest.fn(async () => undefined),
+  },
   receiptsRepo: { findByIdForMerchant: jest.fn(async () => receiptRow()) },
   credits: {
     checkSubmissionAllowed: jest.fn(async () => ({
@@ -536,6 +550,78 @@ describe('VerificationsService.process', () => {
 
     const outcome = deps.repo.updateWithOutcome.mock.calls[0][2];
     expect(outcome.metadata.ocr).toEqual({ source: 'client', confidence: 0.9 });
+  });
+
+  // ── Phase 1: text-only rows (no receipt, no image download) ──────────
+
+  it('text-only row uses client OCR directly and never touches storage/server OCR', async () => {
+    const adapter = makeStubAdapter(verifiedAdapterResult());
+    const deps = makeDeps(adapter);
+    const clientText = 'CBE transfer FT26195DBK5W81465291 1200.00 Selam Coffee';
+    deps.repo.loadForProcessing.mockResolvedValue({
+      kind: 'pending',
+      verification: textOnlyRow({
+        clientOcrText: clientText,
+        clientOcrConfidence: decimal(0.9),
+      }),
+    });
+    const service = makeService(deps);
+
+    const result = await service.process(input());
+
+    expect(result.status).toBe('VERIFIED');
+    expect(deps.storage.getObject).not.toHaveBeenCalled();
+    expect(deps.ocr.recognize).not.toHaveBeenCalled();
+    expect(deps.repo.persistOcr).toHaveBeenCalledWith('verif-1', clientText, 0.9);
+    expect(adapter.extractReference).toHaveBeenCalledWith(clientText);
+    expect(adapter.verify).toHaveBeenCalledWith(expect.objectContaining({ rawOcrText: clientText }));
+  });
+
+  it('text-only row with a usable QR hint skips OCR as the primary hint', async () => {
+    const adapter = makeStubAdapter(verifiedAdapterResult());
+    const deps = makeDeps(adapter);
+    deps.repo.loadForProcessing.mockResolvedValue({
+      kind: 'pending',
+      verification: textOnlyRow({
+        qrContent: 'CBE FT26195DBK5W81465291',
+        qrType: 'reference',
+        clientOcrText: 'ignored because QR wins',
+        clientOcrConfidence: decimal(0.9),
+      }),
+    });
+    const service = makeService(deps);
+
+    const result = await service.process(input());
+
+    expect(result.status).toBe('VERIFIED');
+    expect(deps.storage.getObject).not.toHaveBeenCalled();
+    expect(deps.ocr.recognize).not.toHaveBeenCalled();
+    expect(deps.repo.persistOcr).not.toHaveBeenCalled();
+    expect(adapter.extractReference).not.toHaveBeenCalled();
+    expect(adapter.verify).toHaveBeenCalledWith(
+      expect.objectContaining({ reference: 'FT26195DBK5W81465291', rawOcrText: '' }),
+    );
+  });
+
+  it('text-only row below the OCR confidence floor fails cleanly without downloading an image', async () => {
+    const adapter = makeStubAdapter(verifiedAdapterResult());
+    const deps = makeDeps(adapter);
+    deps.repo.loadForProcessing.mockResolvedValue({
+      kind: 'pending',
+      verification: textOnlyRow({
+        clientOcrText: 'garbage text',
+        clientOcrConfidence: decimal(0.4),
+      }),
+    });
+    const service = makeService(deps);
+
+    const result = await service.process(input());
+
+    expect(result.status).toBe('ERROR');
+    expect(result.errorCode).toBe('VERIFICATION_OCR_FAILED');
+    expect(deps.storage.getObject).not.toHaveBeenCalled();
+    expect(deps.ocr.recognize).not.toHaveBeenCalled();
+    expect(adapter.verify).not.toHaveBeenCalled();
   });
 
   it('client OCR at/below the floor falls back to the server provider', async () => {
@@ -952,6 +1038,74 @@ describe('VerificationsService 13E.3 HTTP surface', () => {
     const auditEntry = deps.audit.log.mock.calls[0][0];
     expect(auditEntry.metadata.clientOcr).toEqual({ provided: true, confidence: 0.9 });
     expect(JSON.stringify(auditEntry)).not.toContain('FT26195');
+  });
+
+  it('submitText: creates a TEXT_ONLY row with no receipt and enqueues a text job', async () => {
+    const deps = makeDeps(makeStubAdapter(verifiedAdapterResult()));
+    deps.repo.createPending = jest.fn(async () => ({ ...row(), createdAt: new Date() }));
+    const service = makeService(deps);
+
+    const res = await service.submitText({
+      user: user('MERCHANT'),
+      merchantId: 'merchant-1',
+      dto: {
+        clientOcrText: 'CBE transfer FT26195DBK5W81465291',
+        clientOcrConfidence: 0.9,
+        source: 'TRANSACTION',
+        qrContent: 'CBE FT26195DBK5W81465291',
+        qrType: 'reference',
+      },
+      requestId: 'req-text',
+    });
+
+    expect(res.status).toBe('PENDING');
+    expect(deps.receiptsRepo.findByIdForMerchant).not.toHaveBeenCalled();
+    expect(deps.repo.createPending).toHaveBeenCalledWith(
+      expect.objectContaining({
+        merchantId: 'merchant-1',
+        verifiedByUserId: 'user-1',
+        receiptId: null,
+        inputKind: 'TEXT_ONLY',
+        ocrSource: 'QR',
+        clientOcrText: 'CBE transfer FT26195DBK5W81465291',
+        clientOcrConfidence: 0.9,
+        qrType: 'reference',
+      }),
+    );
+    expect(deps.audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'verification.submitted_text' }),
+    );
+    const auditEntry = deps.audit.log.mock.calls[0][0];
+    expect(JSON.stringify(auditEntry)).not.toContain('FT26195');
+    expect(deps.queue.enqueue).not.toHaveBeenCalled();
+    expect(deps.queue.enqueueText).toHaveBeenCalledWith('verif-1');
+  });
+
+  it('submitText: credit gate rejects before creating a row or enqueuing', async () => {
+    const deps = makeDeps(makeStubAdapter(verifiedAdapterResult()));
+    deps.credits.checkSubmissionAllowed = jest.fn(async () => ({
+      allowed: false,
+      balance: 0n,
+      unlimited: false,
+      lowBalance: false,
+      reason: 'EXHAUSTED',
+    }));
+    deps.repo.createPending = jest.fn();
+    const service = makeService(deps);
+
+    await expect(
+      service.submitText({
+        user: user('MERCHANT'),
+        merchantId: 'merchant-1',
+        dto: {
+          clientOcrText: 'CBE transfer FT26195DBK5W81465291',
+          clientOcrConfidence: 0.9,
+          source: 'TRANSACTION',
+        },
+      }),
+    ).rejects.toBeInstanceOf(CreditsExhaustedError);
+    expect(deps.repo.createPending).not.toHaveBeenCalled();
+    expect(deps.queue.enqueueText).not.toHaveBeenCalled();
   });
 
   it('submit: sub-merchant cannot verify another user\u2019s receipt', async () => {

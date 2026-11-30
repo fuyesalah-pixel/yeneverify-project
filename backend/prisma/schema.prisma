@@ -118,6 +118,26 @@ enum VerificationInput {
   @@map("verification_input")
 }
 
+/// How the verification payload reached the backend. Image-backed rows
+/// keep the default IMAGE; text-only rows bypass receipt/R2 entirely.
+enum VerificationInputKind {
+  IMAGE
+  TEXT_ONLY
+
+  @@map("verification_input_kind")
+}
+
+/// Which text source actually fed bank detection. Client/QR values are
+/// hints only — the bank adapter still decides the verdict.
+enum OcrSource {
+  CLIENT
+  SERVER
+  QR
+  NONE
+
+  @@map("ocr_source")
+}
+
 enum TransactionStatus {
   PENDING
   VERIFIED
@@ -626,41 +646,43 @@ model Receipt {
 /// Central verification record. One per attempt (transaction or billing).
 /// Source of truth for all OCR + adapter pipeline results.
 model Verification {
-  id                  String             @id @db.Uuid
-  merchantId          String             @map("merchant_id") @db.Uuid
-  verifiedByUserId    String             @map("verified_by_user_id") @db.Uuid
-  receiptId           String             @map("receipt_id") @db.Uuid
+  id                  String                @id @db.Uuid
+  merchantId          String                @map("merchant_id") @db.Uuid
+  verifiedByUserId    String                @map("verified_by_user_id") @db.Uuid
+  receiptId           String?               @map("receipt_id") @db.Uuid
+  inputKind           VerificationInputKind @default(IMAGE) @map("input_kind")
+  ocrSource           OcrSource             @default(NONE) @map("ocr_source")
   source              VerificationSource
-  bankCode            BankCode?          @map("bank_code")
-  bankReference       String?            @map("bank_reference")
-  referenceNormalized String?            @map("reference_normalized")
-  amountMinor         BigInt?            @map("amount_minor")
-  senderName          String?            @map("sender_name")
-  receiverName        String?            @map("receiver_name")
-  paidAt              DateTime?          @map("paid_at") @db.Timestamptz(6)
-  status              VerificationStatus @default(PENDING)
-  ocrRawText          String?            @map("ocr_raw_text")
-  ocrConfidence       Decimal?           @map("ocr_confidence") @db.Decimal(4, 3)
+  bankCode            BankCode?             @map("bank_code")
+  bankReference       String?               @map("bank_reference")
+  referenceNormalized String?               @map("reference_normalized")
+  amountMinor         BigInt?               @map("amount_minor")
+  senderName          String?               @map("sender_name")
+  receiverName        String?               @map("receiver_name")
+  paidAt              DateTime?             @map("paid_at") @db.Timestamptz(6)
+  status              VerificationStatus    @default(PENDING)
+  ocrRawText          String?               @map("ocr_raw_text")
+  ocrConfidence       Decimal?              @map("ocr_confidence") @db.Decimal(4, 3)
   /// Client-scanned QR hint (v1.8.4). Never trusted as a verdict.
-  qrContent           String?            @map("qr_content")
-  qrType              String?            @map("qr_type")
+  qrContent           String?               @map("qr_content")
+  qrType              String?               @map("qr_type")
   /// On-device ML Kit OCR hint (v1.8.5). Preferred over server OCR
   /// only above the confidence floor; the verdict is still server-side.
-  clientOcrText       String?            @map("client_ocr_text")
-  clientOcrConfidence Decimal?           @map("client_ocr_confidence") @db.Decimal(4, 3)
-  adapterMetadata     Json?              @map("adapter_metadata")
-  errorCode           String?            @map("error_code")
-  errorMessage        String?            @map("error_message")
-  durationMs          Int?               @map("duration_ms")
-  attemptCount        Int                @default(1) @map("attempt_count")
-  startedAt           DateTime           @default(now()) @map("started_at") @db.Timestamptz(6)
-  completedAt         DateTime?          @map("completed_at") @db.Timestamptz(6)
-  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  clientOcrText       String?               @map("client_ocr_text")
+  clientOcrConfidence Decimal?              @map("client_ocr_confidence") @db.Decimal(4, 3)
+  adapterMetadata     Json?                 @map("adapter_metadata")
+  errorCode           String?               @map("error_code")
+  errorMessage        String?               @map("error_message")
+  durationMs          Int?                  @map("duration_ms")
+  attemptCount        Int                   @default(1) @map("attempt_count")
+  startedAt           DateTime              @default(now()) @map("started_at") @db.Timestamptz(6)
+  completedAt         DateTime?             @map("completed_at") @db.Timestamptz(6)
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   merchant             Merchant              @relation(fields: [merchantId], references: [id])
   verifiedBy           User                  @relation("VerificationActor", fields: [verifiedByUserId], references: [id])
-  receipt              Receipt               @relation(fields: [receiptId], references: [id])
+  receipt              Receipt?              @relation(fields: [receiptId], references: [id])
   transaction          Transaction?
   review               VerificationReview?
   creditTxs            CreditTransaction[]

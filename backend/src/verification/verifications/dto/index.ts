@@ -13,6 +13,7 @@ export {
   type ListVerificationsQuery,
 } from './list-verifications.query';
 export { RequestReviewDtoSchema, type RequestReviewDto } from './request-review.dto';
+export { VerifyTextDtoSchema, type VerifyTextDto } from './verify-text.dto';
 export type {
   VerificationSubmittedResponseDto,
   VerificationDetailDto,

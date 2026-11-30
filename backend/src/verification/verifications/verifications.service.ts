@@ -56,6 +56,7 @@ import type {
   RequestReviewDto,
   VerificationDetailDto,
   VerificationListResponseDto,
+  VerifyTextDto,
 } from './dto';
 import type { VerificationSubmittedResponseDto } from './dto/verification-response.dto';
 import { detailFromRow, duplicateReferenceFromMetadata, listFromRows } from './response-mapper';
@@ -111,7 +112,12 @@ export class VerificationsService {
     }
 
     const { verification } = loaded;
-    if (!verification.receipt || verification.receipt.deletedAt) {
+    // Text-only rows deliberately have no receipt. Image-backed rows keep
+    // the existing invariant so a missing/deleted object still fails loudly.
+    if (
+      verification.inputKind !== 'TEXT_ONLY' &&
+      (!verification.receipt || verification.receipt.deletedAt)
+    ) {
       throw new VerificationReceiptMissingError(
         verification.id,
         verification.receipt?.id ?? 'none',
@@ -168,7 +174,7 @@ export class VerificationsService {
         ocrSource = 'client';
         // Canonicalize immediately so a retry never re-runs anything.
         await this.repo.persistOcr(verification.id, clientOcr.text, clientOcr.confidence);
-      } else {
+      } else if (verification.receipt) {
         try {
           const bytes = await this.storage.getObject(verification.receipt.storageKey);
           const ocr = await this.ocr.recognize(bytes, verification.receipt.mimeType);
@@ -188,6 +194,15 @@ export class VerificationsService {
             metadata: { stage: 'ocr', reason: err instanceof Error ? err.message : 'unknown' },
           });
         }
+      } else {
+        // Text-only submissions have no image to re-read. A hint below the
+        // confidence floor is not enough to route to a bank adapter.
+        return this.finalize(input, startedAt, {
+          status: 'ERROR',
+          errorCode: 'VERIFICATION_OCR_FAILED',
+          errorMessage: 'Text-only submission did not contain usable OCR text.',
+          metadata: { stage: 'ocr', reason: 'no usable client OCR and no receipt image' },
+        });
       }
     }
 
@@ -414,6 +429,85 @@ export class VerificationsService {
     await this.queue.enqueue(row.id);
 
     this.logger.log(`Verification ${row.id} submitted by ${user.id} (source=${dto.source})`);
+
+    return {
+      verificationId: row.id,
+      status: 'PENDING' as const,
+      createdAt: new Date().toISOString(),
+      credits: {
+        balance: gate.balance.toString(),
+        unlimited: gate.unlimited,
+        lowBalance: gate.lowBalance,
+      },
+    };
+  }
+
+  /**
+   * Text-first submission (Phase 1). No receipt row, no storage object:
+   * the worker consumes the supplied OCR/QR hints directly. The text is
+   * still only a hint — bank detection, extraction and verdict stay here
+   * on the server.
+   */
+  async submitText(input: {
+    user: AuthUser;
+    merchantId: string;
+    dto: VerifyTextDto;
+    requestId?: string;
+  }): Promise<VerificationSubmittedResponseDto> {
+    const { user, merchantId, dto } = input;
+
+    // Same credit gate as the image path, before any row is created.
+    const gate = await this.credits.checkSubmissionAllowed(merchantId);
+    if (!gate.allowed) {
+      if (gate.reason === 'SUBSCRIPTION_EXPIRED') {
+        throw new CreditsSubscriptionExpiredError(merchantId);
+      }
+      throw new CreditsExhaustedError(gate.balance);
+    }
+    if (gate.lowBalance) {
+      this.notifications
+        .notifyLowBalance(merchantId, gate.balance)
+        .catch((err: unknown) =>
+          this.logger.warn(
+            `verification.low_balance.notify_failed error=${err instanceof Error ? err.message : String(err)}`,
+          ),
+        );
+    }
+
+    const row = await this.repo.createPending({
+      merchantId,
+      verifiedByUserId: user.id,
+      receiptId: null,
+      source: dto.source,
+      inputKind: 'TEXT_ONLY',
+      ocrSource: dto.qrContent ? 'QR' : 'CLIENT',
+      qrContent: dto.qrContent ?? null,
+      qrType: dto.qrType ?? null,
+      clientOcrText: dto.clientOcrText,
+      clientOcrConfidence: dto.clientOcrConfidence,
+    });
+
+    this.audit.log({
+      actorType: 'USER',
+      actorUserId: user.id,
+      action: 'verification.submitted_text',
+      targetType: 'verification',
+      targetId: row.id,
+      requestId: input.requestId,
+      metadata: {
+        merchantId,
+        source: dto.source,
+        // Presence/confidence only — raw OCR text never enters the audit ledger.
+        clientOcr: { provided: true, confidence: dto.clientOcrConfidence },
+        qrType: dto.qrType ?? null,
+        hintBankCode: dto.hintBankCode ?? null,
+        hintReferenceProvided: dto.hintReference !== undefined,
+      },
+    });
+
+    await this.queue.enqueueText(row.id);
+
+    this.logger.log(`Text verification ${row.id} submitted by ${user.id} (source=${dto.source})`);
 
     return {
       verificationId: row.id,

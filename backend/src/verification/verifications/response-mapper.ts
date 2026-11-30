@@ -90,7 +90,9 @@ export function listFromRows(
   return { data: rows.map(mapSummary), meta };
 }
 
-function mapReceiptSummary(row: VerificationDetailRow): ReceiptSummaryDto {
+function mapReceiptSummary(row: VerificationDetailRow): ReceiptSummaryDto | null {
+  // Text-only verifications have no receipt row by design.
+  if (!row.receipt) return null;
   return {
     id: row.receipt.id,
     mimeType: row.receipt.mimeType,

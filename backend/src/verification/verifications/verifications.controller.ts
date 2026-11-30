@@ -2,6 +2,7 @@
 // Yene Verify — Verifications Controller (13E.3)
 //
 // POST   /api/v1/verifications            submit (202)
+// POST   /api/v1/verifications/verify-text submit text-only (202)
 // GET    /api/v1/verifications            list (200, paginated)
 // GET    /api/v1/verifications/:id        detail (200)
 // POST   /api/v1/verifications/:id/retry  retry ERROR/NEEDS_REVIEW (202)
@@ -35,6 +36,8 @@ import {
   ListVerificationsQuerySchema,
   RequestReviewDto,
   RequestReviewDtoSchema,
+  VerifyTextDto,
+  VerifyTextDtoSchema,
 } from './dto';
 import {
   VerificationDetailDto,
@@ -83,6 +86,28 @@ export class VerificationsController {
     @Body(new ZodValidationPipe(CreateVerificationDtoSchema)) dto: CreateVerificationDto,
   ): Promise<VerificationSubmittedResponseDto> {
     return this.service.submit({
+      user,
+      merchantId: this.merchantId(tenant),
+      dto,
+    });
+  }
+
+  // ── POST /verifications/verify-text ───────────────────────────────────
+
+  @Post('verify-text')
+  @UseGuards(VerificationSubmitRateGuard)
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Verify from on-device OCR text without uploading an image' })
+  @ApiResponse({ status: 202, description: 'Text verification queued' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 429, description: 'Submission rate limit exceeded' })
+  async submitText(
+    @CurrentUser() user: AuthUser,
+    @CurrentTenant() tenant: { merchantId: string } | undefined,
+    @Body(new ZodValidationPipe(VerifyTextDtoSchema)) dto: VerifyTextDto,
+  ): Promise<VerificationSubmittedResponseDto> {
+    return this.service.submitText({
       user,
       merchantId: this.merchantId(tenant),
       dto,

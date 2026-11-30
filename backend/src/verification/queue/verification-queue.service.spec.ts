@@ -116,6 +116,16 @@ describe('VerificationQueueService', () => {
     expect(queueMock.added[0].name).toBe('process-verification');
   });
 
+  it('enqueueText uses the dedicated verify-text-job name and payload', async () => {
+    await service.enqueueText('vid-text');
+    expect(queueMock.added[0].name).toBe('verify-text-job');
+    expect(queueMock.added[0].data).toEqual({
+      verificationId: 'vid-text',
+      inputKind: 'TEXT_ONLY',
+    });
+    expect(queueMock.added[0].opts['jobId']).toBe('verification-vid-text');
+  });
+
   // ── jobId dedup (BullMQ contract) ─────────────────────────────────────
 
   it('two enqueues for the same verificationId produce ONE job', async () => {
