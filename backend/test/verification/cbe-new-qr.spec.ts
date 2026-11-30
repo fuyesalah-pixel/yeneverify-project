@@ -56,9 +56,9 @@ const htmlResponse = (html: string): AxiosResponse<string> =>
     headers: { 'content-type': 'text/html; charset=utf-8' },
   }) as AxiosResponse<string>;
 
-const httpError = (status: number): unknown =>
+const httpError = (status: number, data?: unknown): unknown =>
   Object.assign(new Error(`HTTP ${status}`), {
-    response: { status },
+    response: { status, data },
   });
 
 class FakeNewClient {
@@ -262,10 +262,33 @@ describe('CbeAdapter — new-system QR route', () => {
     expect(http.get).not.toHaveBeenCalled();
   });
 
-  it('API 404 → FAKE, definitive', async () => {
+  it('API 500 with Invalid V2 token → FAKE, definitive', async () => {
     const http = oldSystemHttp();
     const client = new FakeNewClient(async () => {
-      throw httpError(404);
+      throw httpError(500, { detail: 'Security Alert: Invalid V2 token!' });
+    });
+    const adapter = makeAdapter(http, client);
+
+    const result = await adapter.verify({
+      reference: SHORT_ID,
+      referenceNormalized: SHORT_ID.toUpperCase(),
+      supplementary: { qrUrl: QR_URL },
+      rawOcrText: '',
+      merchantId: 'merchant-1',
+      requestId: 'req-cbe-new',
+    });
+
+    expect(result.status).toBe('FAKE');
+    if (result.status !== 'FAKE') throw new Error('expected FAKE');
+    expect(result.retryable).toBe(false);
+    expect(result.metadata?.source).toBe('cbe-new-json');
+    expect(http.get).not.toHaveBeenCalled();
+  });
+
+  it('API 404 with definitive body → FAKE, definitive', async () => {
+    const http = oldSystemHttp();
+    const client = new FakeNewClient(async () => {
+      throw httpError(404, 'Receipt not found');
     });
     const adapter = makeAdapter(http, client);
 

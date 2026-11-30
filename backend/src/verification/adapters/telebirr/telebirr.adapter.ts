@@ -2,26 +2,111 @@
 // Yene Verify — Telebirr Bank Adapter
 //
 // Telebirr's receipt page (transactioninfo.ethiotelecom.et) is a
-// React shell: plain HTTP returns nothing useful, so this adapter
-// is the one consumer of BrowserPool — headless render, then the
-// shared parsers.
+// server-rendered HTML document: a plain HTTPS GET returns the
+// full bilingual receipt. (It used to be treated as a JS shell and
+// rendered with Puppeteer, which also required Chromium in the
+// runtime image — neither is needed.)
+//
+// Two operational notes:
+//   • the host answers Ethiopian IPs only, so production needs an
+//     in-region egress. TELEBIRR_PROXY_URL routes just this adapter
+//     through such a proxy.
+//   • OCR of the Telebirr app's receipt screen often has no
+//     "telebirr" word (it is a logo image), so detect() also
+//     recognises the receipt's field signature.
 //
 // Contract with 13E: this adapter only reports what the bank
 // receipt says. Comparing it with the merchant's expectation
 // (amount, receiver, date) is the verification service's job.
 // ============================================================
 
+import { HttpService } from '@nestjs/axios';
 import { Injectable } from '@nestjs/common';
+import { firstValueFrom } from 'rxjs';
 import { AppConfigService } from '../../../config/config.service';
 import type { BankAdapter, VerifyInput, VerifyResult } from '../adapter.interface';
 import { AdapterBase } from '../adapter.base';
-import { BrowserPool } from '../../browser/browser-pool';
 import { REFERENCE_PATTERNS, normalizeReference } from '../../regex/reference-patterns';
 import { extractLabeledValue } from '../shared/label-extractor';
 import { parseTelebirrReceipt } from './telebirr.parser';
 import { ERROR_CODES } from '../../../common/constants/error-codes';
+import {
+  classifyBankResponse,
+  classifiedFailure,
+  responseBodyText,
+} from '../shared/response-classifier';
 
-const TELEBIRR_BASE_URL = 'https://transactioninfo.ethiotelecom.et/receipt';
+const TELEBIRR_BASE_URL = 'https://transactioninfo.ethiotelecom.et';
+
+/** Brand mentions — present on the web receipt and many screenshots. */
+const BRAND_RE = /\btelebirr\b|\btele\s*birr\b|ethio\s*telecom|ethiotelecom|ቴሌብር/i;
+
+/** Reference prefixes published for Telebirr transaction numbers. */
+const REFERENCE_PREFIXES = [
+  'TBR',
+  'DEV',
+  'DF',
+  'DET',
+  'CHQ',
+  'DAB',
+  'DJA',
+  'DEL',
+  'ADQ',
+  'DEP',
+  'CHG',
+];
+
+const REFERENCE_TOKEN_RE = /[A-Z0-9]{8,20}/g;
+
+export interface ParsedProxy {
+  protocol: string;
+  host: string;
+  port: number;
+  auth?: { username: string; password: string };
+}
+
+/** Parse `http://user:pass@host:port` into axios' proxy config shape. */
+export function parseProxyUrl(raw: string | undefined | null): ParsedProxy | undefined {
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return undefined;
+    return {
+      protocol: url.protocol.replace(':', ''),
+      host: url.hostname,
+      port: Number(url.port || (url.protocol === 'https:' ? 443 : 80)),
+      ...(url.username
+        ? {
+            auth: {
+              username: decodeURIComponent(url.username),
+              password: decodeURIComponent(url.password),
+            },
+          }
+        : {}),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/** True for a token shaped like a Telebirr transaction number. */
+export function looksLikeTelebirrReference(value: string): boolean {
+  const token = value.replace(/[^A-Za-z0-9]/g, '');
+  if (token.length < 8 || token.length > 20) return false;
+  // Real numbers mix letters and digits (DKJ3DDZRH3, DFD1U83ETH);
+  // merchant names are letters-only and amounts are digits-only.
+  return /[A-Za-z]/.test(token) && /\d/.test(token);
+}
+
+/** Higher = more likely a transaction number, not a name or a date. */
+function referenceScore(token: string): number {
+  let score = 0;
+  if (REFERENCE_PREFIXES.some((prefix) => token.startsWith(prefix))) score += 3;
+  if (token.length === 10) score += 2;
+  if (/[A-Z]/.test(token) && /\d/.test(token)) score += 2;
+  if (token === token.toUpperCase()) score += 1;
+  return score;
+}
 
 @Injectable()
 export class TelebirrAdapter extends AdapterBase implements BankAdapter {
@@ -29,123 +114,186 @@ export class TelebirrAdapter extends AdapterBase implements BankAdapter {
   readonly displayName = 'Telebirr';
 
   constructor(
-    private readonly pool: BrowserPool,
+    private readonly http: HttpService,
     private readonly config: AppConfigService,
   ) {
     super(config);
   }
 
+  /**
+   * The Telebirr app's receipt screen shows "Transaction Number",
+   * "Transaction Time", "Transaction To" and "Successful" without
+   * ever printing the brand name, so match that field signature too.
+   */
+  private hasReceiptSignature(text: string): boolean {
+    const hasReference = /transaction\s*(?:number|no)/i.test(text);
+    const hasTelecomFields =
+      /transaction\s*(?:time|type|to|amount)/i.test(text) || /credited\s*party/i.test(text);
+    const hasOutcome = /\b(?:successful|completed|finished|success)\b/i.test(text);
+    return hasReference && hasTelecomFields && hasOutcome;
+  }
+
   detect(rawOcrText: string): boolean {
-    return /\b(telebirr|ethio\s*telecom|ethiotelecom)\b/i.test(rawOcrText);
+    return BRAND_RE.test(rawOcrText) || this.hasReceiptSignature(rawOcrText);
+  }
+
+  detectConfidence(rawOcrText: string): number {
+    if (BRAND_RE.test(rawOcrText)) return 0.9;
+    return this.hasReceiptSignature(rawOcrText) ? 0.7 : 0;
   }
 
   extractReference(rawOcrText: string): string | null {
+    // 1. Label-anchored: "Transaction Number: DKJ3DDZRH3". The label
+    //    may be followed by an unrelated token on jumbled OCR, so the
+    //    candidate has to look like a transaction number.
     const labeled = extractLabeledValue(rawOcrText, {
-      labels: ['Transaction Number', 'Transaction ID', 'Reference'],
-      validator: REFERENCE_PATTERNS.TELEBIRR,
+      labels: ['Transaction Number', 'Transaction No', 'Invoice No', 'Transaction ID', 'Reference'],
+      validator: /[A-Za-z0-9]{8,20}/,
     });
-    if (labeled) return normalizeReference(labeled);
+    if (labeled && looksLikeTelebirrReference(labeled)) {
+      return normalizeReference(labeled);
+    }
 
-    const match = rawOcrText.match(REFERENCE_PATTERNS.TELEBIRR);
-    return match ? normalizeReference(match[0]) : null;
+    // 2. Whole-text scan with a shape score. Merchant names fail the
+    //    letter+digit requirement; dates/amounts fail the length or
+    //    letter requirement.
+    const candidates = rawOcrText.match(REFERENCE_TOKEN_RE) ?? [];
+    const best = candidates
+      .filter((token) => looksLikeTelebirrReference(token))
+      .filter((token) => !REFERENCE_PATTERNS.CBE.test(token))
+      .map((token) => ({ token, score: referenceScore(token) }))
+      .sort((a, b) => b.score - a.score)[0];
+
+    return best ? normalizeReference(best.token) : null;
   }
 
   protected async doVerify(input: VerifyInput): Promise<VerifyResult> {
-    // Headless is disabled in bare test/dev environments without
-    // Chromium — retryable so the queue can pick it up later.
+    // The flag now gates the adapter itself (the receipt page needs no
+    // headless browser). Kept under its historical env name.
     if (!this.config.telebirr.headlessEnabled) {
       return {
         status: 'ERROR',
         errorCode: ERROR_CODES.BANK_ADAPTER_UNAVAILABLE,
-        errorMessage: 'Telebirr headless disabled in this environment',
+        errorMessage: 'Telebirr adapter is disabled in this environment',
         retryable: true,
       };
     }
 
-    const url = `${TELEBIRR_BASE_URL}/${encodeURIComponent(input.referenceNormalized)}`;
-    let page: Awaited<ReturnType<BrowserPool['getPage']>> | null = null;
+    // TELEBIRR_PROXY_URL acts as a reverse-proxy base URL: the adapter
+    // sends a plain GET to `${proxyUrl}/receipt/{ref}` instead of the
+    // Telebirr host directly. This works with Cloudflare Workers and
+    // Tunnels (HTTP only, no CONNECT). Empty = direct (Ethiopian IP).
+    const baseUrl = this.config.telebirr.proxyUrl || TELEBIRR_BASE_URL;
+    const url = `${baseUrl}/receipt/${encodeURIComponent(input.referenceNormalized)}`;
+
+    let html: string;
     try {
-      page = await this.pool.getPage();
-      await page.goto(url, {
-        waitUntil: 'networkidle2',
-        timeout: this.config.bankAdapters.timeoutMs,
-      });
-      // The React app either fills the receipt table or renders an
-      // invalid/missing marker. Either outcome ends the wait.
-      await page
-        .waitForFunction(
-          () => {
-            const text = document.body.innerText;
-            return (
-              text.includes('Payer Name') ||
-              text.includes('Transaction Number') ||
-              text.includes('not found') ||
-              text.includes('Invalid')
-            );
+      const response = await firstValueFrom(
+        this.http.get<string>(url, {
+          timeout: this.config.bankAdapters.timeoutMs,
+          responseType: 'text',
+          headers: {
+            'User-Agent': this.config.bankAdapters.userAgent,
+            Accept: 'text/html,application/xhtml+xml',
+            'Accept-Language': 'en,am;q=0.8',
           },
-          { timeout: 8000 },
-        )
-        .catch(() => {});
-
-      const html = await page.content();
-      const parsed = parseTelebirrReceipt(html);
-
-      if (!parsed.found) {
-        return {
-          status: 'FAKE',
-          errorCode: 'BANK_REFERENCE_NOT_FOUND',
-          errorMessage: 'Telebirr receipt not found',
-          retryable: false,
-          metadata: { reference: input.referenceNormalized },
-        };
+          validateStatus: (status) => status >= 200 && status < 500,
+          maxRedirects: 3,
+        }),
+      );
+      html = typeof response.data === 'string' ? response.data : String(response.data ?? '');
+      if (response.status >= 400) {
+        return classifiedFailure(
+          classifyBankResponse('TELEBIRR', response.status, html),
+          {
+            httpStatus: response.status,
+            reference: input.referenceNormalized,
+          },
+        );
       }
-
-      const missing: string[] = [];
-      if (parsed.amountMinor === null) missing.push('amount');
-      if (!parsed.senderName) missing.push('sender');
-      if (!parsed.receiverName) missing.push('receiver');
-      if (!parsed.paidAt) missing.push('date');
-      if (missing.length > 0) {
-        return {
-          status: 'ERROR',
-          errorCode: ERROR_CODES.BANK_ADAPTER_ERROR,
-          errorMessage: 'Telebirr receipt parsed but required fields missing',
-          retryable: false,
-          metadata: { missing },
-        };
-      }
-
-      return {
-        status: 'VERIFIED',
-        bankReference: parsed.reference || input.referenceNormalized,
-        amountMinor: parsed.amountMinor!,
-        currency: 'ETB',
-        senderName: parsed.senderName,
-        receiverName: parsed.receiverName,
-        paidAt: parsed.paidAt!,
-        metadata: { source: 'telebirr-headless' },
-      };
     } catch (err) {
-      // Name check, not instanceof: importing puppeteer's error class
-      // as a value would pull the whole ESM bundle into every unit test.
-      const isTimeout = err instanceof Error && err.name === 'TimeoutError';
+      const error = err as {
+        code?: string;
+        response?: { status?: number; data?: unknown };
+      };
+      const code = error.code ?? '';
+      const status = error.response?.status ?? null;
+      const classified = classifyBankResponse(
+        'TELEBIRR',
+        status,
+        responseBodyText(error.response?.data),
+      );
+      const isTimeout = code === 'ECONNABORTED' || code === 'ETIMEDOUT';
       return {
         status: 'ERROR',
-        errorCode: isTimeout ? ERROR_CODES.BANK_ADAPTER_TIMEOUT : ERROR_CODES.BANK_ADAPTER_ERROR,
-        errorMessage: 'Telebirr headless fetch failed',
-        retryable: true,
+        errorCode: isTimeout
+          ? ERROR_CODES.BANK_ADAPTER_TIMEOUT
+          : (classified.errorCode ?? ERROR_CODES.BANK_ADAPTER_UNAVAILABLE),
+        errorMessage: classified.errorMessage ?? 'Telebirr is temporarily unavailable.',
+        // Unreachable, rate-limited and 5xx answers are all safe to retry.
+        retryable: classified.retryable,
+        metadata: {
+          reason: (err as Error).message,
+          httpStatus: status,
+          ...(this.config.telebirr.proxyUrl ? { proxyUrl: this.config.telebirr.proxyUrl } : {}),
+        },
       };
-    } finally {
-      // Slot hygiene proof: even a throwing doVerify frees its slot,
-      // so the pool keeps serving later verifications.
-      if (page) {
-        await page.close().catch(() => {});
-        this.pool.release();
-      }
     }
+
+    const parsed = parseTelebirrReceipt(html);
+
+    if (!parsed.found) {
+      // A 200 with an unrecognised or blank page is ambiguous, not evidence
+      // of a forged receipt. Retry rather than accusing the customer.
+      return classifiedFailure(
+        classifyBankResponse('TELEBIRR', 200, html),
+        { reference: input.referenceNormalized, httpStatus: 200 },
+      );
+    }
+
+    const missing: string[] = [];
+    if (parsed.amountMinor === null) missing.push('amount');
+    if (!parsed.senderName) missing.push('sender');
+    if (!parsed.receiverName) missing.push('receiver');
+    if (!parsed.paidAt) missing.push('date');
+    if (missing.length > 0) {
+      return {
+        status: 'ERROR',
+        errorCode: ERROR_CODES.BANK_ADAPTER_ERROR,
+        errorMessage: 'Telebirr receipt parsed but required fields missing',
+        retryable: false,
+        metadata: { missing },
+      };
+    }
+
+    return {
+      status: 'VERIFIED',
+      bankReference: parsed.reference || input.referenceNormalized,
+      amountMinor: parsed.amountMinor!,
+      currency: 'ETB',
+      senderName: parsed.senderName,
+      receiverName: parsed.receiverName,
+      paidAt: parsed.paidAt!,
+      metadata: { source: 'telebirr-html' },
+    };
   }
 
   async health(): Promise<boolean> {
-    return this.config.telebirr.headlessEnabled ? this.pool.health() : true;
+    if (!this.config.telebirr.headlessEnabled) return true;
+    const baseUrl = this.config.telebirr.proxyUrl || TELEBIRR_BASE_URL;
+    try {
+      const response = await firstValueFrom(
+        this.http.get<string>(`${baseUrl}/health`, {
+          timeout: 4000,
+          responseType: 'text',
+          headers: { 'User-Agent': this.config.bankAdapters.userAgent },
+          validateStatus: () => true,
+          maxRedirects: 2,
+        }),
+      );
+      return response.status > 0;
+    } catch {
+      return false;
+    }
   }
 }

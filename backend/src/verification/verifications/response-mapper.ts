@@ -48,6 +48,11 @@ export function supplementaryFromMetadata(
     : null;
 }
 
+/** Only an explicit `true` persisted by the verdict resolver is retryable. */
+export function retryableFromMetadata(meta: VerificationMetadata | null): boolean {
+  return meta?.['retryable'] === true;
+}
+
 function isoOrNull(date: Date | null): string | null {
   return date ? date.toISOString() : null;
 }
@@ -118,6 +123,7 @@ export function detailFromRow(
     ocrConfidence: row.ocrConfidence?.toNumber() ?? null,
     errorCode: row.errorCode,
     errorMessage: row.errorMessage,
+    retryable: retryableFromMetadata(meta),
     durationMs: row.durationMs,
     duplicateOf,
     needsSupplementary: supplementaryFromMetadata(meta),

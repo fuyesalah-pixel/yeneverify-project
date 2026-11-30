@@ -56,6 +56,7 @@ export function resolveVerdict(input: ResolveVerdictInput): VerdictOutcome {
       bankCode: errorContext.bankCode ?? adapterBankCode ?? null,
       errorCode: errorContext.errorCode,
       errorMessage: errorContext.errorMessage,
+      retryable: false,
       metadata: { ...(errorContext.metadata ?? {}), ...(metadata ?? {}) },
     };
   }
@@ -66,6 +67,7 @@ export function resolveVerdict(input: ResolveVerdictInput): VerdictOutcome {
       bankCode: adapterBankCode,
       errorCode: 'VERIFICATION_BANK_NOT_DETECTED',
       errorMessage: 'Could not identify the bank from the receipt.',
+      retryable: false,
       metadata,
     };
   }
@@ -76,6 +78,7 @@ export function resolveVerdict(input: ResolveVerdictInput): VerdictOutcome {
       bankCode: adapterBankCode,
       errorCode: adapterResult.errorCode,
       errorMessage: 'Receipt could not be verified against bank records.',
+      retryable: false,
       metadata: { ...adapterResult.metadata, ...(metadata ?? {}) },
     };
   }
@@ -89,6 +92,7 @@ export function resolveVerdict(input: ResolveVerdictInput): VerdictOutcome {
         bankCode: adapterBankCode,
         errorCode: adapterResult.errorCode,
         errorMessage: 'This bank requires an additional input before verification can run.',
+        retryable: false,
         needsSupplementary: prompt,
         metadata: { ...adapterResult.metadata, ...(metadata ?? {}) },
       };
@@ -98,6 +102,7 @@ export function resolveVerdict(input: ResolveVerdictInput): VerdictOutcome {
       bankCode: adapterBankCode,
       errorCode: adapterResult.errorCode,
       errorMessage: 'The bank could not verify this reference right now.',
+      retryable: adapterResult.retryable,
       metadata: { ...adapterResult.metadata, ...(metadata ?? {}) },
     };
   }
@@ -112,6 +117,7 @@ export function resolveVerdict(input: ResolveVerdictInput): VerdictOutcome {
       bankCode: adapterBankCode,
       errorCode: 'BANK_ADAPTER_ERROR',
       errorMessage: 'The bank adapter returned an unknown result.',
+      retryable: true,
       metadata: { rogueStatus: unknown.status },
     };
   }

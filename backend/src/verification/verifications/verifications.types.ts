@@ -51,6 +51,8 @@ export type VerdictOutcome = {
   paidAt?: Date | null;
   errorCode?: string | null;
   errorMessage?: string | null;
+  /** True for retryable ERROR outcomes (rate limit / 5xx / timeout). */
+  retryable?: boolean;
   duplicateOfVerificationId?: string | null;
   needsSupplementary?: SupplementaryPrompt | null;
   metadata?: Record<string, unknown>;

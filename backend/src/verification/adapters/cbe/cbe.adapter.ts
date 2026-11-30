@@ -37,6 +37,11 @@ import { parseCbeReceipt, type CbeParsedReceipt } from './cbe.parser';
 import { CbeNewClient, type CbeNewReceipt } from './cbe-new.client';
 import { parseCbeNewReceipt } from './cbe-new.parser';
 import { ERROR_CODES } from '../../../common/constants/error-codes';
+import {
+  classifyBankResponse,
+  classifiedFailure,
+  responseBodyText,
+} from '../shared/response-classifier';
 
 const CBE_BASE_URL = 'https://apps.cbe.com.et:100';
 const BRANCH_RECEIPT_PATH = '/BranchReceipt';
@@ -166,7 +171,7 @@ export class CbeAdapter extends AdapterBase implements BankAdapter {
     if (qrUrl) {
       const shortId = extractCbeNewShortId(qrUrl);
       if (shortId) {
-        const newSystem = await this.verifyNewReceipt(shortId);
+        const newSystem = await this.verifyNewReceipt(shortId, input);
         if (newSystem) return newSystem;
         // Transient failure on the new system. Only a legacy FT
         // reference can still be resolved by the old endpoint.
@@ -218,13 +223,22 @@ export class CbeAdapter extends AdapterBase implements BankAdapter {
       };
     }
 
-    // A 404 is a definitive "no such receipt" verdict.
-    if (response.status === 404) {
-      return this.referenceNotFound(input);
-    }
-
     const body = toBuffer(response.data);
     const contentType = contentTypeOf(response);
+
+    // Classify every non-2xx answer before touching the receipt parser.
+    // CBE returns 500 for a definitive fake; only the body phrase tells
+    // us whether this is a verdict or a transient server problem.
+    if (response.status < 200 || response.status >= 300) {
+      return classifiedFailure(
+        classifyBankResponse('CBE', response.status, body.toString('utf8')),
+        {
+          httpStatus: response.status,
+          source: 'cbe-legacy',
+          reference: input.referenceNormalized,
+        },
+      );
+    }
     const parsed = await this.parseResponse(body, contentType, input.referenceNormalized);
 
     // A wrong account suffix is definitive: the reference may be real,
@@ -247,26 +261,6 @@ export class CbeAdapter extends AdapterBase implements BankAdapter {
       return this.referenceNotFound(input, parsed.notFoundReason);
     }
 
-    // Server-side failures and ambiguous content are transient — NEVER
-    // a verdict against the merchant's receipt.
-    if (response.status >= 500) {
-      return {
-        status: 'ERROR',
-        errorCode: ERROR_CODES.BANK_ADAPTER_ERROR,
-        errorMessage: 'CBE endpoint returned a server error',
-        retryable: true,
-        metadata: { httpStatus: response.status },
-      };
-    }
-    if (response.status < 200 || response.status >= 300) {
-      return {
-        status: 'ERROR',
-        errorCode: ERROR_CODES.BANK_ADAPTER_ERROR,
-        errorMessage: 'CBE endpoint returned an unexpected status',
-        retryable: false,
-        metadata: { httpStatus: response.status },
-      };
-    }
     if (!parsed.found) {
       return {
         status: 'ERROR',
@@ -311,19 +305,28 @@ export class CbeAdapter extends AdapterBase implements BankAdapter {
    * Returns null when the call failed transiently so doVerify can
    * fall back to the old endpoint (or report a retryable error).
    */
-  private async verifyNewReceipt(shortId: string): Promise<VerifyResult | null> {
+  private async verifyNewReceipt(
+    shortId: string,
+    input: VerifyInput,
+  ): Promise<VerifyResult | null> {
     let receipt: CbeNewReceipt;
     try {
       receipt = await this.newClient.fetchReceipt(shortId);
     } catch (err) {
-      if (httpStatusOf(err) === 404) {
-        return {
-          status: 'FAKE',
-          errorCode: ERROR_CODES.BANK_REFERENCE_NOT_FOUND,
-          errorMessage: 'Receipt not found on CBE server',
-          retryable: false,
-          metadata: { reason: 'not-found', source: 'cbe-new-json' },
-        };
+      const httpStatus = httpStatusOf(err);
+      const classified = classifyBankResponse(
+        'CBE',
+        httpStatus,
+        responseBodyText((err as { response?: { data?: unknown } })?.response?.data),
+      );
+      // A definitive "not found" is a verdict. A transient 500 falls back to
+      // the legacy endpoint so one CBE outage does not brand a receipt fake.
+      if (classified.status === 'FAKE') {
+        return classifiedFailure(classified, {
+          httpStatus,
+          source: 'cbe-new-json',
+          reference: input.referenceNormalized,
+        });
       }
       return null;
     }

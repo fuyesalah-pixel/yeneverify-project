@@ -58,6 +58,8 @@ export interface VerificationDetailDto {
   ocrConfidence: number | null;
   errorCode: string | null;
   errorMessage: string | null;
+  /** True only for retryable ERROR outcomes; drives the "Try again" state. */
+  retryable: boolean;
   durationMs: number | null;
   duplicateOf: DuplicateOfDto | null;
   needsSupplementary: SupplementaryPrompt | null;

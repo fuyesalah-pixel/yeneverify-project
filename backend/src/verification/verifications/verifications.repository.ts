@@ -214,6 +214,7 @@ export class VerificationsRepository {
         ? { duplicateOfVerificationId: outcome.duplicateOfVerificationId }
         : {}),
       ...(outcome.needsSupplementary ? { needsSupplementary: outcome.needsSupplementary } : {}),
+      retryable: outcome.retryable ?? false,
     };
 
     await tx.verification.update({
