@@ -3,6 +3,7 @@
 // The generator below produces a REAL QR image with zxing2's encoder,
 // so the detector is exercised end-to-end rather than against a canned
 // fixture.
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -146,6 +147,15 @@ void main() {
       expect(result?.type, QrContentType.url);
       expect(result?.reference, 'AbC123XyZ');
       expect(result?.rawValue, 'https://mbreciept.cbe.com.et/AbC123XyZ');
+    });
+
+    test('returns null for a long base64 QR payload with no bank reference', () {
+      final base64Blob = base64Encode(
+        List<int>.generate(256, (i) => (i * 31 + 7) % 256),
+      );
+      expect(base64Blob.length, greaterThan(100));
+      expect(parseQrPayload(base64Blob), isNull);
+      expect(detector.detect(qrPng(base64Blob)), isNull);
     });
 
     test('returns null for an image without a QR code', () {

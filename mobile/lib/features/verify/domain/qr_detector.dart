@@ -108,10 +108,32 @@ QrScanResult? parseQrPayload(String raw) {
   );
 }
 
+bool _looksLikeOpaquePayload(String value) {
+  final trimmed = value.trim();
+  // Long base64/opaque QR blobs can accidentally contain bank-like chunks;
+  // they must not be treated as references.
+  if (trimmed.length > 80) return true;
+  return RegExp(r'[+/=]').hasMatch(trimmed);
+}
+
 String? _referenceIn(String text) {
-  final match = _referenceRe.firstMatch(text);
-  if (match != null) return match.group(0);
-  return _looseReference(text) ? text : null;
+  final trimmed = text.trim();
+  if (_looksLikeOpaquePayload(trimmed)) return null;
+
+  final match = _referenceRe.firstMatch(trimmed);
+  if (match != null) {
+    final reference = match.group(0)!;
+    // If the reference is only a small fragment of a larger opaque payload,
+    // ignore it so the OCR pipeline can extract the real reference.
+    final compact = trimmed.replaceAll(RegExp(r'\s+'), '');
+    if (compact.length > reference.length + 12 &&
+        !_looseReference(compact) &&
+        !compact.toUpperCase().startsWith('CBE')) {
+      return null;
+    }
+    return reference;
+  }
+  return _looseReference(trimmed) ? trimmed : null;
 }
 
 bool _looseReference(String value) => _looseReferenceRe.hasMatch(value.trim());

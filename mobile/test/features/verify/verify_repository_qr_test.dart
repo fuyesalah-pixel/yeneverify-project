@@ -256,5 +256,35 @@ void main() {
       expect(api.submittedClientOcrText, isNull);
       expect(api.submittedClientOcrConfidence, isNull);
     });
+
+    test(
+      'Telebirr base64 QR is ignored and OCR reference is submitted',
+      () async {
+        final api = _FakeVerificationsApi();
+        final ocr = _FakeOnDeviceOcr(
+          const OnDeviceOcrResult(
+            text:
+                'telebirr Transaction successful '
+                'Transaction Number: DK73SRTO0P '
+                'Amount 120.00 ETB',
+            confidence: 0.92,
+          ),
+        );
+
+        // Simulates a QR that decodes to an opaque/base64 blob: detector finds
+        // no usable bank reference, so the flow falls back to OCR.
+        final result = await _repo(
+          _ResultDetector(null),
+          api,
+          onDeviceOcr: ocr,
+        ).submit(image: _prepared, inputMethod: InputMethod.upload);
+
+        expect(result.isSuccess, isTrue);
+        expect(ocr.calls, 1);
+        expect(api.submittedQrContent, isNull);
+        expect(api.submittedQrType, isNull);
+        expect(api.submittedClientOcrText, contains('DK73SRTO0P'));
+      },
+    );
   });
 }
