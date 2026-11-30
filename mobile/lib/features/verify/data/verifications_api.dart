@@ -1,6 +1,7 @@
 // Mobile-only. Wraps the verification lifecycle used by the verify screen:
 //
 //   POST /verifications                  → enqueue (202) + credit snapshot
+//   POST /verifications/verify-text      → enqueue text-only (202)
 //   GET  /verifications/:id              → poll status/result
 //   POST /verifications/:id/request-review → escalate a disputed verdict
 //   POST /verifications/:id/retry          → re-run the same receipt (202)
@@ -50,6 +51,42 @@ class VerificationsApi {
               ? clientOcrText.substring(0, 20000)
               : clientOcrText,
         if (hasClientOcr) 'clientOcrConfidence': clientOcrConfidence,
+      },
+      fromJson: VerificationSubmitted.fromJson,
+    );
+  }
+
+  /// Enqueues a text-first verification. No receipt is uploaded: the
+  /// on-device OCR text and/or QR payload are hints only, the backend still
+  /// runs bank detection and the adapter verdict.
+  ///
+  /// Field names deliberately match the backend `VerifyTextDto` (camelCase).
+  Future<ApiResult<VerificationSubmitted>> verifyText({
+    required String clientOcrText,
+    required double clientOcrConfidence,
+    String? qrContent,
+    String? qrType,
+    String source = 'TRANSACTION',
+    String? hintBankCode,
+    String? hintReference,
+  }) async {
+    final hasQr = qrContent != null && qrContent.trim().isNotEmpty;
+    return _request<VerificationSubmitted>(
+      '/verifications/verify-text',
+      method: 'POST',
+      data: {
+        // Backend DTO caps this at 20000 characters.
+        'clientOcrText': clientOcrText.length > 20000
+            ? clientOcrText.substring(0, 20000)
+            : clientOcrText,
+        'clientOcrConfidence': clientOcrConfidence.clamp(0.0, 1.0),
+        'source': source,
+        // Backend requires qrContent and qrType together. A caller that
+        // only has a payload still sends a valid (unknown) classification.
+        if (hasQr) 'qrContent': qrContent,
+        if (hasQr) 'qrType': qrType ?? 'unknown',
+        if (hintBankCode != null) 'hintBankCode': hintBankCode,
+        if (hintReference != null) 'hintReference': hintReference,
       },
       fromJson: VerificationSubmitted.fromJson,
     );

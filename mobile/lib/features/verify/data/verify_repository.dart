@@ -23,6 +23,16 @@ import 'models/verification_result.dart';
 import 'receipts_api.dart';
 import 'verifications_api.dart';
 
+/// Best-effort hints gathered on-device before any upload. Passing this to
+/// [VerifyRepository.submit] avoids running the detector/recognizer twice on
+/// the low-confidence fallback path.
+class LocalHints {
+  const LocalHints({this.qr, this.ocr});
+
+  final QrScanResult? qr;
+  final OnDeviceOcrResult? ocr;
+}
+
 class VerifyRepository {
   VerifyRepository({
     required ReceiptsApi receipts,
@@ -50,6 +60,13 @@ class VerifyRepository {
   Future<PreparedImage> prepareBytes(Uint8List bytes) =>
       _imagePrep.prepareBytes(bytes);
 
+  /// Phase 2 step 2: inspect the prepared image for a QR hint. Never throws.
+  QrScanResult? detectQr(Uint8List bytes) => _detectQr(bytes);
+
+  /// Phase 2 step 3: run ML Kit on the prepared image. Never throws.
+  Future<OnDeviceOcrResult?> recognizeOnDevice(Uint8List bytes) =>
+      _recognizeOnDevice(bytes);
+
   /// Uploads a prepared image and enqueues the verification.
   ///
   /// Returns the submit response, which carries both the verification id to
@@ -57,6 +74,7 @@ class VerifyRepository {
   Future<ApiResult<VerificationSubmitted>> submit({
     required PreparedImage image,
     required InputMethod inputMethod,
+    LocalHints? hints,
     void Function(double progress)? onProgress,
     // Fired once the PUT has succeeded and the two POSTs begin, so the UI
     // can leave the upload progress view instead of sitting at 100%.
@@ -96,11 +114,13 @@ class VerifyRepository {
     }
 
     // Best-effort hints. A missing/unreadable QR or a failed on-device
-    // OCR must never fail a submit.
-    final qr = _detectQr(image.bytes);
-    // A complete QR hint already skips OCR server-side; there is no
-    // point spending ML Kit time on it.
-    final clientOcr = qr == null ? await _recognizeOnDevice(image.bytes) : null;
+    // OCR must never fail a submit. The controller may already have run
+    // both steps before deciding on the text-first path; reuse those
+    // results instead of doing the work twice.
+    final qr = hints?.qr ?? _detectQr(image.bytes);
+    final clientOcr = hints != null
+        ? hints.ocr
+        : (qr == null ? await _recognizeOnDevice(image.bytes) : null);
 
     return _verifications.submit(
       receiptId: complete.data.receiptId,
@@ -108,6 +128,25 @@ class VerifyRepository {
       qrType: qr?.type.wire,
       clientOcrText: clientOcr?.text,
       clientOcrConfidence: clientOcr?.confidence,
+    );
+  }
+
+  /// Phase 2 fast path: submit the on-device hints without uploading an
+  /// image. Returns the same [VerificationSubmitted] shape (id + PENDING)
+  /// so the controller's poll loop is unchanged.
+  Future<ApiResult<VerificationSubmitted>> submitText({
+    required String ocrText,
+    required double confidence,
+    String? qrContent,
+    String? qrType,
+    required String source,
+  }) {
+    return _verifications.verifyText(
+      clientOcrText: ocrText,
+      clientOcrConfidence: confidence,
+      qrContent: qrContent,
+      qrType: qrType,
+      source: source,
     );
   }
 

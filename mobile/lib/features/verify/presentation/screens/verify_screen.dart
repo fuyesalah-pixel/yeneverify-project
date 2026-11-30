@@ -69,10 +69,14 @@ class VerifyScreen extends ConsumerWidget {
                   IdleState() => _IdleBody(),
                   CapturingState() => const _Preparing(),
                   CompressingState() => const _Preparing(),
+                  QrDetectingState() => const _Preparing(),
+                  LocalOcrState() => const _Preparing(),
                   UploadingState(:final progress) => Center(
                       child: UploadProgress(progress: progress),
                     ),
                   SubmittingState() => const Center(child: VerifyingSkeleton()),
+                  SubmittingTextState() =>
+                    const Center(child: VerifyingSkeleton()),
                   PollingState(:final elapsed) =>
                     Center(child: VerifyingSkeleton(elapsed: elapsed)),
                   PendingVerificationState(:final isRefreshing) =>

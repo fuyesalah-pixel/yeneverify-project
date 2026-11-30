@@ -1,6 +1,7 @@
 // Verify screen state machine (Step 22B Part 1).
 //
-//   idle → capturing → compressing → uploading → submitting → polling → result
+//   idle → capturing → compressing → qr-detecting → local-ocr
+//        → text-submitting | uploading → submitting → polling → result
 //   any  → error  (with a code the UI maps to a localized message)
 //   error → idle  (retry)
 //
@@ -26,6 +27,10 @@ import '../../domain/poll_verification.dart';
 /// gallery picker is driven by [VerifyImagePicker] from here.
 enum CaptureMode { camera, gallery }
 
+/// A local OCR read at or above this confidence is good enough to skip the
+/// upload entirely. Below it we fall back to the original image pipeline.
+const double textFirstConfidenceThreshold = 0.8;
+
 sealed class VerifyState {
   const VerifyState();
 }
@@ -44,6 +49,21 @@ class CapturingState extends VerifyState {
 /// Compression + hashing (no network yet).
 class CompressingState extends VerifyState {
   const CompressingState();
+}
+
+/// Decoding a QR payload from the prepared image (on-device, no network).
+class QrDetectingState extends VerifyState {
+  const QrDetectingState();
+}
+
+/// Running ML Kit text recognition on the prepared image (still on-device).
+class LocalOcrState extends VerifyState {
+  const LocalOcrState();
+}
+
+/// POST /verifications/verify-text — no image upload on the fast path.
+class SubmittingTextState extends VerifyState {
+  const SubmittingTextState();
 }
 
 /// PUT to object storage. [progress] is 0..1 when the transport reports it.
@@ -219,11 +239,43 @@ class VerifyController extends AsyncNotifier<VerifyState> {
     }
 
     if (gen != _generation) return;
+
+    // ── on-device first: QR, then ML Kit OCR ──────────────────────────
+    _emit(const QrDetectingState());
+    final qr = _repo.detectQr(prepared.bytes);
+    if (gen != _generation) return;
+
+    _emit(const LocalOcrState());
+    final ocr = await _repo.recognizeOnDevice(prepared.bytes);
+    if (gen != _generation) return;
+
+    final hints = LocalHints(qr: qr, ocr: ocr);
+    final canUseText = qr != null ||
+        (ocr != null && ocr.confidence >= textFirstConfidenceThreshold);
+
+    if (canUseText) {
+      _emit(const SubmittingTextState());
+      final submit = await _repo.submitText(
+        // QR-only receipts still need a non-empty hint on the DTO; the
+        // backend gives the parsed QR hint precedence over this text.
+        ocrText: ocr?.text ?? qr?.rawValue ?? '',
+        confidence: ocr?.confidence ?? (qr != null ? 1.0 : 0.0),
+        qrContent: qr?.rawValue,
+        qrType: qr?.type.wire,
+        source: 'TRANSACTION',
+      );
+      if (gen != _generation) return;
+      await _finishSubmit(submit, gen);
+      return;
+    }
+
+    // ── fallback: unchanged image pipeline ────────────────────────────
     _emit(const UploadingState(0));
 
     final submit = await _repo.submit(
       image: prepared,
       inputMethod: inputMethod,
+      hints: hints,
       onProgress: (progress) {
         if (gen != _generation) return;
         // Submitting starts only after the PUT finished; a late progress
@@ -239,6 +291,16 @@ class VerifyController extends AsyncNotifier<VerifyState> {
       },
     );
 
+    if (gen != _generation) return;
+    await _finishSubmit(submit, gen);
+  }
+
+  /// Shared tail for both the text-first and image-fallback submit paths.
+  /// Polling is deliberately kept for both until Phase 3 adds WebSockets.
+  Future<void> _finishSubmit(
+    ApiResult<VerificationSubmitted> submit,
+    int gen,
+  ) async {
     if (gen != _generation) return;
 
     switch (submit) {
