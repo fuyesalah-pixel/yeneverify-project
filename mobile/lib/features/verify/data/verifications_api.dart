@@ -3,8 +3,10 @@
 //   POST /verifications                  → enqueue (202) + credit snapshot
 //   GET  /verifications/:id              → poll status/result
 //   POST /verifications/:id/request-review → escalate a disputed verdict
+//   POST /verifications/:id/retry          → re-run the same receipt (202)
 //
-// Retry is not an API call: it re-runs the local pick/upload pipeline.
+// A retryable ERROR must not send the merchant back through the camera: the
+// stored receipt is still valid, only the bank check was inconclusive.
 import 'package:dio/dio.dart';
 
 import '../../../core/network/api_error.dart';
@@ -100,6 +102,18 @@ class VerificationsApi {
       '/verifications/$verificationId',
       method: 'GET',
       fromJson: VerificationResult.fromJson,
+    );
+  }
+
+  /// Re-runs the bank check for a retryable ERROR on the same receipt.
+  ///
+  /// Backend returns 202 with `{ verificationId, status: 'PENDING' }`; the
+  /// verdict screen then refetches that id instead of asking for a new photo.
+  Future<ApiResult<RetryRequested>> retry(String verificationId) async {
+    return _request<RetryRequested>(
+      '/verifications/$verificationId/retry',
+      method: 'POST',
+      fromJson: RetryRequested.fromJson,
     );
   }
 

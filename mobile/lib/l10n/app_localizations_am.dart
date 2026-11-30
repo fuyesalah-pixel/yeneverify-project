@@ -221,9 +221,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String get verdictVerifiedMessage => 'ይህ ደረሰኝ ትክክለኛ ነው።';
 
   @override
-  String get verdictFakeMessage => 'ይህ ደረሰኝ ሊረጋገጥ አልቻለም። ሐሰተኛ ሊሆን ይችላል።';
-
-  @override
   String verdictDuplicateMessage(String date) {
     return 'ይህ ደረሰኝ ቀደም ሲል $date ተረጋግጧል።';
   }
@@ -799,10 +796,10 @@ class AppLocalizationsAm extends AppLocalizations {
   String get viewPlans => 'እቅዶችን ይመልከቱ';
 
   @override
-  String get verdictVerifiedLabel => 'ክፍያ ተረጋግጧል';
+  String get verdictVerifiedLabel => 'ክፍያ ተረጋግጧል።';
 
   @override
-  String get verdictFakeLabel => 'ሐሰተኛ ደረሰኝ';
+  String get verdictFakeLabel => 'ሐሰተኛ ደረሰኝ።';
 
   @override
   String get verdictDuplicateLabel => 'አስቀድሞ ተረጋግጧል';
@@ -820,6 +817,16 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get verdictFakeSubtitle => 'ይህ ደረሰኝ በባንኩ አገልጋይ ላይ አልተገኘም።';
+
+  @override
+  String get verdictFakeMessage => 'ባንኩ ይህ መጠቀስ እንደሌለ ያረጋግጣል።';
+
+  @override
+  String get verdictTryAgainTitle => 'ማረጋገጫ ተራዘመ።';
+
+  @override
+  String get verdictTryAgainMessage =>
+      'ባንኩን በግልጽ ማገናኘት አልቻልንም። ይህ ስለ ደንበኛዎ ብይን አይደለም። እባክዎ እንደገና ይሞክሩ።';
 
   @override
   String verdictDuplicateSubtitle(String date) {
@@ -1405,6 +1412,10 @@ class AppLocalizationsAm extends AppLocalizations {
       'የባንክ መለያ መረጃን ለማስቀመጥ PINዎን ያስገቡ።';
 
   @override
+  String get verificationAccountsPinRequired =>
+      'ባንክ መለያ ቁጥሮችን ተቀናበር እንደሚችል PIN ይምረጡ።';
+
+  @override
   String get onboardingAccountsTitle => 'የባንክ መለያ መረጃ (አማራጭ)';
 
   @override
@@ -1697,6 +1708,9 @@ class AppLocalizationsAm extends AppLocalizations {
   String get googleSignInButton => 'በGoogle ይግቡ';
 
   @override
+  String get googleSignInLoading => 'በGoogle መግባት…';
+
+  @override
   String get googlePairPhoneTitle => 'ስልክዎን ያገናኙ';
 
   @override
@@ -1762,4 +1776,113 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get profileSetUpPinSubtitle => 'መለያዎን ለመጠበቅ PIN ይምረጡ';
+
+  @override
+  String get regionLabel => 'Region';
+
+  @override
+  String get currentPin => 'Current PIN';
+
+  @override
+  String get newPin => 'New PIN';
+
+  @override
+  String get confirmPin => 'Confirm new PIN';
+
+  @override
+  String get pinChangeTitle => 'Change PIN';
+
+  @override
+  String get pinChangeSubtitle => 'Enter your current PIN and choose a new one';
+
+  @override
+  String get pinChanged => 'PIN changed successfully.';
+
+  @override
+  String get editBusinessTitle => 'Business information';
+
+  @override
+  String get editBusinessSubtitle => 'Update your business details';
+
+  @override
+  String get notificationsEmptyTitle => 'All caught up';
+
+  @override
+  String get notificationsEmptyBody => 'You have no new notifications.';
+
+  @override
+  String get markAllRead => 'Mark all as read';
+
+  @override
+  String get helpCenterTitle => 'Help center';
+
+  @override
+  String get contactSupportTitle => 'Contact support';
+
+  @override
+  String get contactSupportBody =>
+      'Email us at support@togttrading.com or message us on WhatsApp.';
+
+  @override
+  String get authEmailAlreadyLinked =>
+      'This Google email is already connected to a phone.';
+
+  @override
+  String get authPhoneAlreadyLinked =>
+      'This phone number is already connected to another account.';
+
+  @override
+  String get forgotPinTitle => 'PINዎን ያስተካክሉ';
+
+  @override
+  String get forgotPinSubtitle =>
+      'የGoogle መለያዎን እና የስልክ ቁጥርዎን ያረጋግጡ፣ ከዚያ አዲስ PIN ይምረጡ።';
+
+  @override
+  String get forgotPinGoogleStep => 'ከመለያዎ ጋር የተገናኘውን የGoogle መለያ ይግቡ።';
+
+  @override
+  String get forgotPinGoogleContinue => 'በGoogle ይቀጥሉ';
+
+  @override
+  String get forgotPinGoogleDone => 'የGoogle መለያ ተረጋግጧል';
+
+  @override
+  String get forgotPinPhoneStep => 'በዚህ መለያ ላይ የተመዘገበውን የስልክ ቁጥር ያስገቡ።';
+
+  @override
+  String get forgotPinPhoneLabel => 'የስልክ ቁጥር';
+
+  @override
+  String get forgotPinPinStep => 'ለዚህ መለያ አዲስ PIN ይምረጡ።';
+
+  @override
+  String get forgotPinSubmit => 'PIN ያስተካክሉ';
+
+  @override
+  String get forgotPinMismatch => 'የተሳሳተ የGoogle መለያ ወይም የስልክ ቁጥር።';
+
+  @override
+  String get forgotPinLockedTitle => 'ተቆልፈዋል';
+
+  @override
+  String get forgotPinLockedBody => 'ብዙ የማስተካከል ሙከራዎች። እባክዎ አስተዳዳሪውን ያግኙ።';
+
+  @override
+  String get forgotPinContactAdmin => 'አስተዳዳሪውን ያግኙ';
+
+  @override
+  String get forgotPinSuccess => 'PIN ተስተካክሏል። እባክዎ እንደገና ይግቡ።';
+
+  @override
+  String get changePinNoCurrentSubtitle => 'ለዚህ መለያ PIN ያዘጋጁ';
+
+  @override
+  String get enableFingerprint => 'የጣት አሻራ መክፈቻን አንቃ';
+
+  @override
+  String get enableFingerprintHint => 'መተግበሪያውን ለመክፈት የጣት አሻራዎን ይጠቀሙ።';
+
+  @override
+  String get fingerprintNeedsPin => 'የጣት አሻራ ከማንቃት በፊት PIN ያዘጋጁ እና ያስቀምጡ።';
 }

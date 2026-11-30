@@ -1,13 +1,15 @@
 // Actions are chosen by status: one primary, at most two supporting.
 //
 // VERIFIED      Done
-// FAKE          Report a problem · Try again · Done
+// FAKE          Report a problem · Done          (never "Try again")
 // DUPLICATE     View original · Report a problem · Done
 // NEEDS_REVIEW  Try again
-// ERROR         Try again · Report a problem · Done
+// ERROR         Try again · Report a problem · Done   (when retryable)
+// ERROR         Report a problem · Done               (when definitive)
 //
-// NEEDS_REVIEW leads with Try again because a better photo is the only thing
-// that moves the verification forward; Done would silently drop the case.
+// Only a retryable ERROR leads with Try again: it re-submits the same receipt
+// after a rate limit, 5xx or timeout. A FAKE is definitive — asking for a
+// retry would imply the bank might change its mind.
 import 'package:flutter/material.dart';
 import 'package:yene_verify/l10n/app_localizations.dart';
 
@@ -23,6 +25,7 @@ class VerdictActions extends StatelessWidget {
     required this.onTryAgain,
     required this.onReport,
     this.onViewOriginal,
+    this.retryable = false,
   });
 
   final VerificationStatus status;
@@ -30,6 +33,12 @@ class VerdictActions extends StatelessWidget {
   final VoidCallback onTryAgain;
   final VoidCallback onReport;
   final VoidCallback? onViewOriginal;
+
+  /// Mirrors VerificationResult.retryable; only meaningful for ERROR.
+  final bool retryable;
+
+  bool get _isRetryableError =>
+      status == VerificationStatus.error && retryable;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +48,9 @@ class VerdictActions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         switch (status) {
-          VerificationStatus.fake => AppButton(
+          VerificationStatus.fake ||
+          VerificationStatus.error when !_isRetryableError =>
+            AppButton(
               label: l10n.verdictReportButton,
               icon: Icons.flag_outlined,
               onPressed: onReport,
@@ -73,14 +84,7 @@ class VerdictActions extends StatelessWidget {
   List<Widget> _supporting(BuildContext context, AppLocalizations l10n) {
     return [
       const SizedBox(height: AppSpacing.sm),
-      if (status == VerificationStatus.fake)
-        AppButton(
-          label: l10n.verdictTryAgainButton,
-          variant: AppButtonVariant.secondary,
-          onPressed: onTryAgain,
-        ),
-      if (status == VerificationStatus.duplicate ||
-          status == VerificationStatus.error)
+      if (_isRetryableError || status == VerificationStatus.duplicate)
         AppButton(
           label: l10n.verdictReportButton,
           variant: AppButtonVariant.secondary,

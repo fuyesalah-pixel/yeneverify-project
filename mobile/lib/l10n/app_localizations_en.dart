@@ -228,10 +228,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verdictVerifiedMessage => 'This receipt is genuine and verified.';
 
   @override
-  String get verdictFakeMessage =>
-      'This receipt could not be verified. It may be fake.';
-
-  @override
   String verdictDuplicateMessage(String date) {
     return 'This receipt has already been verified on $date.';
   }
@@ -823,10 +819,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewPlans => 'View plans';
 
   @override
-  String get verdictVerifiedLabel => 'Payment verified';
+  String get verdictVerifiedLabel => 'Payment Verified.';
 
   @override
-  String get verdictFakeLabel => 'Fake receipt';
+  String get verdictFakeLabel => 'Fake Receipt.';
 
   @override
   String get verdictDuplicateLabel => 'Already verified';
@@ -845,6 +841,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get verdictFakeSubtitle =>
       'This receipt was not found on the bank\'s server.';
+
+  @override
+  String get verdictFakeMessage =>
+      'The bank confirms this reference does not exist.';
+
+  @override
+  String get verdictTryAgainTitle => 'Verification Delayed.';
+
+  @override
+  String get verdictTryAgainMessage =>
+      'We couldn\'t reach the bank clearly. This is not a judgment on your customer. Please try again.';
 
   @override
   String verdictDuplicateSubtitle(String date) {
@@ -902,7 +909,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verdictDoneButton => 'Done';
 
   @override
-  String get verdictTryAgainButton => 'Try again';
+  String get verdictTryAgainButton => 'Try Again';
 
   @override
   String get verdictReportButton => 'Report a problem';
@@ -1448,6 +1455,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter your PIN to save bank account details.';
 
   @override
+  String get verificationAccountsPinRequired =>
+      'Set up your PIN first to save bank accounts.';
+
+  @override
   String get onboardingAccountsTitle => 'Bank account details (optional)';
 
   @override
@@ -1742,6 +1753,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get googleSignInButton => 'Continue with Google';
 
   @override
+  String get googleSignInLoading => 'Signing in with Google…';
+
+  @override
   String get googlePairPhoneTitle => 'Pair your phone';
 
   @override
@@ -1807,4 +1821,117 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileSetUpPinSubtitle => 'Create a PIN to secure your account';
+
+  @override
+  String get regionLabel => 'Region';
+
+  @override
+  String get currentPin => 'Current PIN';
+
+  @override
+  String get newPin => 'New PIN';
+
+  @override
+  String get confirmPin => 'Confirm new PIN';
+
+  @override
+  String get pinChangeTitle => 'Change PIN';
+
+  @override
+  String get pinChangeSubtitle => 'Enter your current PIN and choose a new one';
+
+  @override
+  String get pinChanged => 'PIN changed successfully.';
+
+  @override
+  String get editBusinessTitle => 'Business information';
+
+  @override
+  String get editBusinessSubtitle => 'Update your business details';
+
+  @override
+  String get notificationsEmptyTitle => 'All caught up';
+
+  @override
+  String get notificationsEmptyBody => 'You have no new notifications.';
+
+  @override
+  String get markAllRead => 'Mark all as read';
+
+  @override
+  String get helpCenterTitle => 'Help center';
+
+  @override
+  String get contactSupportTitle => 'Contact support';
+
+  @override
+  String get contactSupportBody =>
+      'Email us at support@togttrading.com or message us on WhatsApp.';
+
+  @override
+  String get authEmailAlreadyLinked =>
+      'This Google email is already connected to a phone.';
+
+  @override
+  String get authPhoneAlreadyLinked =>
+      'This phone number is already connected to another account.';
+
+  @override
+  String get forgotPinTitle => 'Reset your PIN';
+
+  @override
+  String get forgotPinSubtitle =>
+      'Verify your Google account and phone number, then choose a new PIN.';
+
+  @override
+  String get forgotPinGoogleStep =>
+      'Sign in with the Google account linked to your profile.';
+
+  @override
+  String get forgotPinGoogleContinue => 'Continue with Google';
+
+  @override
+  String get forgotPinGoogleDone => 'Google account verified';
+
+  @override
+  String get forgotPinPhoneStep =>
+      'Enter the phone number registered on this account.';
+
+  @override
+  String get forgotPinPhoneLabel => 'Phone number';
+
+  @override
+  String get forgotPinPinStep => 'Choose a new PIN for this account.';
+
+  @override
+  String get forgotPinSubmit => 'Reset PIN';
+
+  @override
+  String get forgotPinMismatch => 'Incorrect Google account or phone number.';
+
+  @override
+  String get forgotPinLockedTitle => 'You are locked out';
+
+  @override
+  String get forgotPinLockedBody =>
+      'Too many recovery attempts. Please contact our admin.';
+
+  @override
+  String get forgotPinContactAdmin => 'Contact admin';
+
+  @override
+  String get forgotPinSuccess => 'PIN reset. Please sign in again.';
+
+  @override
+  String get changePinNoCurrentSubtitle => 'Set a PIN for this account';
+
+  @override
+  String get enableFingerprint => 'Enable Fingerprint Unlock';
+
+  @override
+  String get enableFingerprintHint => 'Use your fingerprint to unlock the app.';
+
+  @override
+  String get fingerprintNeedsPin =>
+      'Set and save a PIN before enabling fingerprint unlock.';
 }

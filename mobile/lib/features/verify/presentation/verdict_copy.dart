@@ -29,7 +29,7 @@ String? verdictSubtitle(AppLocalizations l10n, VerificationResult result) {
       if (name == null || name.isEmpty) return null;
       return l10n.verdictVerifiedSubtitle(name);
     case VerificationStatus.fake:
-      return l10n.verdictFakeSubtitle;
+      return l10n.verdictFakeMessage;
     case VerificationStatus.duplicate:
       final when = result.completedAt ?? result.createdAt;
       return l10n.verdictDuplicateSubtitle(formatVerdictDay(when));
@@ -38,7 +38,9 @@ String? verdictSubtitle(AppLocalizations l10n, VerificationResult result) {
           ? l10n.verdictReviewSubtitle
           : l10n.verdictReviewSupplementarySubtitle;
     case VerificationStatus.error:
-      return verdictErrorCopy(l10n, result);
+      return result.retryable
+          ? l10n.verdictTryAgainMessage
+          : verdictErrorCopy(l10n, result);
     case VerificationStatus.pending:
       return null;
   }
@@ -64,6 +66,10 @@ String verdictErrorCopy(AppLocalizations l10n, VerificationResult result) {
       return l10n.verdictErrorDefault;
   }
 }
+
+/// A retryable ERROR is a delayed check, never a judgment on the receipt.
+bool isRetryableError(VerificationResult result) =>
+    result.status == VerificationStatus.error && result.retryable;
 
 /// `CBE` → "Commercial Bank of Ethiopia". Unknown codes fall through as-is
 /// so a new bank never renders as an empty row.

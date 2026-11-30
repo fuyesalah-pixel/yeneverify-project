@@ -18,6 +18,7 @@ import '../../theme/app_typography.dart';
 /// | PENDING       | accent  | hourglass_empty   |
 /// | NEEDS_REVIEW  | info    | rate_review       |
 /// | ERROR         | error   | error_outline     |
+/// | ERROR (retry) | warning | cloud_off         |
 ///
 /// ## Sizes
 /// - [VerdictBadgeSize.large] — result screen hero badge.
@@ -37,15 +38,20 @@ class VerdictBadge extends StatelessWidget {
     super.key,
     required this.verdict,
     this.size = VerdictBadgeSize.small,
+    this.retryable = false,
   });
 
   final VerificationVerdict verdict;
   final VerdictBadgeSize size;
 
+  /// A retryable ERROR is a delayed check, not a failed one: amber badge,
+  /// "TRY AGAIN" label. FAKE always stays definitive red.
+  final bool retryable;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final config = _config(verdict, colors);
+    final config = _config(verdict, colors, retryable);
     final isLarge = size == VerdictBadgeSize.large;
 
     final iconSize = isLarge ? 20.0 : 14.0;
@@ -79,7 +85,7 @@ class VerdictBadge extends StatelessWidget {
     );
   }
 
-  _VerdictConfig _config(VerificationVerdict v, AppColors colors) {
+  _VerdictConfig _config(VerificationVerdict v, AppColors colors, bool retryable) {
     return switch (v) {
       VerificationVerdict.verified => _VerdictConfig(
           label: 'VERIFIED',
@@ -106,11 +112,17 @@ class VerdictBadge extends StatelessWidget {
           color: colors.info,
           icon: Icons.rate_review_outlined,
         ),
-      VerificationVerdict.error => _VerdictConfig(
-          label: 'ERROR',
-          color: colors.error,
-          icon: Icons.error_outline_rounded,
-        ),
+      VerificationVerdict.error => retryable
+          ? _VerdictConfig(
+              label: 'TRY AGAIN',
+              color: colors.warning,
+              icon: Icons.cloud_off_outlined,
+            )
+          : _VerdictConfig(
+              label: 'ERROR',
+              color: colors.error,
+              icon: Icons.error_outline_rounded,
+            ),
     };
   }
 }

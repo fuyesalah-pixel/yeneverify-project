@@ -61,7 +61,7 @@ void main() {
   testWidgets('VERIFIED renders the headline, facts and Done', (tester) async {
     await _pumpScreen(tester, Success(sampleVerdict()));
 
-    expect(find.text('Payment verified'), findsOneWidget);
+    expect(find.text('Payment Verified.'), findsOneWidget);
     expect(find.text('5,500.00 ETB'), findsOneWidget);
     expect(find.text('FT23170ABC'), findsOneWidget);
     expect(find.text('View receipt'), findsOneWidget);
@@ -95,23 +95,46 @@ void main() {
     expect(find.text('View original'), findsOneWidget);
   });
 
-  testWidgets('ERROR shows a failed headline and a retry action', (tester) async {
+  testWidgets('retryable ERROR shows delayed copy and Try Again',
+      (tester) async {
     await _pumpScreen(
       tester,
       Success(
         sampleVerdict(
           status: VerificationStatus.error,
-          errorCode: 'VERIFICATION_TIMEOUT',
+          retryable: true,
+          errorCode: 'BANK_ADAPTER_UNAVAILABLE',
+        ),
+      ),
+    );
+
+    expect(find.text('Verification Delayed.'), findsOneWidget);
+    expect(
+      find.text(
+        "We couldn't reach the bank clearly. This is not a judgment on your customer. Please try again.",
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Try Again'), findsOneWidget);
+    expect(find.text('Report a problem'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.byIcon(Icons.cloud_off_outlined), findsOneWidget);
+  });
+
+  testWidgets('definitive ERROR has no Try Again action', (tester) async {
+    await _pumpScreen(
+      tester,
+      Success(
+        sampleVerdict(
+          status: VerificationStatus.error,
+          errorCode: 'VERIFICATION_BANK_NOT_DETECTED',
         ),
       ),
     );
 
     expect(find.text('Verification failed'), findsOneWidget);
-    expect(
-      find.text("The bank's server is slow right now. Try again."),
-      findsOneWidget,
-    );
-    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Try Again'), findsNothing);
+    expect(find.text('Report a problem'), findsOneWidget);
   });
 
   testWidgets('a failed fetch shows a retryable error state', (tester) async {

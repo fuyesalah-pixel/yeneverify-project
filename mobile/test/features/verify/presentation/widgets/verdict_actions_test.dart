@@ -9,6 +9,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester,
     VerificationStatus status, {
+    bool retryable = false,
     VoidCallback? onDone,
     VoidCallback? onTryAgain,
     VoidCallback? onReport,
@@ -18,6 +19,7 @@ void main() {
       verdictTestApp(
         VerdictActions(
           status: status,
+          retryable: retryable,
           onDone: onDone ?? () {},
           onTryAgain: onTryAgain ?? () {},
           onReport: onReport ?? () {},
@@ -32,13 +34,14 @@ void main() {
     await pump(tester, VerificationStatus.verified, onDone: () => done++);
 
     expect(find.text('Report a problem'), findsNothing);
-    expect(find.text('Try again'), findsNothing);
+    expect(find.text('Try Again'), findsNothing);
 
     await tester.tap(find.text('Done'));
     expect(done, 1);
   });
 
-  testWidgets('FAKE leads with Report a problem', (tester) async {
+  testWidgets('FAKE leads with Report a problem and never offers Try Again',
+      (tester) async {
     var reported = 0;
     var retried = 0;
     await pump(
@@ -48,12 +51,12 @@ void main() {
       onTryAgain: () => retried++,
     );
 
+    expect(find.text('Try Again'), findsNothing);
     await tester.tap(find.text('Report a problem'));
-    await tester.tap(find.text('Try again'));
+    await tester.tap(find.text('Done'));
 
     expect(reported, 1);
-    expect(retried, 1);
-    expect(find.text('Done'), findsOneWidget);
+    expect(retried, 0);
   });
 
   testWidgets('DUPLICATE leads with View original', (tester) async {
@@ -68,21 +71,47 @@ void main() {
     expect(viewed, 1);
   });
 
-  testWidgets('ERROR leads with Try again and offers a report', (tester) async {
+  testWidgets('retryable ERROR leads with Try Again and offers Report + Done',
+      (tester) async {
+    var retried = 0;
+    var reported = 0;
+    var done = 0;
+    await pump(
+      tester,
+      VerificationStatus.error,
+      retryable: true,
+      onTryAgain: () => retried++,
+      onReport: () => reported++,
+      onDone: () => done++,
+    );
+
+    await tester.tap(find.text('Try Again'));
+    await tester.tap(find.text('Report a problem'));
+    await tester.tap(find.text('Done'));
+
+    expect(retried, 1);
+    expect(reported, 1);
+    expect(done, 1);
+  });
+
+  testWidgets('definitive ERROR offers Report + Done, no Try Again',
+      (tester) async {
     var retried = 0;
     var reported = 0;
     await pump(
       tester,
       VerificationStatus.error,
+      retryable: false,
       onTryAgain: () => retried++,
       onReport: () => reported++,
     );
 
-    await tester.tap(find.text('Try again'));
+    expect(find.text('Try Again'), findsNothing);
     await tester.tap(find.text('Report a problem'));
 
-    expect(retried, 1);
+    expect(retried, 0);
     expect(reported, 1);
+    expect(find.text('Done'), findsOneWidget);
   });
 
   testWidgets('NEEDS_REVIEW leads with Try again', (tester) async {
@@ -93,7 +122,7 @@ void main() {
       onTryAgain: () => retried++,
     );
 
-    await tester.tap(find.text('Try again'));
+    await tester.tap(find.text('Try Again'));
     expect(retried, 1);
     expect(find.text('Report a problem'), findsNothing);
     expect(find.text('Done'), findsNothing);

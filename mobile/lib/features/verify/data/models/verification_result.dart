@@ -164,6 +164,24 @@ class ReviewRequested {
   }
 }
 
+/// POST /verifications/:id/retry response — the same receipt is re-enqueued.
+class RetryRequested {
+  const RetryRequested({
+    required this.verificationId,
+    required this.status,
+  });
+
+  final String verificationId;
+  final VerificationStatus status;
+
+  factory RetryRequested.fromJson(Map<String, dynamic> json) {
+    return RetryRequested(
+      verificationId: json['verificationId'] as String? ?? '',
+      status: VerificationStatus.fromWire(json['status'] as String?),
+    );
+  }
+}
+
 /// GET /verifications/:id response.
 class VerificationResult {
   const VerificationResult({
@@ -179,6 +197,7 @@ class VerificationResult {
     this.ocrConfidence,
     this.errorCode,
     this.errorMessage,
+    this.retryable = false,
     this.durationMs,
     this.duplicateOf,
     this.needsSupplementary,
@@ -202,6 +221,10 @@ class VerificationResult {
   /// Populated for ERROR (and sometimes NEEDS_REVIEW) outcomes.
   final String? errorCode;
   final String? errorMessage;
+
+  /// True for a retryable ERROR (rate limit / 5xx / timeout). Drives the
+  /// amber "Verification Delayed" state instead of a permanent failure.
+  final bool retryable;
 
   final int? durationMs;
 
@@ -238,6 +261,7 @@ class VerificationResult {
       ocrConfidence: (json['ocrConfidence'] as num?)?.toDouble(),
       errorCode: json['errorCode'] as String?,
       errorMessage: json['errorMessage'] as String?,
+      retryable: json['retryable'] == true,
       durationMs: (json['durationMs'] as num?)?.toInt(),
       duplicateOf: duplicateOf is Map<String, dynamic>
           ? DuplicateReference.fromJson(duplicateOf)

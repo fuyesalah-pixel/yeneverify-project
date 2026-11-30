@@ -12,7 +12,7 @@ void main() {
     );
 
     expect(find.text('5,500.00 ETB'), findsOneWidget);
-    expect(find.text('Payment verified'), findsOneWidget);
+    expect(find.text('Payment Verified.'), findsOneWidget);
     expect(find.text('Paid by Abebe Kebede'), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_outline_rounded), findsOneWidget);
   });
@@ -24,9 +24,9 @@ void main() {
       ),
     );
 
-    expect(find.text('Fake receipt'), findsOneWidget);
+    expect(find.text('Fake Receipt.'), findsOneWidget);
     expect(
-      find.text("This receipt was not found on the bank's server."),
+      find.text('The bank confirms this reference does not exist.'),
       findsOneWidget,
     );
   });
@@ -85,6 +85,29 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('retryable ERROR shows the amber delayed state', (tester) async {
+    await tester.pumpWidget(
+      verdictTestApp(
+        VerdictHero(
+          result: sampleVerdict(
+            status: VerificationStatus.error,
+            retryable: true,
+            errorCode: 'BANK_ADAPTER_UNAVAILABLE',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Verification Delayed.'), findsOneWidget);
+    expect(
+      find.text(
+        "We couldn't reach the bank clearly. This is not a judgment on your customer. Please try again.",
+      ),
+      findsOneWidget,
+    );
+    expect(find.byIcon(Icons.cloud_off_outlined), findsOneWidget);
   });
 
   testWidgets('the icon fades in once, in 200 ms, and never repeats',

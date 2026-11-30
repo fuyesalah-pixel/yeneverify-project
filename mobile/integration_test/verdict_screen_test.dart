@@ -108,7 +108,12 @@ void main() {
           reason: 'verdict screen never left its loading state');
 
       final l10n = AppLocalizations.of(tester.element(find.byType(VerdictHero)));
-      expect(find.text(verdictHeadline(l10n, terminal.status)), findsOneWidget);
+      final retryableError =
+          terminal.status == VerificationStatus.error && terminal.retryable;
+      final headline = retryableError
+          ? l10n.verdictTryAgainTitle
+          : verdictHeadline(l10n, terminal.status);
+      expect(find.text(headline), findsOneWidget);
 
       // The receipt row proves the screen read the stored receipt id, not
       // just the status.

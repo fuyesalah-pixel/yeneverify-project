@@ -22,6 +22,7 @@ Widget verdictTestApp(Widget child) {
 VerificationResult sampleVerdict({
   VerificationStatus status = VerificationStatus.verified,
   String? errorCode,
+  bool retryable = false,
   bool withSupplementary = true,
 }) {
   return VerificationResult(
@@ -35,6 +36,7 @@ VerificationResult sampleVerdict({
     receiverName: 'Diag Mart',
     paidAt: DateTime(2026, 7, 14, 14, 8),
     errorCode: errorCode,
+    retryable: retryable,
     durationMs: 3800,
     duplicateOf: status == VerificationStatus.duplicate
         ? const DuplicateReference(

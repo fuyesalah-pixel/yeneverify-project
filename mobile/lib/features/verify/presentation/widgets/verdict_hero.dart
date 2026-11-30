@@ -44,7 +44,7 @@ class _VerdictHeroState extends State<VerdictHero>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _controller.forward();
-      unawaited(_haptic(widget.result.status));
+      unawaited(_haptic(widget.result.status, widget.result.retryable));
     });
   }
 
@@ -54,7 +54,10 @@ class _VerdictHeroState extends State<VerdictHero>
     super.dispose();
   }
 
-  Future<void> _haptic(VerificationStatus status) {
+  Future<void> _haptic(VerificationStatus status, bool retryable) {
+    if (retryable && status == VerificationStatus.error) {
+      return HapticFeedback.lightImpact();
+    }
     return switch (status) {
       VerificationStatus.verified => HapticFeedback.mediumImpact(),
       VerificationStatus.fake ||
@@ -69,8 +72,11 @@ class _VerdictHeroState extends State<VerdictHero>
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final status = widget.result.status;
-    final accent = verdictAccent(colors, status);
-    final headline = verdictHeadline(l10n, status);
+    final retryable = widget.result.retryable;
+    final accent = verdictAccent(colors, status, retryable);
+    final headline = retryable && status == VerificationStatus.error
+        ? l10n.verdictTryAgainTitle
+        : verdictHeadline(l10n, status);
     final subtitle = verdictSubtitle(l10n, widget.result);
     final amount = widget.result.amountMinorValue;
 
@@ -108,7 +114,7 @@ class _VerdictHeroState extends State<VerdictHero>
                   ),
                 ),
                 alignment: Alignment.center,
-                child: Icon(verdictIcon(status), size: 40, color: accent),
+                child: Icon(verdictIcon(status, retryable), size: 40, color: accent),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -146,7 +152,8 @@ class _VerdictHeroState extends State<VerdictHero>
 
 /// Accent for a status. All colors are theme tokens — no hex outside
 /// app_colors.dart.
-Color verdictAccent(AppColors colors, VerificationStatus status) {
+Color verdictAccent(AppColors colors, VerificationStatus status, bool retryable) {
+  if (retryable && status == VerificationStatus.error) return colors.warning;
   return switch (status) {
     VerificationStatus.verified => colors.success,
     VerificationStatus.fake => colors.error,
@@ -157,9 +164,12 @@ Color verdictAccent(AppColors colors, VerificationStatus status) {
   };
 }
 
-IconData verdictIcon(VerificationStatus status) {
-  // All five states use the outline family so the stroke weight reads the
-  // same whether the verdict is a check, a cross, a copy or a clock.
+IconData verdictIcon(VerificationStatus status, bool retryable) {
+  // All states use the outline family so the stroke weight reads the same
+  // whether the verdict is a check, a cross, a cloud or a clock.
+  if (retryable && status == VerificationStatus.error) {
+    return Icons.cloud_off_outlined;
+  }
   return switch (status) {
     VerificationStatus.verified => Icons.check_circle_outline_rounded,
     VerificationStatus.fake => Icons.cancel_outlined,

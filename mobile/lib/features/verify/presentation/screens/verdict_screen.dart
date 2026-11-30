@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:yene_verify/l10n/app_localizations.dart';
 
 import '../../../../core/network/api_error.dart';
+import '../../../../core/network/api_result.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -18,6 +19,7 @@ import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/feedback/app_snackbar.dart';
 import '../../../../core/widgets/layout/app_error_state.dart';
 import '../../data/models/verification_result.dart';
+import '../../data/verify_repository.dart';
 import '../providers/verdict_screen_provider.dart';
 import '../widgets/duplicate_reference_card.dart';
 import '../widgets/needs_supplementary_card.dart';
@@ -112,6 +114,25 @@ class _VerdictBody extends ConsumerWidget {
       DuplicateDetailsSheet.show(context, duplicate);
     }
 
+    Future<void> retry() async {
+      final outcome = await ref.read(verificationsApiProvider).retry(result.id);
+      if (!context.mounted) return;
+
+      switch (outcome) {
+        case Success(:final data):
+          // Same receipt, new bank attempt. Refetch by id rather than
+          // discarding the uploaded image and returning to the camera.
+          ref.invalidate(verdictScreenProvider(data.verificationId));
+          context.go(Routes.verdictFor(data.verificationId));
+        case Failure(:final error):
+          AppSnackbar.show(
+            context,
+            message: error.userFacingMessage(l10n),
+            variant: AppSnackbarVariant.error,
+          );
+      }
+    }
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
@@ -160,8 +181,9 @@ class _VerdictBody extends ConsumerWidget {
         ] else
           VerdictActions(
             status: result.status,
+            retryable: result.retryable,
             onDone: () => context.go(Routes.verify),
-            onTryAgain: () => context.go(Routes.verify),
+            onTryAgain: retry,
             onReport: report,
             onViewOriginal: duplicate == null ? null : viewOriginal,
           ),

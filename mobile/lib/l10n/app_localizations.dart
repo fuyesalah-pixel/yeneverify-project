@@ -494,12 +494,6 @@ abstract class AppLocalizations {
   /// **'This receipt is genuine and verified.'**
   String get verdictVerifiedMessage;
 
-  /// No description provided for @verdictFakeMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'This receipt could not be verified. It may be fake.'**
-  String get verdictFakeMessage;
-
   /// No description provided for @verdictDuplicateMessage.
   ///
   /// In en, this message translates to:
@@ -1565,13 +1559,13 @@ abstract class AppLocalizations {
   /// No description provided for @verdictVerifiedLabel.
   ///
   /// In en, this message translates to:
-  /// **'Payment verified'**
+  /// **'Payment Verified.'**
   String get verdictVerifiedLabel;
 
   /// No description provided for @verdictFakeLabel.
   ///
   /// In en, this message translates to:
-  /// **'Fake receipt'**
+  /// **'Fake Receipt.'**
   String get verdictFakeLabel;
 
   /// No description provided for @verdictDuplicateLabel.
@@ -1603,6 +1597,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This receipt was not found on the bank\'s server.'**
   String get verdictFakeSubtitle;
+
+  /// No description provided for @verdictFakeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The bank confirms this reference does not exist.'**
+  String get verdictFakeMessage;
+
+  /// No description provided for @verdictTryAgainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification Delayed.'**
+  String get verdictTryAgainTitle;
+
+  /// No description provided for @verdictTryAgainMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t reach the bank clearly. This is not a judgment on your customer. Please try again.'**
+  String get verdictTryAgainMessage;
 
   /// No description provided for @verdictDuplicateSubtitle.
   ///
@@ -1703,7 +1715,7 @@ abstract class AppLocalizations {
   /// No description provided for @verdictTryAgainButton.
   ///
   /// In en, this message translates to:
-  /// **'Try again'**
+  /// **'Try Again'**
   String get verdictTryAgainButton;
 
   /// No description provided for @verdictReportButton.
@@ -2708,6 +2720,12 @@ abstract class AppLocalizations {
   /// **'Enter your PIN to save bank account details.'**
   String get verificationAccountsStepUpBody;
 
+  /// No description provided for @verificationAccountsPinRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your PIN first to save bank accounts.'**
+  String get verificationAccountsPinRequired;
+
   /// No description provided for @onboardingAccountsTitle.
   ///
   /// In en, this message translates to:
@@ -3206,6 +3224,12 @@ abstract class AppLocalizations {
   /// **'Continue with Google'**
   String get googleSignInButton;
 
+  /// No description provided for @googleSignInLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in with Google…'**
+  String get googleSignInLoading;
+
   /// No description provided for @googlePairPhoneTitle.
   ///
   /// In en, this message translates to:
@@ -3325,6 +3349,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create a PIN to secure your account'**
   String get profileSetUpPinSubtitle;
+
+  /// No description provided for @regionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get regionLabel;
+
+  /// No description provided for @currentPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Current PIN'**
+  String get currentPin;
+
+  /// No description provided for @newPin.
+  ///
+  /// In en, this message translates to:
+  /// **'New PIN'**
+  String get newPin;
+
+  /// No description provided for @confirmPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new PIN'**
+  String get confirmPin;
+
+  /// No description provided for @pinChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get pinChangeTitle;
+
+  /// No description provided for @pinChangeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current PIN and choose a new one'**
+  String get pinChangeSubtitle;
+
+  /// No description provided for @pinChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN changed successfully.'**
+  String get pinChanged;
+
+  /// No description provided for @editBusinessTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Business information'**
+  String get editBusinessTitle;
+
+  /// No description provided for @editBusinessSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update your business details'**
+  String get editBusinessSubtitle;
+
+  /// No description provided for @notificationsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'All caught up'**
+  String get notificationsEmptyTitle;
+
+  /// No description provided for @notificationsEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no new notifications.'**
+  String get notificationsEmptyBody;
+
+  /// No description provided for @markAllRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get markAllRead;
+
+  /// No description provided for @helpCenterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help center'**
+  String get helpCenterTitle;
+
+  /// No description provided for @contactSupportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get contactSupportTitle;
+
+  /// No description provided for @contactSupportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Email us at support@togttrading.com or message us on WhatsApp.'**
+  String get contactSupportBody;
+
+  /// No description provided for @authEmailAlreadyLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'This Google email is already connected to a phone.'**
+  String get authEmailAlreadyLinked;
+
+  /// No description provided for @authPhoneAlreadyLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone number is already connected to another account.'**
+  String get authPhoneAlreadyLinked;
+
+  /// No description provided for @forgotPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset your PIN'**
+  String get forgotPinTitle;
+
+  /// No description provided for @forgotPinSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your Google account and phone number, then choose a new PIN.'**
+  String get forgotPinSubtitle;
+
+  /// No description provided for @forgotPinGoogleStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with the Google account linked to your profile.'**
+  String get forgotPinGoogleStep;
+
+  /// No description provided for @forgotPinGoogleContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get forgotPinGoogleContinue;
+
+  /// No description provided for @forgotPinGoogleDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Google account verified'**
+  String get forgotPinGoogleDone;
+
+  /// No description provided for @forgotPinPhoneStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the phone number registered on this account.'**
+  String get forgotPinPhoneStep;
+
+  /// No description provided for @forgotPinPhoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get forgotPinPhoneLabel;
+
+  /// No description provided for @forgotPinPinStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new PIN for this account.'**
+  String get forgotPinPinStep;
+
+  /// No description provided for @forgotPinSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset PIN'**
+  String get forgotPinSubmit;
+
+  /// No description provided for @forgotPinMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect Google account or phone number.'**
+  String get forgotPinMismatch;
+
+  /// No description provided for @forgotPinLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You are locked out'**
+  String get forgotPinLockedTitle;
+
+  /// No description provided for @forgotPinLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many recovery attempts. Please contact our admin.'**
+  String get forgotPinLockedBody;
+
+  /// No description provided for @forgotPinContactAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact admin'**
+  String get forgotPinContactAdmin;
+
+  /// No description provided for @forgotPinSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN reset. Please sign in again.'**
+  String get forgotPinSuccess;
+
+  /// No description provided for @changePinNoCurrentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a PIN for this account'**
+  String get changePinNoCurrentSubtitle;
+
+  /// No description provided for @enableFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Fingerprint Unlock'**
+  String get enableFingerprint;
+
+  /// No description provided for @enableFingerprintHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your fingerprint to unlock the app.'**
+  String get enableFingerprintHint;
+
+  /// No description provided for @fingerprintNeedsPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Set and save a PIN before enabling fingerprint unlock.'**
+  String get fingerprintNeedsPin;
 }
 
 class _AppLocalizationsDelegate
