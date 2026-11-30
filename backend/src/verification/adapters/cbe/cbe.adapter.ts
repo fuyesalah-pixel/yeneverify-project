@@ -112,7 +112,19 @@ export class CbeAdapter extends AdapterBase implements BankAdapter {
   }
 
   detect(rawOcrText: string): boolean {
-    return /\b(commercial\s+bank\s+of\s+ethiopia|cbe|cbe\s+birr)\b/i.test(rawOcrText);
+    if (/\b(commercial\s+bank\s+of\s+ethiopia|cbe|cbe\s+birr)\b/i.test(rawOcrText)) {
+      return true;
+    }
+    // USSD/SMS screenshots may omit the bank name but still include a CBE FT
+    // reference. A brandless FT reference should route to CBE.
+    return REFERENCE_PATTERNS.CBE.test(rawOcrText);
+  }
+
+  detectConfidence(rawOcrText: string): number {
+    if (/\b(commercial\s+bank\s+of\s+ethiopia|cbe|cbe\s+birr)\b/i.test(rawOcrText)) {
+      return 0.9;
+    }
+    return REFERENCE_PATTERNS.CBE.test(rawOcrText) ? 0.4 : 0;
   }
 
   extractReference(rawOcrText: string): string | null {

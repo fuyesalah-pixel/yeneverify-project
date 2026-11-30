@@ -119,6 +119,12 @@ describe('CbeAdapter detect/extract (unit)', () => {
     expect(adapter.detect('M-Pesa receipt QGH4XW7P2L')).toBe(false);
   });
 
+  it('detect() true for USSD text with CBE FT reference but no bank brand', () => {
+    const text = 'Completed ETB66506.00 transfer... FT26266BPF18';
+    expect(adapter.detect(text)).toBe(true);
+    expect(adapter.bankCode).toBe('CBE');
+  });
+
   it('extractReference() finds the FT-prefixed reference', () => {
     expect(adapter.extractReference('FT26195DBK5W81465291 amount 5,500.00')).toBe(
       'FT26195DBK5W81465291',
@@ -414,6 +420,15 @@ describe('CbeAdapter registry integration (unit)', () => {
     const best = registry.detectBest('Commercial Bank of Ethiopia receipt FT26195DBK5W81465291');
     expect(best).not.toBeNull();
     expect(best!.adapter).toBeInstanceOf(CbeAdapter);
+  });
+
+  it('detectBest() routes brandless USSD FT reference to CBE', () => {
+    const registry = new AdapterRegistry(makeAdapter({ get: jest.fn(), head: jest.fn() }));
+    const text = 'Completed ETB66506.00 transfer... FT26266BPF18';
+
+    const best = registry.detectBest(text);
+    expect(best).not.toBeNull();
+    expect(best!.adapter.bankCode).toBe('CBE');
   });
 
   it('detectBest() returns null for Telebirr-shaped OCR while no Telebirr adapter exists', () => {
