@@ -113,6 +113,21 @@ class AuthRepository {
     return _api.verifyPin(pin: pin);
   }
 
+  /// Forgot-PIN recovery: Google ID token + phone + new PIN. On success the
+  /// backend revokes every session, so the caller must sign in again.
+  Future<ApiError?> resetPinWithGoogle({
+    required String googleIdToken,
+    required String phone,
+    required String newPin,
+  }) async {
+    final result = await _api.resetPinWithGoogle(
+      googleIdToken: googleIdToken,
+      phone: phone,
+      newPin: newPin,
+    );
+    return result is Failure<void> ? result.error : null;
+  }
+
   /// POST /auth/pin/set, then mirror `has_pin` locally so the next app launch
   /// shows the unlock screen instead of PIN setup.
   Future<ApiResult<void>> setPin({required String pin}) async {
@@ -121,6 +136,29 @@ class AuthRepository {
       await _sessionStore.setHasPin(true);
     }
     return result;
+  }
+
+  /// Change PIN: verifies current PIN (step-up), then calls POST /auth/pin/change.
+  Future<ApiError?> changePin({
+    required String currentPin,
+    required String newPin,
+  }) async {
+    final stepUp = await _api.verifyPin(pin: currentPin);
+    if (stepUp is Failure<StepUpResponse>) {
+      return stepUp.error;
+    }
+    final token = (stepUp as Success<StepUpResponse>).data.stepUpToken;
+    final result = await _api.changePin(
+      currentPin: currentPin,
+      newPin: newPin,
+      stepUpToken: token,
+    );
+    if (result is Failure<void>) {
+      return result.error;
+    }
+    // The PIN now lives on this device, so a later cold start may lock.
+    await _sessionStore.setHasPin(true);
+    return null;
   }
 
   /// PIN step-up + biometric enable. The step-up token is bound to the
@@ -177,7 +215,10 @@ class AuthRepository {
       await _sessionStore.touchUnlock();
       await _sessionStore.setUserId(user.id);
       await _sessionStore.setUserPhone(user.phone);
-      await _sessionStore.setHasPin(!user.needsPinSetup);
+      // A Google sign-in starts without a device PIN. The unlock prompt is
+      // opt-in: it only appears after the user sets a PIN on this device.
+      await _sessionStore.setHasPin(false);
+      await _sessionStore.setPinSkipped(false);
       return Success(AuthStateResult(user: user, tokens: tokens));
     } catch (e) {
       return Failure(ApiError(message: 'Storage write failed: $e'));
@@ -212,6 +253,17 @@ class AuthRepository {
 
   Future<bool> readPinSkipped() => _sessionStore.readPinSkipped();
 
+  /// One-time upgrade: older builds mirrored the server PIN into the local
+  /// lock flag, which made returning users type a PIN they never set on this
+  /// device. Clear that inheritance once; from here on only an in-app
+  /// set/change turns the device lock on.
+  Future<void> migratePinLock() async {
+    final version = await _sessionStore.readPinLockVersion() ?? 0;
+    if (version >= 1) return;
+    await _sessionStore.setHasPin(false);
+    await _sessionStore.setPinLockVersion(1);
+  }
+
   Future<void> touchRefresh() => _sessionStore.touchRefresh();
 
   Future<void> setPinSkipped(bool value) => _sessionStore.setPinSkipped(value);
@@ -243,7 +295,8 @@ class AuthRepository {
           final user = meResult.data;
           await _sessionStore.setUserId(user.id);
           await _sessionStore.setUserPhone(user.phone);
-          await _sessionStore.setHasPin(!user.needsPinSetup);
+          // Never promote a server-side PIN into a device lock during a
+          // refresh: only setPin/changePin on this install may do that.
           await _sessionStore.touchUnlock();
           return Success(AuthStateResult(user: user, tokens: tokens));
       }

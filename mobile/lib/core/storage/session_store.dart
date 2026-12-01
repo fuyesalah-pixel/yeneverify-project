@@ -68,8 +68,13 @@ class SessionStore {
   Future<String?> readUserPhone() =>
       _storage.read(SecureStorageKeys.userPhone);
 
-  Future<void> setUserPhone(String phone) =>
-      _storage.write(SecureStorageKeys.userPhone, phone);
+  Future<void> setUserPhone(String? phone) async {
+    if (phone == null || phone.isEmpty) {
+      await _storage.delete(SecureStorageKeys.userPhone);
+      return;
+    }
+    await _storage.write(SecureStorageKeys.userPhone, phone);
+  }
 
   Future<bool> readBiometricEnabled() =>
       _storage.readBool(SecureStorageKeys.biometricEnabled);
@@ -103,6 +108,12 @@ class SessionStore {
 
   Future<void> setPinSkipped(bool value) =>
       _storage.writeBool(SecureStorageKeys.pinSkipped, value);
+
+  Future<int?> readPinLockVersion() =>
+      _storage.readInt(SecureStorageKeys.pinLockVersion);
+
+  Future<void> setPinLockVersion(int value) =>
+      _storage.writeInt(SecureStorageKeys.pinLockVersion, value);
 
   // ── Destructive ops ────────────────────────────────────────────────────
 

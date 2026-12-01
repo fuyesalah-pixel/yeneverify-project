@@ -44,11 +44,11 @@ class SettingsScreen extends ConsumerWidget {
                 subtitle: maskEthiopianPhone(user?.phone ?? ''),
                 enabled: false,
               ),
-              if (user?.phone.isNotEmpty == true)
+              if (user?.phone?.isNotEmpty == true)
                 AppListTile(
                   leading: const Icon(Icons.phone_outlined),
                   title: l10n.settingsPhone,
-                  subtitle: maskEthiopianPhone(user!.phone),
+                  subtitle: maskEthiopianPhone(user!.phone!),
                   enabled: false,
                 ),
             ],
