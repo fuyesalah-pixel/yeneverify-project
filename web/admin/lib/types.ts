@@ -491,6 +491,42 @@ export interface ReviewDetailResponse {
   } | null;
 }
 
+// ── Manual verification ─────────────────────────────────────────────────────
+
+export interface ManualVerifyResult {
+  verdict: 'VERIFIED' | 'FAKE' | 'ERROR';
+  bankCode: string;
+  reference: string;
+  referenceNormalized: string;
+  /** Spelling the bank confirmed (differs when a 0/O variant matched). */
+  matchedReference: string;
+  variantUsed: boolean;
+  triedVariants: string[];
+  shapeWarning: string | null;
+  amountMinor: string | null;
+  currency: string | null;
+  senderName: string | null;
+  receiverName: string | null;
+  paidAt: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  retryable: boolean;
+  attempts: number | null;
+  durationMs: number;
+  adapterMetadata: Record<string, unknown> | null;
+  verificationId: string | null;
+  verificationStatus: string | null;
+  merchant: { id: string; businessName: string } | null;
+  receipt: {
+    id: string;
+    mimeType: string;
+    sizeBytes: number;
+    createdAt: string;
+  } | null;
+  ocrText: string | null;
+  clientOcrText: string | null;
+}
+
 export interface DashboardOverview {
   kpis: {
     totalMerchants: number;

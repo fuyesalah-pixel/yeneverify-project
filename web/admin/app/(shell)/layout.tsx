@@ -11,6 +11,7 @@ const NAV = [
     items: [
       { href: '/users', label: 'Users', icon: 'users' },
       { href: '/review-queue', label: 'Review queue', icon: 'check' },
+      { href: '/manual-verify', label: 'Manual verify', icon: 'edit' },
       { href: '/fraud', label: 'Fraud & duplicates', icon: 'shield' },
     ],
   },

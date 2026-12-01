@@ -21,6 +21,7 @@
 // GET  /api/v1/admin/verifications/:id
 // GET  /api/v1/admin/verifications/:id/receipt
 // POST /api/v1/admin/verifications/:id/review
+// POST /api/v1/admin/verify-manual
 // GET  /api/v1/admin/fraud/duplicates
 // GET  /api/v1/admin/fraud/duplicates/:fingerprint
 // POST /api/v1/admin/fraud/duplicates/:fingerprint/block
@@ -64,6 +65,7 @@ import { AdminOnly } from '../common/decorators/admin-only.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { PLATFORM_FLAG_KEYS } from '../platform-config/platform-config.service';
 import { AdminService } from './admin.service';
+import { ManualVerifyService } from './manual-verify.service';
 
 const GoogleIdTokenDtoSchema = z.object({
   idToken: z.string().min(1, 'ID token is required.'),
@@ -176,6 +178,34 @@ const ReviewDecisionDtoSchema = z.object({
 });
 type ReviewDecisionDto = z.infer<typeof ReviewDecisionDtoSchema>;
 
+const MANUAL_VERIFY_BANK_CODES = [
+  'CBE',
+  'TELEBIRR',
+  'AWASH',
+  'DASHEN',
+  'ABYSSINIA',
+  'MPESA',
+  'ZEMEN',
+] as const;
+
+const ManualVerifyDtoSchema = z.object({
+  reference: z
+    .string()
+    .trim()
+    .min(4, 'A reference of at least 4 characters is required.')
+    .max(40, 'That reference is too long.'),
+  bankCode: z.enum(MANUAL_VERIFY_BANK_CODES),
+  // Optional link to the uploaded/reported verification this check explains.
+  verificationId: z.string().uuid('verificationId must be a UUID.').optional(),
+  // CBE last 8, Abyssinia last 5, Awash account number.
+  accountSuffix: z
+    .string()
+    .trim()
+    .regex(/^[0-9]{4,17}$/, 'Account digits must be 4–17 numbers.')
+    .optional(),
+});
+type ManualVerifyDto = z.infer<typeof ManualVerifyDtoSchema>;
+
 const DuplicatesDtoSchema = z.object({
   page: z.coerce.number().int().min(1).optional().default(1),
   pageSize: z.coerce.number().int().min(1).max(50).optional().default(20),
@@ -224,7 +254,10 @@ function parseFingerprint(value: string): string {
 @ApiTags('Admin')
 @Controller({ path: 'admin', version: '1' })
 export class AdminController {
-  constructor(private readonly admin: AdminService) {}
+  constructor(
+    private readonly admin: AdminService,
+    private readonly manualVerify: ManualVerifyService,
+  ) {}
 
   /**
    * Admin Google Sign-In. Verifies the ID token, checks the email allowlist,
@@ -631,6 +664,37 @@ export class AdminController {
       verificationId: id,
       decision: dto.decision,
       note: dto.note,
+      actorUserId: admin.id,
+      ip,
+      userAgent: req.headers['user-agent'],
+    });
+  }
+
+  /**
+   * Verify a reference the admin typed (or pasted from a reported receipt)
+   * through the live bank adapters — OCR is skipped, everything else in the
+   * pipeline is not. Returns the verdict plus any linked receipt and OCR text.
+   */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Post('verify-manual')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Manual reference verification (admin only)' })
+  @ApiResponse({ status: 200, description: 'Adapter verdict with linked receipt and OCR text' })
+  @ApiResponse({ status: 400, description: 'Invalid reference, bank code or account digits' })
+  @ApiResponse({ status: 404, description: 'Linked verification not found' })
+  async verifyManual(
+    @CurrentUser() admin: AuthUser,
+    @Body(new ZodValidationPipe(ManualVerifyDtoSchema)) dto: ManualVerifyDto,
+    @Ip() ip: string,
+    @Req() req: Request,
+  ) {
+    return this.manualVerify.verify({
+      reference: dto.reference,
+      bankCode: dto.bankCode,
+      verificationId: dto.verificationId,
+      accountSuffix: dto.accountSuffix,
       actorUserId: admin.id,
       ip,
       userAgent: req.headers['user-agent'],

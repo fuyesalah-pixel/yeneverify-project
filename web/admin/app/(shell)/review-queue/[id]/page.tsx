@@ -42,6 +42,14 @@ export default async function ReviewDetailPage({
   const pending = verification.status === 'NEEDS_REVIEW';
   const ocrText = verification.ocrRawText ?? verification.clientOcrText;
 
+  // Prefilled manual check: re-runs this reference against the bank live.
+  const manualReference = verification.bankReference ?? verification.referenceNormalized ?? '';
+  const manualVerifyHref = `/manual-verify?${new URLSearchParams({
+    ...(manualReference ? { reference: manualReference } : {}),
+    ...(verification.bankCode ? { bank: verification.bankCode } : {}),
+    verificationId: verification.id,
+  }).toString()}`;
+
   return (
     <main className="p-6 md:p-8">
       <Link href="/review-queue" className="mb-4 inline-block text-xs font-medium text-brand-dark hover:underline">
@@ -96,7 +104,17 @@ export default async function ReviewDetailPage({
         </Card>
 
         <div className="space-y-5">
-          <Card title="Verification">
+          <Card
+            title="Verification"
+            action={
+              <Link
+                href={manualVerifyHref}
+                className="text-xs font-medium text-brand-dark hover:underline"
+              >
+                Manual verify →
+              </Link>
+            }
+          >
             <dl className="grid grid-cols-2 gap-3">
               <Field label="Amount" value={formatMoneyMinor(verification.amountMinor)} />
               <Field label="Reference" value={<span className="font-mono text-xs">{verification.bankReference ?? '—'}</span>} />

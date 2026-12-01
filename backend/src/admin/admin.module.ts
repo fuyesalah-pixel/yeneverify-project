@@ -5,6 +5,7 @@
 import { Module } from '@nestjs/common';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
+import { ManualVerifyService } from './manual-verify.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AppConfigModule } from '../config/config.module';
 import { RedisModule } from '../redis/redis.module';
@@ -26,7 +27,8 @@ import { firebaseAdminProvider } from '../common/firebase/firebase-admin.provide
     NotificationsModule,
     PlatformConfigModule,
   ],
-  providers: [firebaseAdminProvider, AdminService],
+  // AdapterRegistry comes from the @Global VerificationModule.
+  providers: [firebaseAdminProvider, AdminService, ManualVerifyService],
   controllers: [AdminController],
 })
 export class AdminModule {}
