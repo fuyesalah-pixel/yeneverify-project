@@ -445,7 +445,8 @@ export class SubMerchantInvitesService {
     return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   }
 
-  private maskPhone(phone: string): string {
+  private maskPhone(phone: string | null | undefined): string {
+    if (!phone) return '';
     if (/^\+251\d{9}$/.test(phone)) {
       return `+251*****${phone.slice(-2)}`;
     }

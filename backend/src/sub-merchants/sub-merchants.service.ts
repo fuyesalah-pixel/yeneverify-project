@@ -248,7 +248,8 @@ export class SubMerchantsService {
    * Mask Ethiopian phone numbers: keep country code and last 2 digits.
    * Returns the input unchanged when the format is unexpected.
    */
-  private maskPhone(phone: string): string {
+  private maskPhone(phone: string | null | undefined): string {
+    if (!phone) return '';
     if (/^\+251\d{9}$/.test(phone)) {
       return `+251*****${phone.slice(-2)}`;
     }

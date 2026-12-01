@@ -31,7 +31,7 @@ export interface AuthTokens {
 
 export interface UserWithRelations {
   id: string;
-  phone: string;
+  phone: string | null;
   fullName: string;
   role: 'ADMIN' | 'MERCHANT' | 'SUB_MERCHANT';
   status: 'ACTIVE' | 'SUSPENDED' | 'BANNED' | 'DELETED';
@@ -89,7 +89,7 @@ export class AuthService {
     tokens: AuthTokens;
     user: {
       id: string;
-      phone: string;
+      phone: string | null;
       fullName: string;
       role: 'ADMIN' | 'MERCHANT' | 'SUB_MERCHANT';
       status: 'ACTIVE' | 'SUSPENDED' | 'BANNED' | 'DELETED';
@@ -516,7 +516,8 @@ export class AuthService {
     };
   }
 
-  private maskPhone(phone: string): string {
+  private maskPhone(phone: string | null | undefined): string {
+    if (!phone) return '';
     if (phone.startsWith('+251') && phone.length === 13) {
       return `+2519*****${phone.slice(-2)}`;
     }

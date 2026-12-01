@@ -16,8 +16,8 @@ import { RedisService } from '../redis/redis.service';
 import { DevicePlatform, type User } from '@prisma/client';
 import { FIREBASE_ADMIN } from '../common/firebase/firebase-admin.provider';
 import {
+  EmailAlreadyLinkedError,
   GoogleAlreadyLinkedError,
-  GoogleAlreadyPairedError,
   DeviceLimitPairsError,
   GoogleEmailUnverifiedError,
   GoogleNotLinkedError,
@@ -42,8 +42,9 @@ export interface GoogleSessionResult {
   tokens: GoogleTokens;
   user: Pick<
     User,
-    'id' | 'phone' | 'fullName' | 'role' | 'status' | 'preferredLanguage' | 'lastLoginAt'
+    'id' | 'fullName' | 'role' | 'status' | 'preferredLanguage' | 'lastLoginAt'
   > & {
+    phone: string | null;
     needsPinSetup: boolean;
     needsOnboarding: boolean;
   };
@@ -171,12 +172,12 @@ export class GoogleAuthService {
   }
 
   /**
-   * First-time Google signup + phone pairing.
-   * Public endpoint. Creates user, pairs phone, tracks device, issues tokens.
+   * First-time Google signup + optional phone pairing.
+   * Public endpoint. Creates user, optionally pairs phone, tracks device, issues tokens.
    */
   async onboard(dto: {
     idToken: string;
-    phone: string;
+    phone?: string | null;
     fullName: string;
     device: {
       fingerprint: string;
@@ -188,8 +189,9 @@ export class GoogleAuthService {
     ip?: string;
     userAgent?: string;
   }): Promise<GoogleSessionResult> {
-    const { idToken, phone, fullName, device, ip, userAgent } = dto;
-    const normalizedPhone = this.normalizePhone(phone);
+    const { idToken, fullName, device, ip, userAgent } = dto;
+    const rawPhone = dto.phone?.trim();
+    const normalizedPhone = rawPhone ? this.normalizePhone(rawPhone) : null;
 
     // Rate limit: 10 per IP per hour
     if (ip) {
@@ -219,7 +221,14 @@ export class GoogleAuthService {
       include: { user: { select: { phone: true, phonePairedAt: true } } },
     });
 
-    if (existingPairs.length >= 2) {
+    const userByGoogle = await this.prisma.user.findUnique({
+      where: { googleUid: decoded.sub },
+    });
+
+    const deviceAlreadyPairedToUser =
+      !!userByGoogle && existingPairs.some((p) => p.userId === userByGoogle.id);
+
+    if (existingPairs.length >= 2 && !deviceAlreadyPairedToUser) {
       const existingPhones = existingPairs
         .map((p) => p.user.phone)
         .filter((p): p is string => !!p)
@@ -237,24 +246,28 @@ export class GoogleAuthService {
     }
 
     // ── Phone uniqueness: phone already paired to another user ──
-    const userByPhone = await this.prisma.user.findUnique({
-      where: { phone: normalizedPhone },
-    });
-    if (userByPhone && userByPhone.phonePairedAt !== null) {
-      throw new PhoneAlreadyPairedError();
+    let userByPhone = null;
+    if (normalizedPhone) {
+      userByPhone = await this.prisma.user.findUnique({
+        where: { phone: normalizedPhone },
+      });
+      if (userByPhone && userByPhone.phonePairedAt !== null) {
+        throw new PhoneAlreadyPairedError();
+      }
     }
 
     // ── Google UID uniqueness ──
-    const userByGoogle = await this.prisma.user.findUnique({
-      where: { googleUid: decoded.sub },
-    });
-    if (userByGoogle && userByGoogle.phonePairedAt !== null) {
-      throw new GoogleAlreadyPairedError();
+    if (
+      userByGoogle &&
+      userByGoogle.phonePairedAt !== null &&
+      (!normalizedPhone || userByGoogle.phone === normalizedPhone)
+    ) {
+      throw new EmailAlreadyLinkedError();
     }
 
     // ── Create or update user ──
     let user;
-    if (userByPhone) {
+    if (normalizedPhone && userByPhone) {
       // User exists with this phone but not yet paired (phonePairedAt null)
       user = await this.prisma.user.update({
         where: { id: userByPhone.id },
@@ -267,12 +280,15 @@ export class GoogleAuthService {
         },
       });
     } else if (userByGoogle) {
-      // Google uid exists but not paired — update with phone
+      // Existing Google user: pair phone if provided, otherwise keep as-is.
+      const pairingPhone =
+        normalizedPhone && !userByGoogle.phonePairedAt
+          ? { phone: normalizedPhone, phonePairedAt: new Date() }
+          : {};
       user = await this.prisma.user.update({
         where: { id: userByGoogle.id },
         data: {
-          phone: normalizedPhone,
-          phonePairedAt: new Date(),
+          ...pairingPhone,
           googleEmail: decoded.email,
           googleLinkedAt: new Date(),
           fullName,
@@ -287,7 +303,7 @@ export class GoogleAuthService {
           fullName,
           role: 'MERCHANT',
           status: 'ACTIVE',
-          phonePairedAt: new Date(),
+          phonePairedAt: normalizedPhone ? new Date() : null,
           googleUid: decoded.sub,
           googleEmail: decoded.email,
           googleLinkedAt: new Date(),
@@ -309,12 +325,21 @@ export class GoogleAuthService {
       throw new Error('account banned');
     }
 
-    // ── Create user-device pairing ──
-    await this.prisma.userDevice.create({
-      data: {
+    // ── Create or refresh user-device pairing ──
+    await this.prisma.userDevice.upsert({
+      where: {
+        userId_deviceFingerprint: {
+          userId: user.id,
+          deviceFingerprint: device.fingerprint,
+        },
+      },
+      create: {
         id: crypto.randomUUID(),
         userId: user.id,
         deviceFingerprint: device.fingerprint,
+        lastActiveAt: new Date(),
+      },
+      update: {
         lastActiveAt: new Date(),
       },
     });
@@ -648,10 +673,12 @@ export class GoogleAuthService {
       orderBy: { pairedAt: 'desc' },
     });
 
-    const accounts = pairs.map((p) => ({
-      phoneLast4: this.maskPhone(p.user.phone),
-      googleEmail: p.user.googleEmail ?? '',
-    }));
+    const accounts = pairs
+      .filter((p) => !!p.user.phone)
+      .map((p) => ({
+        phoneLast4: this.maskPhone(p.user.phone!),
+        googleEmail: p.user.googleEmail ?? '',
+      }));
 
     return { accounts };
   }
@@ -676,7 +703,7 @@ export class GoogleAuthService {
       select: { id: true, phone: true },
     });
 
-    const matchingUser = users.find((u) => u.phone.endsWith(phoneLast4));
+    const matchingUser = users.find((u) => u.phone?.endsWith(phoneLast4));
 
     if (!matchingUser) {
       return; // No binding to remove — idempotent
@@ -700,6 +727,18 @@ export class GoogleAuthService {
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
+
+  /**
+   * Public token verification for flows that need the Google identity without
+   * issuing a session (e.g. the forgot-PIN recovery check).
+   */
+  async verifyGoogleIdToken(idToken: string): Promise<{
+    sub: string;
+    email: string;
+    email_verified: boolean;
+  }> {
+    return this.verifyIdToken(idToken);
+  }
 
   private normalizePhone(phone: string): string {
     const stripped = phone.replace(/[\s\-]/g, '');

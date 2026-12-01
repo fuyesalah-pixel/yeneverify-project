@@ -35,13 +35,13 @@ export const DeviceInfoSchema = z.object({
 
 export type DeviceInfo = z.infer<typeof DeviceInfoSchema>;
 
-// ── Onboard (first-time Google signup + phone pairing) ─────────────────────
+// ── Onboard (first-time Google signup + optional phone pairing) ───────────
 
 export const GoogleOnboardDtoSchema = GoogleIdTokenDtoSchema.extend({
   phone: z
     .string()
-    .min(1, 'phone is required')
-    .regex(/^\+251[79]\d{8}$/, 'Invalid Ethiopian phone number format'),
+    .regex(/^\+251[79]\d{8}$/, 'Invalid Ethiopian phone number format')
+    .optional(),
   fullName: z.string().min(1, 'fullName is required'),
   device: DeviceInfoSchema,
 });
@@ -52,7 +52,7 @@ export const GoogleOnboardResponseSchema = z.object({
   ok: z.boolean(),
   user: z.object({
     id: z.string(),
-    phone: z.string(),
+    phone: z.string().nullable(),
     fullName: z.string(),
     googleUid: z.string(),
     googleEmail: z.string(),
@@ -76,7 +76,7 @@ export const GoogleSigninResponseSchema = z.object({
   ok: z.boolean(),
   user: z.object({
     id: z.string(),
-    phone: z.string(),
+    phone: z.string().nullable(),
     fullName: z.string(),
     googleUid: z.string(),
     googleEmail: z.string(),

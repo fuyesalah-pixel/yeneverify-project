@@ -273,7 +273,7 @@ enum ActorType {
 /// Auth: phone + OTP only. No password. No email in MVP.
 model User {
   id                String     @id @db.Uuid
-  phone             String     @unique
+  phone             String?    @unique
   phoneVerifiedAt   DateTime?  @map("phone_verified_at") @db.Timestamptz(6)
   fullName          String     @map("full_name")
   role              UserRole
