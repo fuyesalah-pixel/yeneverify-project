@@ -41,6 +41,7 @@ import {
   CreditsSubscriptionExpiredError,
 } from '../../credits/credit-errors';
 import { DuplicateDetector } from './duplicate-detector';
+import { recoverWithReferenceVariants } from './reference-variants';
 import { TransactionProjector } from './transaction-projector';
 import { resolveVerdict } from './verdict-resolver';
 import { buildSupplementaryData } from '../../merchants/verification-accounts';
@@ -306,6 +307,27 @@ export class VerificationsService {
       };
     }
 
+    // ── Stage 4b: confusable-character recovery (0↔O, 1↔I, 5↔S, 2↔Z) ──
+    // OCR misreads one character and the bank answers "not found" for a
+    // receipt that exists. Before that FAKE becomes final, re-ask the bank
+    // with the plausible spellings; only the bank's VERIFIED answer wins.
+    let effectiveReference = referenceNormalized;
+    const variantRecovery = await recoverWithReferenceVariants({
+      adapter,
+      input: adapterInput,
+      result: adapterResult,
+    });
+    if (variantRecovery.matchedVariant) {
+      adapterResult = variantRecovery.result;
+      effectiveReference = variantRecovery.matchedVariant;
+      state.referenceNormalized = effectiveReference;
+      this.logger.log(
+        `Verification ${verification.id} reference variant matched bank=${adapter.bankCode} after ${variantRecovery.triedVariants.length} attempt(s) (request ${requestId})`,
+      );
+    } else if (variantRecovery.triedVariants.length > 0) {
+      adapterResult = variantRecovery.result;
+    }
+
     // ── Stage 5: duplicate resolution (VERIFIED, real banks only) ──
     // duplicate_fingerprints.bankCode is a NOT NULL DB enum: TEST_BANK
     // outcomes (test stubs) can never be recorded, checked for, or hit-
@@ -313,9 +335,11 @@ export class VerificationsService {
     let duplicate = null;
     let blockedFingerprint: string | null = null;
     if (adapterResult.status === 'VERIFIED' && DB_BANK_CODES.has(adapter.bankCode)) {
+      // The bank-confirmed spelling keys the fingerprint: a variant match is
+      // the same receipt as any later scan that reads it correctly.
       const fingerprint = this.duplicates.computeFingerprint(
         adapter.bankCode as never,
-        referenceNormalized,
+        effectiveReference,
       );
       const existing = await this.duplicates.check(fingerprint);
       if (existing?.blockedAt) {
@@ -330,7 +354,7 @@ export class VerificationsService {
           firstVerificationId: verification.id,
           firstMerchantId: input.merchantId,
           bankCode: adapter.bankCode as never,
-          bankReference: referenceNormalized,
+          bankReference: effectiveReference,
         });
       }
     }
@@ -349,9 +373,9 @@ export class VerificationsService {
           duplicate,
           errorContext: null,
         });
-    outcome.referenceNormalized = referenceNormalized;
+    outcome.referenceNormalized = effectiveReference;
     // Persisted alongside bankCode so the status endpoint shows it.
-    outcome.bankReference ??= referenceNormalized;
+    outcome.bankReference ??= effectiveReference;
     if (qr || ocrSource) {
       outcome.metadata = {
         ...outcome.metadata,
