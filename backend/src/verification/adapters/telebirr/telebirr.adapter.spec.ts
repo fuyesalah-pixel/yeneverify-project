@@ -10,7 +10,7 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { of, throwError } from 'rxjs';
 import type { AxiosResponse } from 'axios';
-import { TelebirrAdapter, parseProxyUrl } from './telebirr.adapter';
+import { TelebirrAdapter, parseProxyUrl, resolveTelebirrBaseUrl } from './telebirr.adapter';
 import type {
   VerifyInput,
   VerifyResult,
@@ -196,8 +196,26 @@ describe('TelebirrAdapter doVerify (unit)', () => {
     expect(success.receiverName).toBe('Selam Coffee');
   });
 
-  it('ERROR (retryable) on the invalid-receipt page — a 200 page is ambiguous', async () => {
+  it('FAKE on Telebirr\'s own Invalid receipt page (definitive, not retried)', async () => {
     const http = httpOk(notFoundHtml());
+
+    const failure = failureOf(
+      await makeAdapter(http, {
+        bankAdapters: { ...baseConfig.bankAdapters, retries: 2 },
+      }).verify(input),
+    );
+
+    expect(failure.status).toBe('FAKE');
+    expect(failure.errorCode).toBe('BANK_REFERENCE_NOT_FOUND');
+    expect(failure.retryable).toBe(false);
+    expect(failure.metadata).toMatchObject({ pageSignature: 'not-found' });
+    expect(http.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('ERROR (retryable) when the page is not a receipt at all', async () => {
+    const http = httpOk(
+      '<!DOCTYPE html><html><body><div id="root"></div><script src="/app.js"></script></body></html>',
+    );
 
     const failure = failureOf(
       await makeAdapter(http, {
@@ -208,8 +226,20 @@ describe('TelebirrAdapter doVerify (unit)', () => {
     expect(failure.status).toBe('ERROR');
     expect(failure.errorCode).toBe('BANK_ADAPTER_ERROR');
     expect(failure.retryable).toBe(true);
+    expect(failure.metadata).toMatchObject({ pageSignature: 'unrecognized' });
     expect(failure.metadata?.attempts).toBe(3);
     expect(http.get).toHaveBeenCalledTimes(3);
+  });
+
+  it('ignores "invalid" inside scripts — a JS bundle is not a bank verdict', async () => {
+    const html = successHtml().replace(
+      '</body>',
+      '<script>window.__ERR = "invalid";</script></body>',
+    );
+
+    const success = successOf(await makeAdapter(httpOk(html)).verify(input));
+
+    expect(success.bankReference).toBe('DEV230123HH');
   });
 
   it('FAKE on an HTTP 404 with a definitive Receipt not found body', async () => {
@@ -238,6 +268,26 @@ describe('TelebirrAdapter doVerify (unit)', () => {
     expect(failure.retryable).toBe(true);
   });
 
+  it('normalizes a proxy URL that ends in a slash or already carries /receipt', async () => {
+    for (const proxyUrl of [
+      'http://127.0.0.1:3200/',
+      'http://127.0.0.1:3200',
+      'http://127.0.0.1:3200/receipt',
+      'http://127.0.0.1:3200/receipt/',
+      '  http://127.0.0.1:3200  ',
+    ]) {
+      const http = httpOk(successHtml());
+      await makeAdapter(http, {
+        telebirr: { ...baseConfig.telebirr, proxyUrl },
+      }).verify(input);
+
+      expect(http.get).toHaveBeenCalledWith(
+        'http://127.0.0.1:3200/receipt/DEV230123HH',
+        expect.anything(),
+      );
+    }
+  });
+
   it('routes through TELEBIRR_PROXY_URL as a reverse-proxy base URL', async () => {
     const http = httpOk(successHtml());
     const adapter = makeAdapter(http, {
@@ -256,6 +306,26 @@ describe('TelebirrAdapter doVerify (unit)', () => {
         responseType: 'text',
         timeout: 250,
       }),
+    );
+  });
+});
+
+describe('resolveTelebirrBaseUrl (unit)', () => {
+  it('falls back to the Telebirr host when unset or blank', () => {
+    expect(resolveTelebirrBaseUrl('')).toBe('https://transactioninfo.ethiotelecom.et');
+    expect(resolveTelebirrBaseUrl(undefined)).toBe('https://transactioninfo.ethiotelecom.et');
+    expect(resolveTelebirrBaseUrl('   ')).toBe('https://transactioninfo.ethiotelecom.et');
+  });
+
+  it('strips trailing slashes and a duplicated /receipt path', () => {
+    expect(resolveTelebirrBaseUrl('http://127.0.0.1:3200/')).toBe('http://127.0.0.1:3200');
+    expect(resolveTelebirrBaseUrl('http://127.0.0.1:3200/receipt')).toBe('http://127.0.0.1:3200');
+    expect(resolveTelebirrBaseUrl('http://127.0.0.1:3200/receipt/')).toBe('http://127.0.0.1:3200');
+  });
+
+  it('keeps a proxy that lives under a path prefix', () => {
+    expect(resolveTelebirrBaseUrl('https://proxy.example/telebirr')).toBe(
+      'https://proxy.example/telebirr',
     );
   });
 });

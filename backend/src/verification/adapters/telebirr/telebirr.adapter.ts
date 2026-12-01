@@ -89,6 +89,26 @@ export function parseProxyUrl(raw: string | undefined | null): ParsedProxy | und
   }
 }
 
+/**
+ * Resolve the base URL the receipt request is built from.
+ *
+ * TELEBIRR_PROXY_URL is deployed as an environment variable, and both
+ * "http://127.0.0.1:3200/" and "...:3200/receipt" are natural things to
+ * paste. Neither may corrupt the path: a trailing slash produced
+ * "//receipt/{ref}" and a pasted path produced "/receipt/receipt/{ref}",
+ * both of which the proxy answers with 404 for every reference.
+ *
+ * Exported for tests; `direct` is only overridden there.
+ */
+export function resolveTelebirrBaseUrl(
+  proxyUrl: string | undefined | null,
+  direct: string = TELEBIRR_BASE_URL,
+): string {
+  const raw = String(proxyUrl ?? '').trim().replace(/\/+$/, '');
+  if (!raw) return direct;
+  return raw.endsWith('/receipt') ? raw.slice(0, -'/receipt'.length) : raw;
+}
+
 /** True for a token shaped like a Telebirr transaction number. */
 export function looksLikeTelebirrReference(value: string): boolean {
   const token = value.replace(/[^A-Za-z0-9]/g, '');
@@ -183,7 +203,9 @@ export class TelebirrAdapter extends AdapterBase implements BankAdapter {
     // sends a plain GET to `${proxyUrl}/receipt/{ref}` instead of the
     // Telebirr host directly. This works with Cloudflare Workers and
     // Tunnels (HTTP only, no CONNECT). Empty = direct (Ethiopian IP).
-    const baseUrl = this.config.telebirr.proxyUrl || TELEBIRR_BASE_URL;
+    // The value is normalized: a trailing slash or a pasted `/receipt`
+    // path must not turn every lookup into a 404.
+    const baseUrl = resolveTelebirrBaseUrl(this.config.telebirr.proxyUrl);
     const url = `${baseUrl}/receipt/${encodeURIComponent(input.referenceNormalized)}`;
 
     let html: string;
@@ -242,12 +264,34 @@ export class TelebirrAdapter extends AdapterBase implements BankAdapter {
 
     const parsed = parseTelebirrReceipt(html);
 
+    if (!parsed.found && parsed.notFound) {
+      // Telebirr's own "Invalid receipt" page. This is the bank answering
+      // about THIS reference, so it is a definitive verdict — not the
+      // ambiguous blank page the classifier retries.
+      return {
+        status: 'FAKE',
+        errorCode: ERROR_CODES.BANK_REFERENCE_NOT_FOUND,
+        errorMessage: 'The bank confirms this reference does not exist.',
+        retryable: false,
+        metadata: {
+          reference: input.referenceNormalized,
+          httpStatus: 200,
+          pageSignature: 'not-found',
+        },
+      };
+    }
+
     if (!parsed.found) {
-      // A 200 with an unrecognised or blank page is ambiguous, not evidence
+      // A 200 with an unrecognised or JS-only page is ambiguous, not evidence
       // of a forged receipt. Retry rather than accusing the customer.
       return classifiedFailure(
         classifyBankResponse('TELEBIRR', 200, html),
-        { reference: input.referenceNormalized, httpStatus: 200 },
+        {
+          reference: input.referenceNormalized,
+          httpStatus: 200,
+          pageSignature: 'unrecognized',
+          htmlLength: html.length,
+        },
       );
     }
 
@@ -280,7 +324,7 @@ export class TelebirrAdapter extends AdapterBase implements BankAdapter {
 
   async health(): Promise<boolean> {
     if (!this.config.telebirr.headlessEnabled) return true;
-    const baseUrl = this.config.telebirr.proxyUrl || TELEBIRR_BASE_URL;
+    const baseUrl = resolveTelebirrBaseUrl(this.config.telebirr.proxyUrl);
     try {
       const response = await firstValueFrom(
         this.http.get<string>(`${baseUrl}/health`, {
