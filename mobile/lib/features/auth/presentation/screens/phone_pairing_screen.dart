@@ -12,6 +12,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../../auth/domain/google_auth_provider.dart';
+import '../providers/auth_flow_providers.dart';
 
 class PhonePairingScreen extends ConsumerStatefulWidget {
   const PhonePairingScreen({super.key});
@@ -96,9 +97,10 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
                     if (v == null || v.trim().isEmpty) {
                       return l10n.requiredField;
                     }
-                    final normalized = v.replaceAll(RegExp(r'[\s\-()]'), '');
-                    if (!RegExp(r'^(\+251|251|09|9)[0-9]{8,9}$')
-                        .hasMatch(normalized)) {
+                    // Accepts 09XXXXXXXX, 9XXXXXXXX, 2519XXXXXXXX and
+                    // +2519XXXXXXXX — the same forms the backend accepts once
+                    // normalized to E.164.
+                    if (validateEthiopianPhone(v) != null) {
                       return l10n.phoneInvalid;
                     }
                     return null;
@@ -118,16 +120,40 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
                       ? null
                       : () async {
                           if (!_formKey.currentState!.validate()) return;
-                          final phone = _phoneController.text.trim();
+                          final normalized = normalizeEthiopianPhone(
+                            _phoneController.text.trim(),
+                          );
+                          if (normalized == null) return;
                           final name = _nameController.text.trim();
                           final ok = await ref
                               .read(googleAuthProvider.notifier)
-                              .pairPhone(phone: phone, fullName: name);
+                              .pairPhone(phone: normalized, fullName: name);
                           if (ok && context.mounted) {
                             Navigator.of(context).pop(true);
                           }
                         },
                   isLoading: googleAuth.status == GoogleAuthStatus.signingIn,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                TextButton(
+                  onPressed: googleAuth.status == GoogleAuthStatus.signingIn
+                      ? null
+                      : () async {
+                          final name = _nameController.text.trim().isNotEmpty
+                              ? _nameController.text.trim()
+                              : (ref
+                                      .read(googleAuthProvider)
+                                      .googleAccount
+                                      ?.displayName ??
+                                  'User');
+                          final ok = await ref
+                              .read(googleAuthProvider.notifier)
+                              .pairPhone(fullName: name);
+                          if (ok && context.mounted) {
+                            Navigator.of(context).pop(true);
+                          }
+                        },
+                  child: Text(l10n.pinSkip),
                 ),
               ],
             ),

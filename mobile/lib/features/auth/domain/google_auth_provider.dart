@@ -144,8 +144,8 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
           return account;
         case Failure<AuthResponse>():
           final code = result.error.code;
-          if (code == 'AUTH_GOOGLE_ALREADY_PAIRED' ||
-              code == 'AUTH_PHONE_ALREADY_PAIRED' ||
+          if (code == 'AUTH_EMAIL_ALREADY_LINKED' ||
+              code == 'AUTH_PHONE_ALREADY_LINKED' ||
               code == 'AUTH_DEVICE_LIMIT_PAIRS') {
             state = state.copyWith(
               status: GoogleAuthStatus.error,
@@ -168,26 +168,25 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
     }
   }
 
-  /// Complete pairing: POST /auth/google/onboard with phone + fullName.
+  /// Complete pairing/onboard: POST /auth/google/onboard with optional phone + fullName.
   Future<bool> pairPhone({
-    required String phone,
+    String? phone,
     required String fullName,
   }) async {
-    if (state.googleAccount == null) {
-      state = state.copyWith(
-        status: GoogleAuthStatus.error,
-        error: const ApiError(code: 'AUTH_GOOGLE_NO_ACCOUNT'),
-      );
-      return false;
-    }
-
     state = state.copyWith(
       status: GoogleAuthStatus.signingIn,
       clearError: true,
     );
 
     try {
-      final idToken = await _firebaseIdToken(state.googleAccount!);
+      String? idToken;
+      final account = state.googleAccount;
+      if (account != null) {
+        idToken = await _firebaseIdToken(account);
+      } else {
+        idToken = await FirebaseAuth.instance.currentUser?.getIdToken();
+        idToken ??= await obtainIdToken();
+      }
       if (idToken == null || idToken.isEmpty) {
         state = state.copyWith(
           status: GoogleAuthStatus.error,
@@ -256,6 +255,20 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
   }
 
   // Backend verifies Firebase ID tokens, not raw Google OAuth tokens.
+  /// Opens the Google account picker and returns a Firebase ID token without
+  /// touching the backend. Used by forgot-PIN, where the token is only proof
+  /// of identity for the recovery check.
+  Future<String?> obtainIdToken() async {
+    try {
+      await _googleSignIn.signOut();
+      final account = await _googleSignIn.signIn();
+      if (account == null) return null;
+      return await _firebaseIdToken(account);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<String?> _firebaseIdToken(GoogleSignInAccount account) async {
     final auth = await account.authentication;
     final googleIdToken = auth.idToken;

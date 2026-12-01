@@ -39,7 +39,7 @@ class AuthTokens with _$AuthTokens {
 class User {
   const User({
     required this.id,
-    required this.phone,
+    this.phone,
     required this.fullName,
     required this.role,
     required this.status,
@@ -49,7 +49,7 @@ class User {
   });
 
   final String id;
-  final String phone;
+  final String? phone;
   final String fullName;
   final String role; // 'ADMIN' | 'MERCHANT' | 'SUB_MERCHANT'
   final String status;
@@ -67,7 +67,7 @@ class User {
     if (!isRawShape) {
       return User(
         id: json['id'] as String,
-        phone: json['phone'] as String,
+        phone: json['phone'] as String?,
         fullName: (json['fullName'] as String?) ?? (json['name'] as String?) ?? '',
         role: (json['role'] as String?) ?? 'MERCHANT',
         status: (json['status'] as String?) ?? 'ACTIVE',
@@ -78,22 +78,21 @@ class User {
     }
     return User(
       id: json['id'] as String,
-      phone: json['phone'] as String,
+      phone: json['phone'] as String?,
       fullName: (json['fullName'] as String?) ?? (json['name'] as String?) ?? '',
       role: (json['role'] as String?) ?? 'MERCHANT',
       status: (json['status'] as String?) ?? 'ACTIVE',
       preferredLanguage: json['preferredLanguage'] as String?,
       needsPinSetup: json['pinSetAt'] == null,
-      // Deliberately not derived from ownedMerchant: the guard on /auth/me
-      // used to make this the only source pre-onboarding, which is why it
-      // diverged from /onboarding/status.
       needsOnboarding: json['needsOnboarding'] as bool? ?? false,
     );
   }
 
+  static const Object _copyWithSentinel = Object();
+
   User copyWith({
     String? id,
-    String? phone,
+    Object? phone = _copyWithSentinel,
     String? fullName,
     String? role,
     String? status,
@@ -103,7 +102,7 @@ class User {
   }) =>
       User(
         id: id ?? this.id,
-        phone: phone ?? this.phone,
+        phone: identical(phone, _copyWithSentinel) ? this.phone : phone as String?,
         fullName: fullName ?? this.fullName,
         role: role ?? this.role,
         status: status ?? this.status,

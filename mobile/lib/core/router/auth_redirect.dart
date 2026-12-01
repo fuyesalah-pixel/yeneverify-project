@@ -14,8 +14,13 @@ String? authRedirect(AuthState auth, String location) {
       return location == '/' ? null : '/';
     case AuthStatus.unauthenticated:
       // Google-first phone pairing completes before a session exists.
-      return const {'/', '/login', '/phone-pairing', '/design-system'}
-              .contains(location)
+      return const {
+        '/',
+        '/login',
+        '/phone-pairing',
+        '/design-system',
+        '/profile/forgot-pin',
+      }.contains(location)
           ? null
           : '/login';
     case AuthStatus.pinSetup:
@@ -26,17 +31,16 @@ String? authRedirect(AuthState auth, String location) {
           ? null
           : '/pin-setup';
     case AuthStatus.locked:
-      return const {'/', '/unlock', '/login', '/design-system'}
-              .contains(location)
+      return const {
+        '/',
+        '/unlock',
+        '/login',
+        '/design-system',
+        '/profile/forgot-pin',
+      }.contains(location)
           ? null
           : '/unlock';
     case AuthStatus.unlocked:
-      // Authenticated user without a paired phone must pair before dashboard.
-      if (auth.user != null && auth.user!.phone.isEmpty) {
-        return const {'/', '/phone-pairing', '/design-system'}.contains(location)
-            ? null
-            : '/phone-pairing';
-      }
       if (auth.needsOnboarding) {
         // Onboarding owns the session until the merchant profile (or invite
         // acceptance) exists. Dev tooling and the brief success celebration

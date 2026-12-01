@@ -17,6 +17,11 @@ import '../../../auth/domain/auth_notifier.dart';
 import '../../../sub_merchants/domain/plan_limits.dart';
 import '../../../sub_merchants/presentation/providers/sub_merchants_provider.dart';
 import '../providers/profile_providers.dart';
+import 'change_pin_screen.dart';
+import 'contact_support_screen.dart';
+import 'edit_business_screen.dart';
+import 'help_center_screen.dart';
+import 'notifications_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -72,7 +77,9 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppSpacing.micro),
                       Text(
-                        maskEthiopianPhone(user?.phone ?? ''),
+                        (user?.phone == null || user!.phone!.isEmpty)
+                            ? 'No phone number'
+                            : maskEthiopianPhone(user.phone!),
                         style: AppTypography.bodySmall.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -116,11 +123,20 @@ class ProfileScreen extends ConsumerWidget {
           _Section(
             title: l10n.profileAccountSection,
             children: [
+              if (user?.phone == null || user!.phone!.isEmpty)
+                AppListTile(
+                  leading: const Icon(Icons.phone_outlined),
+                  title: 'Add Phone Number',
+                  subtitle: null,
+                  trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                  onTap: () => context.push(Routes.phonePairing),
+                ),
               AppListTile(
                 leading: const Icon(Icons.storefront_outlined),
                 title: l10n.profileEditBusiness,
-                subtitle: l10n.profileComingSoon,
-                enabled: false,
+                subtitle: null,
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                onTap: () => context.push(Routes.editBusiness),
               ),
               AppListTile(
                 leading: const Icon(Icons.account_balance_outlined),
@@ -132,8 +148,9 @@ class ProfileScreen extends ConsumerWidget {
               AppListTile(
                 leading: const Icon(Icons.pin_outlined),
                 title: l10n.profileChangePin,
-                subtitle: l10n.profileComingSoon,
-                enabled: false,
+                subtitle: null,
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                onTap: () => context.push(Routes.changePin),
               ),
             ],
           ),
@@ -263,8 +280,9 @@ class ProfileScreen extends ConsumerWidget {
               AppListTile(
                 leading: const Icon(Icons.notifications_none_rounded),
                 title: l10n.profileNotifications,
-                subtitle: l10n.profileComingSoon,
-                enabled: false,
+                subtitle: null,
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                onTap: () => context.push(Routes.notifications),
               ),
             ],
           ),
@@ -276,14 +294,16 @@ class ProfileScreen extends ConsumerWidget {
               AppListTile(
                 leading: const Icon(Icons.help_outline_rounded),
                 title: l10n.profileHelpCenter,
-                subtitle: l10n.profileComingSoon,
-                enabled: false,
+                subtitle: null,
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                onTap: () => context.push(Routes.helpCenter),
               ),
               AppListTile(
                 leading: const Icon(Icons.mail_outline_rounded),
                 title: l10n.profileContactSupport,
-                subtitle: l10n.profileComingSoon,
-                enabled: false,
+                subtitle: null,
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+                onTap: () => context.push(Routes.contactSupport),
               ),
             ],
           ),

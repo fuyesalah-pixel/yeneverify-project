@@ -41,21 +41,24 @@ class GoogleAuthApi {
     );
   }
 
-  /// POST /auth/google/onboard — first-time Google signup + phone pairing.
+  /// POST /auth/google/onboard — first-time Google signup + optional phone pairing.
   Future<ApiResult<AuthResponse>> onboard({
     required String idToken,
-    required String phone,
+    String? phone,
     required String fullName,
     required Map<String, dynamic> device,
   }) async {
+    final data = <String, dynamic>{
+      'idToken': idToken,
+      'fullName': fullName,
+      'device': device,
+    };
+    if (phone != null && phone.isNotEmpty) {
+      data['phone'] = phone;
+    }
     return _post<AuthResponse>(
       '$_prefix/onboard',
-      data: {
-        'idToken': idToken,
-        'phone': phone,
-        'fullName': fullName,
-        'device': device,
-      },
+      data: data,
       fromJson: AuthResponse.fromJson,
     );
   }
