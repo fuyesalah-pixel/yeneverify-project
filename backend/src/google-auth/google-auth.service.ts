@@ -16,7 +16,7 @@ import { RedisService } from '../redis/redis.service';
 import { DevicePlatform, type User } from '@prisma/client';
 import { FIREBASE_ADMIN } from '../common/firebase/firebase-admin.provider';
 import {
-  EmailAlreadyLinkedError,
+  GoogleAlreadyPairedError,
   GoogleAlreadyLinkedError,
   DeviceLimitPairsError,
   GoogleEmailUnverifiedError,
@@ -262,7 +262,7 @@ export class GoogleAuthService {
       userByGoogle.phonePairedAt !== null &&
       (!normalizedPhone || userByGoogle.phone === normalizedPhone)
     ) {
-      throw new EmailAlreadyLinkedError();
+      throw new GoogleAlreadyPairedError();
     }
 
     // ── Create or update user ──
