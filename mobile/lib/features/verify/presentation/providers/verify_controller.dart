@@ -9,6 +9,7 @@
 // render state and forward taps. Cancelling (back button, dispose, retry)
 // bumps a generation counter so an in-flight pipeline can never write state
 // on top of a newer run.
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -16,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/socket_service.dart';
 import '../../data/image_source_service.dart';
 import '../../data/models/verification_result.dart';
 import '../../data/receipts_api.dart';
@@ -140,12 +142,18 @@ final verifyCreditsProvider = StateProvider<SubmittedCredits?>((ref) => null);
 
 class VerifyController extends AsyncNotifier<VerifyState> {
   int _generation = 0;
+  StreamSubscription<Map<String, dynamic>>? _verificationSub;
+  int? _wsSettledGeneration;
 
   @override
   Future<VerifyState> build() async {
     // Invalidate in-flight work on dispose: its generation no longer
     // matches, so a late response cannot emit into a dead notifier.
-    ref.onDispose(() => _generation++);
+    ref.onDispose(() {
+      _generation++;
+      _verificationSub?.cancel();
+      _verificationSub = null;
+    });
     return const IdleState();
   }
 
@@ -165,6 +173,8 @@ class VerifyController extends AsyncNotifier<VerifyState> {
   /// Opens the system gallery picker. Cancelling returns to idle.
   Future<void> startGallery() async {
     final gen = ++_generation;
+    _cancelVerificationWs();
+    _wsSettledGeneration = null;
     _emit(const CapturingState(CaptureMode.gallery));
 
     final allowed = await _picker.ensureGalleryAccess();
@@ -213,6 +223,8 @@ class VerifyController extends AsyncNotifier<VerifyState> {
     InputMethod inputMethod,
   ) async {
     final gen = ++_generation;
+    _cancelVerificationWs();
+    _wsSettledGeneration = null;
 
     _emit(const CompressingState());
 
@@ -296,7 +308,6 @@ class VerifyController extends AsyncNotifier<VerifyState> {
   }
 
   /// Shared tail for both the text-first and image-fallback submit paths.
-  /// Polling is deliberately kept for both until Phase 3 adds WebSockets.
   Future<void> _finishSubmit(
     ApiResult<VerificationSubmitted> submit,
     int gen,
@@ -312,24 +323,70 @@ class VerifyController extends AsyncNotifier<VerifyState> {
         if (data.credits != null) {
           ref.read(verifyCreditsProvider.notifier).state = data.credits;
         }
+        // Start WS listener early; polling remains fallback.
+        _startVerificationWs(data.verificationId, gen);
         await _poll(data.verificationId, gen);
     }
   }
 
+  void _startVerificationWs(String verificationId, int gen) {
+    _verificationSub?.cancel();
+    try {
+      final socket = ref.read(socketServiceProvider);
+      socket.connect();
+      _verificationSub =
+          socket.verificationResult(verificationId).listen((payload) {
+        if (gen != _generation) return;
+        if (_current is ResultState) return;
+        final status = payload['status']?.toString();
+        if (status == null) return;
+        final vs = VerificationStatus.fromWire(status);
+        if (!vs.isTerminal) return;
+        _wsSettledGeneration = gen;
+        _verificationSub?.cancel();
+        _verificationSub = null;
+        try {
+          final resultJson = <String, dynamic>{
+            'id': verificationId,
+            'verificationId': verificationId,
+            'status': status,
+            'source': 'TRANSACTION',
+            'errorCode': payload['errorCode'],
+            'retryable': payload['retryable'] == true,
+            'bankCode': payload['bankCode'],
+            'bankReference': payload['bankReference'],
+            'amountMinor': payload['amountMinor'],
+            'senderName': payload['senderName'],
+            'receiverName': payload['receiverName'],
+            'paidAt': payload['paidAt'],
+          };
+          final result = VerificationResult.fromJson(resultJson);
+          _emit(ResultState(result));
+        } catch (_) {
+          // If parse fails, let polling proceed.
+          _wsSettledGeneration = null;
+        }
+      });
+    } catch (_) {
+      // WS not available; polling is fallback.
+    }
+  }
+
   Future<void> _poll(String verificationId, int gen) async {
+    if (_wsSettledGeneration == gen) return;
     _emit(PollingState(verificationId: verificationId));
     var sawPending = false;
 
     final outcome = await _repo.poll(
       verificationId,
       onElapsed: (elapsed) {
-        if (gen != _generation) return;
+        if (gen != _generation || _wsSettledGeneration == gen) return;
         if (_current is PollingState) {
           _emit(PollingState(verificationId: verificationId, elapsed: elapsed));
         }
       },
       onPending: (_) {
-        if (gen != _generation) return;
+        if (gen != _generation || _wsSettledGeneration == gen) return;
         sawPending = true;
         if (_current is PollingState) {
           _emit(PendingVerificationState(verificationId: verificationId));
@@ -337,10 +394,11 @@ class VerifyController extends AsyncNotifier<VerifyState> {
       },
     );
 
-    if (gen != _generation) return;
+    if (gen != _generation || _wsSettledGeneration == gen) return;
 
     switch (outcome) {
       case PollFinished(:final result):
+        _cancelVerificationWs();
         _emit(ResultState(result));
       case PollTimedOut():
         // The loop stopped at its hard ceiling; the verification may still
@@ -382,15 +440,22 @@ class VerifyController extends AsyncNotifier<VerifyState> {
 
   // ── control ────────────────────────────────────────────────────────────
 
+  void _cancelVerificationWs() {
+    _verificationSub?.cancel();
+    _verificationSub = null;
+  }
+
   /// "Try again" from an error state — back to the two cards.
   void retry() {
     _generation++;
+    _cancelVerificationWs();
     _emit(const IdleState());
   }
 
   /// Abandons the current run (back button on a processing state).
   void cancel() {
     _generation++;
+    _cancelVerificationWs();
     _emit(const IdleState());
   }
 
