@@ -34,6 +34,7 @@ export type VerificationResult = {
   ocrConfidence: number | null;
   errorCode: string | null;
   durationMs: number;
+  retryable?: boolean;
   duplicateOfVerificationId?: string | null;
   needsSupplementary?: SupplementaryPrompt | null;
 };

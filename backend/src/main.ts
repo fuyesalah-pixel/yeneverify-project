@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { VersioningType } from '@nestjs/common';
+import { IoAdapter } from '@nestjs/platform-socket.io';
 import { Logger } from 'nestjs-pino';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
@@ -28,6 +29,7 @@ async function bootstrap(): Promise<void> {
 
   // ── Security ─────────────────────────────────────────────────────────
   app.use(helmet());
+  app.useWebSocketAdapter(new IoAdapter(app));
   app.enableCors({
     origin: cfg.cors.origins,
     credentials: true,

@@ -208,13 +208,41 @@ export class VerificationsService {
 
     // ── Stage 2: bank detection (QR first, then OCR text) ──
     if (!adapter) {
-      const detection = this.registry.detectBest(ocrText ?? '');
+      let detection = this.registry.detectBest(ocrText ?? '');
+
+      // On-device OCR is fast, but it can miss the bank's field
+      // signature (a logo-only header, a jumbled column layout).
+      // Before failing the verification, re-read the image with the
+      // server provider and retry detection once.
+      if (!detection && ocrSource === 'client' && verification.receipt) {
+        try {
+          const bytes = await this.storage.getObject(verification.receipt.storageKey);
+          const ocr = await this.ocr.recognize(bytes, verification.receipt.mimeType);
+          if (ocr.text && ocr.text !== ocrText) {
+            ocrText = ocr.text;
+            ocrSource = 'server';
+            state.ocrConfidence = ocr.confidence;
+            await this.repo.persistOcr(verification.id, ocr.text, ocr.confidence);
+            detection = this.registry.detectBest(ocr.text);
+            this.logger.log(
+              `Verification ${verification.id} client OCR missed the bank — server OCR retry ${detection ? `→ ${detection.adapter.bankCode}` : 'also failed'} (request ${requestId})`,
+            );
+          }
+        } catch {
+          // Keep the original OCR text; the detect error below is final.
+        }
+      }
+
       if (!detection) {
         return this.finalize(input, startedAt, {
           status: 'ERROR',
           errorCode: 'VERIFICATION_BANK_NOT_DETECTED',
           errorMessage: 'Could not identify the bank from the receipt.',
-          metadata: { stage: 'detect', ocrTextLength: ocrText?.length ?? 0 },
+          metadata: {
+            stage: 'detect',
+            ocrSource,
+            ocrTextLength: ocrText?.length ?? 0,
+          },
         });
       }
       adapter = detection.adapter;
@@ -756,6 +784,7 @@ export class VerificationsService {
       ocrConfidence: stage?.ocrConfidence ?? null,
       errorCode: outcome.errorCode ?? null,
       durationMs,
+      retryable: outcome.retryable ?? false,
       duplicateOfVerificationId: outcome.duplicateOfVerificationId ?? null,
       needsSupplementary: outcome.needsSupplementary ?? null,
     };

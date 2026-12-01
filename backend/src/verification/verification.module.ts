@@ -30,6 +30,7 @@ import { OcrModule } from '../ocr/ocr.module';
 import { CreditsModule } from '../credits/credits.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { BillingModule } from '../billing/billing.module';
+import { AuthModule } from '../auth/auth.module';
 import { AdapterRegistry } from './adapters/adapter.registry';
 import { BankAdapterMetrics } from './adapters/adapter.metrics';
 import { BrowserPool } from './browser/browser-pool';
@@ -49,6 +50,7 @@ import { VerificationQueueService } from './queue/verification-queue.service';
 import { VerificationProcessor } from './queue/verification.processor';
 import { VerificationSubmitRateGuard } from './verifications/verification-submit-rate.guard';
 import { VerificationsController } from './verifications/verifications.controller';
+import { VerificationGateway } from './verification.gateway';
 
 @Global()
 @Module({
@@ -61,6 +63,7 @@ import { VerificationsController } from './verifications/verifications.controlle
     CreditsModule,
     NotificationsModule,
     BillingModule,
+    AuthModule,
   ],
   controllers: [VerificationsController],
   providers: [
@@ -79,6 +82,7 @@ import { VerificationsController } from './verifications/verifications.controlle
     DuplicateDetector,
     TransactionProjector,
     VerificationQueueService,
+    VerificationGateway,
     VerificationProcessor,
     BankAdapterMetrics,
     {

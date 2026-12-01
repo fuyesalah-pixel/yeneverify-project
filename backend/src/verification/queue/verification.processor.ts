@@ -18,7 +18,7 @@
 //     nobody is stuck PENDING, then re-throw for BullMQ retries.
 // ============================================================
 
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import type { Job } from 'bullmq';
 import { QUEUE_NAMES } from '../../queue/queue.constants';
@@ -31,6 +31,7 @@ import { BillingService } from '../../billing/billing.service';
 import type { BillingVerdict } from '../../billing/billing.repository';
 import { AuditService } from '../../audit/audit.service';
 import { ERROR_CODES } from '../../common/constants/error-codes';
+import { VerificationGateway } from '../verification.gateway';
 
 /** Error codes whose ERROR verdict is worth another adapter attempt. */
 const RETRYABLE_ERROR_CODES = new Set([
@@ -94,6 +95,7 @@ export class VerificationProcessor extends WorkerHost implements OnModuleInit {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly billing: BillingService,
+    @Optional() private readonly gateway?: VerificationGateway,
   ) {
     super();
   }
@@ -136,11 +138,13 @@ export class VerificationProcessor extends WorkerHost implements OnModuleInit {
           );
           await this.settleVerdict(actorFields, result, verificationId);
           this.notifyVerdict(actorFields, result, verificationId);
+          this.emitVerdict(actorFields.merchantId, verificationId, result);
           return;
         }
         // Non-retryable: verdict is final ERROR already persisted.
         await this.settleVerdict(actorFields, result, verificationId);
         this.notifyVerdict(actorFields, result, verificationId);
+        this.emitVerdict(actorFields.merchantId, verificationId, result);
         this.logger.log(
           `verification.job.complete (non-retryable ERROR) verificationId=${verificationId} attempt=${attempt} durationMs=${Date.now() - startedAt} status=${result.status}`,
         );
@@ -151,6 +155,7 @@ export class VerificationProcessor extends WorkerHost implements OnModuleInit {
       // is settled after process() committed it.
       await this.settleVerdict(actorFields, result, verificationId);
       this.notifyVerdict(actorFields, result, verificationId);
+      this.emitVerdict(actorFields.merchantId, verificationId, result);
       this.logger.log(
         `verification.job.complete verificationId=${verificationId} attempt=${attempt} durationMs=${Date.now() - startedAt} status=${result.status}`,
       );
@@ -205,6 +210,45 @@ export class VerificationProcessor extends WorkerHost implements OnModuleInit {
           `notification.verification_result.failed verificationId=${verificationId} error=${err instanceof Error ? err.message : String(err)}`,
         );
       });
+  }
+
+  /**
+   * Best-effort realtime push. The DB verdict is already final; socket
+   * delivery must never fail the job.
+   */
+  private emitVerdict(
+    merchantId: string,
+    verificationId: string,
+    result: {
+      status: string;
+      errorCode?: string | null;
+      retryable?: boolean;
+      bankCode?: string | null;
+      bankReference?: string | null;
+      amountMinor?: bigint | null;
+      senderName?: string | null;
+      receiverName?: string | null;
+      paidAt?: Date | null;
+    },
+  ): void {
+    try {
+      this.gateway?.emitVerdict(merchantId, verificationId, {
+        verificationId,
+        status: result.status,
+        errorCode: result.errorCode ?? null,
+        retryable: result.retryable ?? false,
+        bankCode: result.bankCode ?? null,
+        bankReference: result.bankReference ?? null,
+        amountMinor: result.amountMinor != null ? result.amountMinor.toString() : null,
+        senderName: result.senderName ?? null,
+        receiverName: result.receiverName ?? null,
+        paidAt: result.paidAt ? result.paidAt.toISOString() : null,
+      });
+    } catch (err) {
+      this.logger.warn(
+        `ws.verdict_emit_failed verificationId=${verificationId} error=${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 
   /**

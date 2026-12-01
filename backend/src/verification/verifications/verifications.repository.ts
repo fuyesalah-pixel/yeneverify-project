@@ -440,6 +440,7 @@ export class VerificationsRepository {
       ocrConfidence: row.ocrConfidence?.toNumber() ?? null,
       errorCode: row.errorCode,
       durationMs,
+      retryable: meta['retryable'] === true,
       duplicateOfVerificationId:
         typeof meta['duplicateOfVerificationId'] === 'string'
           ? (meta['duplicateOfVerificationId'] as string)
