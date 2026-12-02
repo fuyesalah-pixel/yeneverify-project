@@ -83,7 +83,7 @@ export default async function PaymentControlDetailPage({
   searchParams: Record<string, string | undefined>;
 }) {
   const result = await loadPageData<PaymentControlDetail>(
-    `/api/admin/payments-control/${params.merchantId}`,
+    `/admin/payments/control/${params.merchantId}`,
     `/payments-control/${params.merchantId}`,
   );
 

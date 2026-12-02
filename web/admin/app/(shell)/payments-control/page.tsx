@@ -49,7 +49,7 @@ export default async function PaymentControlPage({
   if (status) qs.set('status', status);
 
   const result = await loadPageData<PaymentControlResponse>(
-    `/api/admin/payments-control?${qs.toString()}`,
+    `/admin/payments/control?${qs.toString()}`,
     '/payments-control',
   );
 
