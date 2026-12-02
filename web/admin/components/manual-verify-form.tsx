@@ -12,7 +12,7 @@ import * as React from 'react';
 import { Button } from '@/components/shadcn/button';
 import { Badge, Card, Field, statusTone } from '@/components/ui';
 import { formatDateTime, formatMoneyMinor } from '@/lib/format';
-import type { ManualVerifyResult } from '@/lib/types';
+import type { ManualVerifyResult, FindByReferenceResult } from '@/lib/types';
 
 const BANKS: Array<{ value: string; label: string; short: string }> = [
   { value: 'CBE', label: 'Commercial Bank of Ethiopia (CBE)', short: 'CBE' },
@@ -116,6 +116,11 @@ export function ManualVerifyForm({
   const [pending, setPending] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
 
+  // ── Find image by reference ───────────────────────────────────────────
+  const [findByRef, setFindByRef] = React.useState<FindByReferenceResult | null>(null);
+  const [findPending, setFindPending] = React.useState(false);
+  const [findError, setFindError] = React.useState<string | null>(null);
+
   const bankLabel = BANKS.find((entry) => entry.value === bank)?.short ?? bank;
   const needsSuffix = bank === 'CBE' || bank === 'ABYSSINIA' || bank === 'AWASH';
 
@@ -129,6 +134,46 @@ export function ManualVerifyForm({
     } catch {
       setError('Clipboard is blocked in this browser — select the reference and copy it manually.');
     }
+  }
+
+  async function findImageByReference() {
+    const value = reference.trim();
+    if (value.length < 4) {
+      setFindError('Enter a reference number to search.');
+      return;
+    }
+    setFindPending(true);
+    setFindError(null);
+    setFindByRef(null);
+    try {
+      const response = await fetch('/api/admin/verifications/find-by-reference', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          reference: value,
+          ...(bank ? { bankCode: bank } : {}),
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!payload || !payload.ok) {
+        setFindError(payload && 'message' in payload ? payload.message : 'Search failed.');
+        return;
+      }
+      setFindByRef(payload.data);
+    } catch {
+      setFindError('Cannot reach the admin API. Please try again.');
+    } finally {
+      setFindPending(false);
+    }
+  }
+
+  function selectFinding(finding: FindByReferenceResult['verifications'][number]) {
+    setReference(finding.bankReference ?? '');
+    setBank(finding.bankCode ?? 'TELEBIRR');
+    setVerificationId(finding.id);
+    setFindByRef(null);
+    setFindError(null);
+    setResult(null);
   }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -266,6 +311,151 @@ export function ManualVerifyForm({
             </label>
           </div>
         </form>
+      </Card>
+
+      {/* Find image by reference number */}
+      <Card className="mt-5">
+        <div className="p-4 sm:p-5 border-b border-slate-100">
+          <h2 className="text-sm font-semibold text-slate-900 mb-3">Find image by reference number</h2>
+          <p className="text-xs text-slate-500 mb-3">
+            Search submitted receipts by reference number to see the receipt image, duplicate
+            status, who verified it, and essential details — then prefill the form from a result.
+          </p>
+        </div>
+        <div className="p-4 sm:p-5">
+          {findError && (
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 mb-3">
+              {findError}
+            </p>
+          )}
+          {findPending && !findByRef && (
+            <p className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 mb-3">
+              Searching receipts…
+            </p>
+          )}
+          <div className="flex gap-2 items-end">
+            <input
+              value={reference}
+              onChange={(event) => setReference(event.target.value)}
+              placeholder="DKP0N5IQEE"
+              autoComplete="off"
+              spellCheck={false}
+              className={`${INPUT} font-mono uppercase tracking-wide flex-1`}
+            />
+            <Button
+              type="button"
+              disabled={findPending}
+              onClick={findImageByReference}
+              className="shrink-0"
+            >
+              {findPending ? 'Searching…' : 'Find image'}
+            </Button>
+          </div>
+
+          {findByRef && (
+            <>
+              <p className="mt-3 text-xs text-slate-500">
+                {findByRef.count} receipt(s) found for reference{' '}
+                <span className="font-mono text-slate-800">{findByRef.reference}</span>
+              </p>
+              <div className="mt-2 space-y-2">
+                {findByRef.verifications.map((finding) => (
+                  <Card
+                    key={finding.id}
+                    title={
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-medium text-slate-900">
+                          {finding.merchant.businessName}
+                        </span>
+                        <Badge tone={statusTone(finding.status)}>
+                          {finding.status?.replaceAll('_', ' ')}
+                        </Badge>
+                      </div>
+                    }
+                    description={
+                      <div className="space-y-1 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Bank</span>
+                          <span className="font-mono">{finding.bankCode}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Reference</span>
+                          <span className="font-mono">{finding.bankReference}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Amount</span>
+                          <span className="font-mono">
+                            {formatMoneyMinor(finding.amountMinor ?? '0', 'ETB')}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Created</span>
+                          <span>{formatDateTime(finding.createdAt)}</span>
+                        </div>
+                        {finding.verifiedBy && (
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Verified by</span>
+                            <span>{finding.verifiedBy.name}</span>
+                          </div>
+                        )}
+                        {finding.duplicate && (
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Duplicate hits</span>
+                            <span className="font-mono">
+                              {finding.duplicate.totalHits}{' '}
+                              {finding.duplicate.blocked ? '(blocked)' : ''}
+                            </span>
+                          </div>
+                        )}
+                        {finding.review && (
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Review</span>
+                            <span>{finding.review.decision}</span>
+                          </div>
+                        )}
+                      </div>
+                    }
+                    className="border-slate-100"
+                  >
+                    <div className="mt-3 flex gap-2">
+                      {finding.receipt ? (
+                        <div className="flex-1">
+                          <p className="text-[10px] text-slate-400 mb-1">Receipt image</p>
+                          <img
+                            src={finding.receipt.url}
+                            alt="Receipt"
+                            className="w-full h-32 object-contain border border-slate-200 rounded bg-slate-50"
+                          />
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-400">No receipt image stored.</p>
+                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => selectFinding(finding)}
+                        className="shrink-0"
+                      >
+                        Use this receipt
+                      </Button>
+                    </div>
+                    {finding.ocrText && (
+                      <details className="mt-2">
+                        <summary className="cursor-pointer text-[10px] font-medium text-slate-500">
+                          Show OCR text
+                        </summary>
+                        <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-[10px] text-slate-600">
+                          {finding.ocrText}
+                        </pre>
+                      </details>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       </Card>
 
       {error && (

@@ -68,8 +68,8 @@ export function Card({
   children,
   className = '',
 }: {
-  title?: string;
-  description?: string;
+  title?: ReactNode;
+  description?: string | ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;

@@ -21,6 +21,7 @@ const NAV = [
       { href: '/reports', label: 'Reports & credits', icon: 'chart' },
       { href: '/credits/adjust', label: 'Adjust credits', icon: 'edit' },
       { href: '/subscriptions', label: 'Subscriptions', icon: 'repeat' },
+      { href: '/payments-control', label: 'Payment Control', icon: 'credit-card' },
     ],
   },
   {

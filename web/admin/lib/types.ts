@@ -414,6 +414,68 @@ export interface SubscriptionsOverview {
   }>;
 }
 
+export interface PaymentControlRow {
+  merchantId: string;
+  businessName: string;
+  merchantStatus: string;
+  package: string | null;
+  packageName: string | null;
+  priceMinor: string | null;
+  creditsPerMonth: number | null;
+  subscriptionStatus: string;
+  startedAt: string | null;
+  expiresAt: string | null;
+  daysLeft: number | null;
+  creditsBalance: string | null;
+  billing: {
+    id: string;
+    status: string;
+    amountMinor: string | null;
+    bankReference: string | null;
+    receiptId: string | null;
+    hasScreenshot: boolean;
+    submittedAt: string | null;
+  } | null;
+  subscribedCount: number;
+}
+
+export interface PaymentControlResponse {
+  payments: PaymentControlRow[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export interface FindByReferenceResult {
+  reference: string;
+  bankCode: string | null;
+  count: number;
+  verifications: Array<{
+    id: string;
+    bankCode: string | null;
+    bankReference: string | null;
+    amountMinor: string | null;
+    status: string | null;
+    source: string | null;
+    createdAt: string;
+    merchant: { id: string; businessName: string };
+    receipt: {
+      id: string;
+      mimeType: string;
+      url: string;
+    } | null;
+    ocrText: string | null;
+    verifiedBy: { name: string; email: string | null } | null;
+    duplicate: {
+      fingerprint: string;
+      totalHits: number;
+      blocked: boolean;
+    } | null;
+    review: { decision: string; note: string | null } | null;
+  }>;
+}
+
 export interface AuditLogRow {
   id: string;
   createdAt: string;

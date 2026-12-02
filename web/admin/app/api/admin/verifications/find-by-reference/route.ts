@@ -1,0 +1,58 @@
+// Finds receipt images and duplicate info by reference number.
+// The browser never holds the access token: this handler reads it from the
+// httpOnly cookie and forwards it to the admin API.
+
+import { cookies } from 'next/headers';
+import { apiErrorMessage, BACKEND_API_URL, SESSION_COOKIE } from '@/lib/api';
+import { refreshAdminSession } from '@/lib/backend';
+
+export const dynamic = 'force-dynamic';
+
+function callBackend(body: unknown, token: string | null): Promise<Response> {
+  return fetch(`${BACKEND_API_URL}/admin/verifications/find-by-reference`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      accept: 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  });
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ ok: false, message: 'Invalid request body.' }, { status: 400 });
+  }
+
+  try {
+    let upstream = await callBackend(body, cookies().get(SESSION_COOKIE)?.value ?? null);
+
+    if (upstream.status === 401 && (await refreshAdminSession())) {
+      upstream = await callBackend(body, cookies().get(SESSION_COOKIE)?.value ?? null);
+    }
+
+    const payload = await upstream.json().catch(() => null);
+
+    if (!upstream.ok) {
+      return Response.json(
+        {
+          ok: false,
+          message: apiErrorMessage(payload, `The admin API returned ${upstream.status}.`),
+        },
+        { status: upstream.status },
+      );
+    }
+
+    return Response.json({ ok: true, data: payload });
+  } catch {
+    return Response.json(
+      { ok: false, message: 'Cannot reach the admin API. Please try again.' },
+      { status: 502 },
+    );
+  }
+}

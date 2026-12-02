@@ -26,6 +26,9 @@
 // GET  /api/v1/admin/fraud/duplicates/:fingerprint
 // POST /api/v1/admin/fraud/duplicates/:fingerprint/block
 // GET  /api/v1/admin/subscriptions/overview
+// GET  /api/v1/admin/payments/control
+// GET  /api/v1/admin/payments/control/:merchantId
+// POST /api/v1/admin/verifications/find-by-reference
 // GET  /api/v1/admin/audit
 // GET  /api/v1/admin/dashboard/overview
 // GET  /api/v1/admin/system/adapters
@@ -205,6 +208,20 @@ const ManualVerifyDtoSchema = z.object({
     .optional(),
 });
 type ManualVerifyDto = z.infer<typeof ManualVerifyDtoSchema>;
+
+const PaymentControlDtoSchema = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  pageSize: z.coerce.number().int().min(1).max(50).optional().default(20),
+  search: z.string().optional(),
+  status: z.enum(['ACTIVE', 'EXPIRED', 'PENDING_PAYMENT', 'CANCELLED', 'FREE']).optional(),
+});
+type PaymentControlDto = z.infer<typeof PaymentControlDtoSchema>;
+
+const FindByReferenceDtoSchema = z.object({
+  reference: z.string().trim().min(4, 'Reference must be at least 4 characters.').max(40),
+  bankCode: z.enum(MANUAL_VERIFY_BANK_CODES).optional(),
+});
+type FindByReferenceDto = z.infer<typeof FindByReferenceDtoSchema>;
 
 const DuplicatesDtoSchema = z.object({
   page: z.coerce.number().int().min(1).optional().default(1),
@@ -764,6 +781,47 @@ export class AdminController {
   @ApiResponse({ status: 200, description: 'Plan mix, MRR, churn, growth and active list' })
   async getSubscriptionsOverview() {
     return this.admin.getSubscriptionsOverview();
+  }
+
+  // ── Payment Control ─────────────────────────────────────────────────────
+
+  /** Merchant payment & subscription control: package, days left, credits, screenshot. */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Get('payments/control')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Payment control list (admin only)' })
+  @ApiResponse({ status: 200, description: 'Merchant subscriptions, credits and payment screenshots' })
+  async getPaymentControl(@Query(new ZodValidationPipe(PaymentControlDtoSchema)) dto: PaymentControlDto) {
+    return this.admin.getPaymentControl(dto);
+  }
+
+  /** Detail for one merchant: subscription history, payment screenshots, credit ledger. */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Get('payments/control/:merchantId')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Payment control detail for one merchant (admin only)' })
+  @ApiResponse({ status: 200, description: 'Merchant subscription and payment history' })
+  @ApiResponse({ status: 404, description: 'Merchant not found' })
+  async getPaymentControlDetail(@Param('merchantId', new ParseUUIDPipe()) merchantId: string) {
+    return this.admin.getPaymentControlDetail(merchantId);
+  }
+
+  /** Find receipt images and duplicate info by reference number. */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Post('verifications/find-by-reference')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Find receipt image and duplicate info by reference (admin only)' })
+  @ApiResponse({ status: 200, description: 'Matching verifications with receipt and duplicate status' })
+  async findByReference(
+    @Body(new ZodValidationPipe(FindByReferenceDtoSchema)) dto: FindByReferenceDto,
+  ) {
+    return this.admin.findVerificationsByReference(dto);
   }
 
   // ── Audit log ───────────────────────────────────────────────────────────

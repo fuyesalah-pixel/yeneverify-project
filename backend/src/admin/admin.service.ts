@@ -2522,6 +2522,376 @@ export class AdminService {
     };
   }
 
+  // ── Payment Control ─────────────────────────────────────────────────────
+
+  /**
+   * Merchant payment & subscription control list.
+   * Returns each merchant's package, subscription status, days left,
+   * credits balance, and latest payment screenshot (billing verification).
+   */
+  async getPaymentControl(dto: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    status?: string;
+  }) {
+    const page = Math.max(1, dto.page ?? 1);
+    const pageSize = Math.min(50, Math.max(1, dto.pageSize ?? 20));
+    const search = dto.search?.trim() || null;
+    const statusFilter = dto.status || null;
+    const pattern = search ? `%${search}%` : null;
+
+    const rows = await this.prisma.$queryRaw<
+      Array<{
+        merchantId: string;
+        businessName: string;
+        merchantStatus: string;
+        packageCode: string;
+        packageName: string | null;
+        priceMinor: string | null;
+        creditsPerMonth: number | null;
+        subscriptionStatus: string | null;
+        startedAt: Date | null;
+        expiresAt: Date | null;
+        daysLeft: number | null;
+        creditsBalance: string | null;
+        billingId: string | null;
+        billingStatus: string | null;
+        billingAmount: string | null;
+        bankReference: string | null;
+        receiptId: string | null;
+        hasScreenshot: boolean;
+        submittedAt: Date | null;
+        subscribedCount: number;
+      }>
+    >`
+      WITH merchant_subs AS (
+        SELECT m.id AS "merchantId",
+               m.business_name AS "businessName",
+               m.status::text AS "merchantStatus",
+               m.credits_balance::text AS "creditsBalance",
+               s.id AS "subscriptionId",
+               s.package_code::text AS "packageCode",
+               s.status::text AS "subscriptionStatus",
+               s.started_at AS "startedAt",
+               s.expires_at AS "expiresAt",
+               s.created_at AS "subscribedAt",
+               p.name AS "packageName",
+               p.price_minor::text AS "priceMinor",
+               p.credits_per_month AS "creditsPerMonth",
+               (s.expires_at - now()) AS "daysLeftRaw",
+               ROW_NUMBER() OVER (PARTITION BY m.id ORDER BY s.created_at DESC) AS rn
+        FROM merchants m
+        LEFT JOIN subscriptions s ON s.id = m.subscription_id AND m.deleted_at IS NULL
+        LEFT JOIN packages p ON p.code = s.package_code
+        WHERE m.deleted_at IS NULL
+          AND (
+            ${pattern}::text IS NULL
+            OR m.business_name ILIKE ${pattern}
+            OR m.id::text ILIKE ${pattern}
+          )
+      ),
+      latest_billing AS (
+        SELECT bv.merchant_id AS "merchantId",
+               bv.id AS "billingId",
+               bv.status::text AS "billingStatus",
+               bv.submitted_amount_minor::text AS "billingAmount",
+               bv.bank_reference AS "bankReference",
+               bv.receipt_id AS "receiptId",
+               bv.created_at AS "submittedAt",
+               ROW_NUMBER() OVER (PARTITION BY bv.merchant_id ORDER BY bv.created_at DESC) AS rn
+        FROM billing_verifications bv
+      ),
+      sub_counts AS (
+        SELECT merchant_id AS "merchantId", count(*)::int AS "subscribedCount"
+        FROM subscriptions
+        GROUP BY merchant_id
+      )
+      SELECT ms.*,
+             EXTRACT(DAY FROM ms."daysLeftRaw")::int AS "daysLeft",
+             lb."billingId",
+             lb."billingStatus",
+             lb."billingAmount",
+             lb."bankReference",
+             lb."receiptId",
+             (lb."receiptId" IS NOT NULL) AS "hasScreenshot",
+             lb."submittedAt",
+             COALESCE(sc."subscribedCount", 0) AS "subscribedCount"
+      FROM merchant_subs ms
+      LEFT JOIN latest_billing lb ON lb."merchantId" = ms."merchantId" AND lb.rn = 1
+      LEFT JOIN sub_counts sc ON sc."merchantId" = ms."merchantId"
+      WHERE ms.rn = 1
+        AND (
+          ${statusFilter}::text IS NULL
+          OR ms."subscriptionStatus" = ${statusFilter}::text
+          OR (ms."subscriptionStatus" IS NULL AND ${statusFilter}::text = 'FREE')
+        )
+      ORDER BY ms."businessName"
+      LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}
+    `;
+
+    const countRows = await this.prisma.$queryRaw<Array<{ count: number }>>`
+      SELECT count(DISTINCT m.id)::int AS count
+      FROM merchants m
+      LEFT JOIN subscriptions s ON s.id = m.subscription_id AND m.deleted_at IS NULL
+      WHERE m.deleted_at IS NULL
+        AND (
+          ${pattern}::text IS NULL
+          OR m.business_name ILIKE ${pattern}
+          OR m.id::text ILIKE ${pattern}
+        )
+        AND (
+          ${statusFilter}::text IS NULL
+          OR s.status::text = ${statusFilter}::text
+          OR (s.status IS NULL AND ${statusFilter}::text = 'FREE')
+        )
+    `;
+
+    const total = countRows[0]?.count ?? 0;
+
+    return {
+      payments: rows.map((row) => ({
+        merchantId: row.merchantId,
+        businessName: row.businessName,
+        merchantStatus: row.merchantStatus,
+        package: row.packageCode,
+        packageName: row.packageName,
+        priceMinor: row.priceMinor,
+        creditsPerMonth: row.creditsPerMonth,
+        subscriptionStatus: row.subscriptionStatus ?? 'FREE',
+        startedAt: row.startedAt ? row.startedAt.toISOString() : null,
+        expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
+        daysLeft: row.daysLeft ?? null,
+        creditsBalance: row.creditsBalance,
+        billing: row.billingId ? {
+          id: row.billingId,
+          status: row.billingStatus,
+          amountMinor: row.billingAmount,
+          bankReference: row.bankReference,
+          receiptId: row.receiptId,
+          hasScreenshot: row.hasScreenshot,
+          submittedAt: row.submittedAt ? row.submittedAt.toISOString() : null,
+        } : null,
+        subscribedCount: row.subscribedCount,
+      })),
+      total,
+      page,
+      pageSize,
+      totalPages: Math.ceil(total / pageSize),
+    };
+  }
+
+  /**
+   * Detail for one merchant: current subscription, subscription history,
+   * payment screenshots (billing verifications) and credit ledger.
+   */
+  async getPaymentControlDetail(merchantId: string) {
+    const merchant = await this.prisma.merchant.findUnique({
+      where: { id: merchantId },
+      select: {
+        id: true,
+        businessName: true,
+        status: true,
+        creditsBalance: true,
+        creditsUpdatedAt: true,
+        currentPackageCode: true,
+      },
+    });
+    if (!merchant) throw new NotFoundException('Merchant not found.');
+
+    const subscriptions = await this.prisma.subscription.findMany({
+      where: { merchantId },
+      include: { package: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const billings = await this.prisma.billingVerification.findMany({
+      where: { merchantId },
+      include: {
+        receipt: { select: { id: true, mimeType: true, sizeBytes: true, createdAt: true } },
+        subscription: { select: { id: true, packageCode: true, status: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const creditTxs = await this.prisma.creditTransaction.findMany({
+      where: { merchantId },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+
+    const now = new Date();
+    const currentSub = subscriptions.find(
+      (s) => s.status === 'ACTIVE' && (!s.expiresAt || new Date(s.expiresAt) > now),
+    );
+    const daysLeft = currentSub?.expiresAt
+      ? Math.ceil((new Date(currentSub.expiresAt).getTime() - now.getTime()) / 86400000)
+      : null;
+
+    return {
+      merchant: {
+        id: merchant.id,
+        businessName: merchant.businessName,
+        status: merchant.status,
+        currentPackageCode: merchant.currentPackageCode,
+        creditsBalance: merchant.creditsBalance?.toString() ?? null,
+        creditsUpdatedAt: merchant.creditsUpdatedAt?.toISOString() ?? null,
+      },
+      currentSubscription: currentSub ? {
+        id: currentSub.id,
+        packageCode: currentSub.packageCode,
+        packageName: currentSub.package?.name ?? null,
+        priceMinor: currentSub.package?.priceMinor?.toString() ?? null,
+        creditsPerMonth: currentSub.package?.creditsPerMonth ?? null,
+        status: currentSub.status,
+        startedAt: currentSub.startedAt?.toISOString() ?? null,
+        expiresAt: currentSub.expiresAt?.toISOString() ?? null,
+        daysLeft,
+        autoRenew: currentSub.autoRenew,
+      } : null,
+      subscriptionHistory: subscriptions.map((s) => ({
+        id: s.id,
+        packageCode: s.packageCode,
+        packageName: s.package?.name ?? null,
+        status: s.status,
+        startedAt: s.startedAt?.toISOString() ?? null,
+        expiresAt: s.expiresAt?.toISOString() ?? null,
+        cancelledAt: s.cancelledAt?.toISOString() ?? null,
+        autoRenew: s.autoRenew,
+        createdAt: s.createdAt.toISOString(),
+      })),
+      paymentScreenshots: billings.map((b) => ({
+        id: b.id,
+        status: b.status,
+        expectedAmountMinor: b.expectedAmountMinor.toString(),
+        submittedAmountMinor: b.submittedAmountMinor?.toString() ?? null,
+        bankCode: b.bankCode ?? null,
+        bankReference: b.bankReference ?? null,
+        paidAt: b.paidAt?.toISOString() ?? null,
+        receipt: b.receipt ? {
+          id: b.receipt.id,
+          mimeType: b.receipt.mimeType,
+          sizeBytes: b.receipt.sizeBytes,
+          createdAt: b.receipt.createdAt.toISOString(),
+          url: `/api/admin/verifications/${b.verificationId}/receipt`,
+        } : null,
+        createdAt: b.createdAt.toISOString(),
+      })),
+      creditLedger: creditTxs.map((tx) => ({
+        id: tx.id,
+        type: tx.type,
+        amount: tx.amount.toString(),
+        balanceAfter: tx.balanceAfter.toString(),
+        reason: tx.reason ?? null,
+        createdAt: tx.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  /**
+   * Find receipt images and duplicate info by reference number.
+   * Returns matching verifications with receipt, duplicate status,
+   * who verified, and essential details for the manual verify flow.
+   */
+  async findVerificationsByReference(dto: {
+    reference: string;
+    bankCode?: string;
+  }) {
+    const referenceNormalized = String(dto.reference ?? '').trim().toUpperCase();
+    const bankFilter = dto.bankCode ? `AND v.bank_code = ${dto.bankCode}` : '';
+
+    const verifications = await this.prisma.$queryRaw<
+      Array<{
+        id: string;
+        bankCode: string | null;
+        bankReference: string | null;
+        amountMinor: string | null;
+        status: string | null;
+        source: string | null;
+        createdAt: Date;
+        merchantId: string;
+        merchantName: string;
+        receiptId: string | null;
+        receiptMimeType: string | null;
+        ocrText: string | null;
+        verifiedByName: string | null;
+        verifiedByEmail: string | null;
+        duplicateFingerprint: string | null;
+        duplicateTotalHits: number | null;
+        duplicateBlocked: boolean | null;
+        reviewDecision: string | null;
+        reviewNote: string | null;
+      }>
+    >`
+      SELECT v.id,
+             v.bank_code::text AS "bankCode",
+             v.reference_normalized AS "bankReference",
+             v.amount_minor::text AS "amountMinor",
+             v.status::text AS "status",
+             v.source::text AS "source",
+             v.created_at AS "createdAt",
+             v.merchant_id AS "merchantId",
+             m.business_name AS "merchantName",
+             r.id AS "receiptId",
+             r.mime_type AS "receiptMimeType",
+             v.ocr_raw_text AS "ocrText",
+             ub.full_name AS "verifiedByName",
+             ub.google_email AS "verifiedByEmail",
+             df.fingerprint AS "duplicateFingerprint",
+             df.total_hits::int AS "duplicateTotalHits",
+             (df.blocked_at IS NOT NULL) AS "duplicateBlocked",
+             vr.decision::text AS "reviewDecision",
+             vr.note AS "reviewNote"
+      FROM verifications v
+      JOIN merchants m ON m.id = v.merchant_id
+      LEFT JOIN receipts r ON r.id = v.receipt_id AND r.deleted_at IS NULL
+      LEFT JOIN users ub ON ub.id = v.verified_by_user_id
+      LEFT JOIN duplicate_fingerprints df
+        ON df.bank_code = v.bank_code
+        AND df.bank_reference = v.reference_normalized
+      LEFT JOIN verification_reviews vr ON vr.verification_id = v.id
+      WHERE v.reference_normalized = ${referenceNormalized}
+        ${bankFilter}
+      ORDER BY v.created_at DESC
+      LIMIT 50
+    `;
+
+    return {
+      reference: referenceNormalized,
+      bankCode: dto.bankCode ?? null,
+      count: verifications.length,
+      verifications: verifications.map((row) => ({
+        id: row.id,
+        bankCode: row.bankCode,
+        bankReference: row.bankReference,
+        amountMinor: row.amountMinor,
+        status: row.status,
+        source: row.source,
+        createdAt: row.createdAt.toISOString(),
+        merchant: { id: row.merchantId, businessName: row.merchantName },
+        receipt: row.receiptId ? {
+          id: row.receiptId,
+          mimeType: row.receiptMimeType,
+          url: `/api/admin/verifications/${row.id}/receipt`,
+        } : null,
+        ocrText: row.ocrText,
+        verifiedBy: row.verifiedByName ? {
+          name: row.verifiedByName,
+          email: row.verifiedByEmail,
+        } : null,
+        duplicate: row.duplicateFingerprint ? {
+          fingerprint: row.duplicateFingerprint,
+          totalHits: row.duplicateTotalHits,
+          blocked: row.duplicateBlocked,
+        } : null,
+        review: row.reviewDecision ? {
+          decision: row.reviewDecision,
+          note: row.reviewNote,
+        } : null,
+      })),
+    };
+  }
+
   // ── audit log ───────────────────────────────────────────────────────────
 
   /** Admin-actor audit rows, newest first. Immutable source of truth. */
@@ -2766,8 +3136,10 @@ export class AdminService {
         name: 'Telebirr (Ethio Telecom)',
         configured: this.config.telebirr.headlessEnabled,
         detail: this.config.telebirr.headlessEnabled
-          ? 'Headless browser enabled'
-          : 'Headless browser disabled',
+          ? this.config.telebirr.proxyUrl
+            ? 'Receipt page over HTTPS (in-region proxy)'
+            : 'Receipt page over HTTPS (direct)'
+          : 'Adapter disabled',
       },
       {
         code: 'AWASH',
