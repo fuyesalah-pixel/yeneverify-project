@@ -5,6 +5,7 @@ import { Card, DataError } from '@/components/ui';
 import { Pagination } from '@/components/pagination';
 import { FlashToast } from '@/components/flash-toast';
 import { ReviewQueueTable } from '@/components/review-queue-table';
+import { ManualVerifyForm } from '@/components/manual-verify-form';
 
 export const metadata = { title: 'Review queue' };
 
@@ -44,6 +45,18 @@ export default async function ReviewQueuePage({
           </span>
         )}
       </div>
+
+      {/* Quick manual verification: paste a reference, pick a bank, verify directly from the queue */}
+      <Card className="mt-5">
+        <div className="p-4 sm:p-5 border-b border-slate-100">
+          <h2 className="text-sm font-semibold text-slate-900 mb-3">Quick manual verification</h2>
+          <p className="text-xs text-slate-500 mb-3">
+            Paste a reference number from a reported receipt, select the bank, and verify it live
+            against the bank adapter — no navigation away from the queue.
+          </p>
+          <ManualVerifyForm defaults={{ reference: '', bank: 'TELEBIRR' }} />
+        </div>
+      </Card>
 
       <form method="GET" action="/review-queue" className="mt-5 flex flex-wrap gap-2">
         <input
