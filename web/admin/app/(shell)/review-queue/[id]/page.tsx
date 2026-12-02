@@ -6,6 +6,7 @@ import {
   formatMoneyMinor,
   truncate,
 } from '@/lib/format';
+import { CopyButton } from '@/components/copy-button';
 import { Badge, Card, DataError, Field, statusTone } from '@/components/ui';
 import { FlashToast } from '@/components/flash-toast';
 import { ReviewActions } from '@/components/review-actions';
@@ -117,7 +118,19 @@ export default async function ReviewDetailPage({
           >
             <dl className="grid grid-cols-2 gap-3">
               <Field label="Amount" value={formatMoneyMinor(verification.amountMinor)} />
-              <Field label="Reference" value={<span className="font-mono text-xs">{verification.bankReference ?? '—'}</span>} />
+              <Field
+                label="Reference"
+                value={
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs">
+                      {verification.bankReference ?? '—'}
+                    </span>
+                    {verification.bankReference && (
+                      <CopyButton value={verification.bankReference} size="sm" />
+                    )}
+                  </div>
+                }
+              />
               <Field label="Paid at" value={formatDateTime(verification.paidAt)} />
               <Field label="Sender" value={verification.senderName ?? '—'} />
               <Field label="Receiver" value={verification.receiverName ?? '—'} />
