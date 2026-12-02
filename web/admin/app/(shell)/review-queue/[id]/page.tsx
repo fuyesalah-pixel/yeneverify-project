@@ -10,6 +10,7 @@ import { CopyButton } from '@/components/copy-button';
 import { Badge, Card, DataError, Field, statusTone } from '@/components/ui';
 import { FlashToast } from '@/components/flash-toast';
 import { ReviewActions } from '@/components/review-actions';
+import { ManualVerifyForm } from '@/components/manual-verify-form';
 
 export async function generateMetadata({ params }: { params: { id: string } }) {
   return { title: `Review ${params.id.slice(0, 8)}…` };
@@ -208,6 +209,24 @@ export default async function ReviewDetailPage({
             </pre>
           </details>
         )}
+      </Card>
+
+      {/* Manual verification form prefilled with this receipt's bank, reference and ID */}
+      <Card className="mt-5">
+        <div className="p-4 sm:p-5 border-b border-slate-100">
+          <h2 className="text-sm font-semibold text-slate-900 mb-3">Manual verification</h2>
+          <p className="text-xs text-slate-500 mb-3">
+            Re-run this receipt's reference against the bank directly. Bank, reference number and
+            verification ID are prefilled from this report.
+          </p>
+        </div>
+        <ManualVerifyForm
+          defaults={{
+            reference: manualReference,
+            bank: verification.bankCode ?? undefined,
+            verificationId: verification.id,
+          }}
+        />
       </Card>
     </main>
   );

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, EmptyRow, TABLE_CELL, TABLE_HEAD } from '@/components/ui';
@@ -19,11 +20,12 @@ export function ReviewQueueTable({ rows }: { rows: ReviewQueueRow[] }) {
           <th className={TABLE_HEAD}>Reference</th>
           <th className={TABLE_HEAD}>Amount</th>
           <th className={TABLE_HEAD}>Reason</th>
+          <th className={TABLE_HEAD}>Action</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-slate-50">
         {rows.length === 0 ? (
-          <EmptyRow colSpan={6}>Nothing is waiting for review.</EmptyRow>
+          <EmptyRow colSpan={7}>Nothing is waiting for review.</EmptyRow>
         ) : (
           rows.map((row) => (
             <tr
@@ -65,6 +67,14 @@ export function ReviewQueueTable({ rows }: { rows: ReviewQueueRow[] }) {
                 {row.requestedBy && (
                   <p className="text-[11px] text-slate-400">flagged by {row.requestedBy}</p>
                 )}
+              </td>
+              <td className={TABLE_CELL}>
+                <Link
+                  href={`/review-queue/${row.id}`}
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-brand-dark hover:bg-slate-50 whitespace-nowrap"
+                >
+                  Manual verify
+                </Link>
               </td>
             </tr>
           ))
