@@ -50,6 +50,8 @@ import { VerificationQueueService } from './queue/verification-queue.service';
 import { VerificationProcessor } from './queue/verification.processor';
 import { VerificationSubmitRateGuard } from './verifications/verification-submit-rate.guard';
 import { VerificationsController } from './verifications/verifications.controller';
+import { BulkVerificationService } from './verifications/bulk-verification.service';
+import { BulkVerificationController } from './verifications/bulk-verification.controller';
 import { VerificationGateway } from './verification.gateway';
 
 @Global()
@@ -65,7 +67,7 @@ import { VerificationGateway } from './verification.gateway';
     BillingModule,
     AuthModule,
   ],
-  controllers: [VerificationsController],
+  controllers: [VerificationsController, BulkVerificationController],
   providers: [
     VerificationSubmitRateGuard,
     BrowserPool,
@@ -79,6 +81,7 @@ import { VerificationGateway } from './verification.gateway';
     ZemenAdapter,
     VerificationsRepository,
     VerificationsService,
+    BulkVerificationService,
     DuplicateDetector,
     TransactionProjector,
     VerificationQueueService,
@@ -112,6 +115,7 @@ import { VerificationGateway } from './verification.gateway';
     BankAdapterMetrics,
     VerificationsRepository,
     VerificationsService,
+    BulkVerificationService,
     DuplicateDetector,
     TransactionProjector,
     VerificationQueueService,

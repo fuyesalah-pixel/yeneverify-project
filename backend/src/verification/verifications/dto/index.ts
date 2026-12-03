@@ -18,6 +18,19 @@ export {
   type LinkReceiptDto,
   type LinkReceiptResponseDto,
 } from './link-receipt.dto';
+export {
+  BulkVerificationSubmitDtoSchema,
+  type BulkVerificationSubmitDto,
+  BULK_MAX_RECEIPTS,
+  BULK_BATCH_SIZE,
+} from './bulk-verification-submit.dto';
+export type { BulkVerificationSubmittedResponseDto } from './bulk-verification-submit.dto';
+export { BulkProgressResponseDtoSchema, type BulkProgressResponseDto } from './bulk-progress.dto';
+export {
+  BulkResultResponseDtoSchema,
+  type BulkResultResponseDto,
+  type BulkVerificationResultItemDto,
+} from './bulk-result.dto';
 export { VerifyTextDtoSchema, type VerifyTextDto } from './verify-text.dto';
 export type {
   VerificationSubmittedResponseDto,

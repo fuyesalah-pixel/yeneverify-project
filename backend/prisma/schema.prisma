@@ -679,6 +679,8 @@ model Verification {
   completedAt         DateTime?             @map("completed_at") @db.Timestamptz(6)
   createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  /// Bulk job id — null for single verifications, set for bulk submissions.
+  bulkId              String?               @map("bulk_id") @db.VarChar(64)
 
   merchant             Merchant              @relation(fields: [merchantId], references: [id])
   verifiedBy           User                  @relation("VerificationActor", fields: [verifiedByUserId], references: [id])
@@ -697,6 +699,7 @@ model Verification {
   @@index([status])
   @@index([source, status])
   @@index([receiptId])
+  @@index([bulkId])
   @@map("verifications")
 }
 

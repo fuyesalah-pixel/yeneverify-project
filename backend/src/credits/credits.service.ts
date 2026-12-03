@@ -342,7 +342,10 @@ export class CreditsService {
   // ── submission gate (14.3) ─────────────────────────────────────────────
 
   /** Called by POST /verifications BEFORE enqueueing. */
-  async checkSubmissionAllowed(merchantId: string): Promise<SubmissionCheckResult> {
+  async checkSubmissionAllowed(
+    merchantId: string,
+    count = 1,
+  ): Promise<SubmissionCheckResult> {
     const [balance, ctx] = await Promise.all([
       this.repo.findBalance(merchantId),
       this.repo.findSubscriptionContext(merchantId),
@@ -362,7 +365,8 @@ export class CreditsService {
       return { allowed: true, balance, unlimited: true, lowBalance: false };
     }
 
-    if (balance === 0n) {
+    const needed = BigInt(count);
+    if (balance < needed) {
       return {
         allowed: false,
         reason: 'INSUFFICIENT_CREDITS',
@@ -376,7 +380,7 @@ export class CreditsService {
       allowed: true,
       balance,
       unlimited: false,
-      lowBalance: balance <= LOW_CREDITS_WARNING_THRESHOLD,
+      lowBalance: balance - needed <= LOW_CREDITS_WARNING_THRESHOLD,
     };
   }
 
