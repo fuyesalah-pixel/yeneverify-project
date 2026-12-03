@@ -2579,7 +2579,6 @@ export class AdminService {
                p.name AS "packageName",
                p.price_minor::text AS "priceMinor",
                p.credits_per_month AS "creditsPerMonth",
-               (s.expires_at - now()) AS "daysLeftRaw",
                ROW_NUMBER() OVER (PARTITION BY m.id ORDER BY s.created_at DESC) AS rn
         FROM merchants m
         LEFT JOIN subscriptions s ON s.id = m.subscription_id AND m.deleted_at IS NULL
