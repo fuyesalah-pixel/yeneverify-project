@@ -3,6 +3,7 @@
 //
 // POST   /api/v1/verifications            submit (202)
 // POST   /api/v1/verifications/verify-text submit text-only (202)
+// POST   /api/v1/verifications/:id/receipt link receipt image (200)
 // GET    /api/v1/verifications            list (200, paginated)
 // GET    /api/v1/verifications/:id        detail (200)
 // POST   /api/v1/verifications/:id/retry  retry ERROR/NEEDS_REVIEW (202)
@@ -26,6 +27,7 @@ import {
   Post,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { VerificationsService } from './verifications.service';
@@ -38,6 +40,8 @@ import {
   RequestReviewDtoSchema,
   VerifyTextDto,
   VerifyTextDtoSchema,
+  LinkReceiptDtoSchema,
+  type LinkReceiptDto,
 } from './dto';
 import {
   VerificationDetailDto,
@@ -195,6 +199,35 @@ export class VerificationsController {
       merchantId: this.merchantId(tenant),
       verificationId,
       dto,
+    });
+  }
+
+  // ── POST /verifications/:id/receipt ───────────────────────────────────
+
+  /**
+   * Link an already-uploaded receipt image to a verification created via
+   * the text-first path (receiptId = null). Called by the mobile app after
+   * verification completes so the receipt image is available in R2 storage.
+   */
+  @Post(':id/receipt')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Link receipt image to verification (mobile only)' })
+  @ApiResponse({ status: 200, description: 'Receipt linked to verification' })
+  @ApiResponse({ status: 400, description: 'Receipt already linked or invalid' })
+  @ApiResponse({ status: 403, description: 'Sub-merchant linking another uploader’s receipt' })
+  @ApiResponse({ status: 404, description: 'Verification or receipt not found' })
+  async linkReceipt(
+    @CurrentUser() user: AuthUser,
+    @CurrentTenant() tenant: { merchantId: string } | undefined,
+    @Param('id', new ParseUUIDPipe()) verificationId: string,
+    @Body(new ZodValidationPipe(LinkReceiptDtoSchema)) dto: LinkReceiptDto,
+  ) {
+    return this.service.linkReceipt({
+      verificationId,
+      merchantId: this.merchantId(tenant),
+      receiptId: dto.receiptId,
+      userId: user.id,
     });
   }
 }

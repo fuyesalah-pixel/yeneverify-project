@@ -12,7 +12,7 @@
 // endpoints, FCM push sent.
 // ============================================================
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { BankCode } from '@prisma/client';
 import { normalizeReference } from '../regex/reference-patterns';
 import type { VerifyInput, BankAdapter } from '../adapters/adapter.interface';
@@ -811,6 +811,74 @@ export class VerificationsService {
       retryable: outcome.retryable ?? false,
       duplicateOfVerificationId: outcome.duplicateOfVerificationId ?? null,
       needsSupplementary: outcome.needsSupplementary ?? null,
+    };
+  }
+
+  // ── 13E.4 — Link receipt image to existing verification (post-OCR-first) ──
+  /**
+   * Links an already-uploaded receipt image to a verification that was
+   * created via the text-first path (receiptId = null). Called by the
+   * mobile app after verification completes so the receipt image is
+   * available in R2 for admin review / find-by-reference.
+   *
+   * Tenant-scoped: the receipt must belong to the same merchant.
+   * Only verifications with no existing receipt can be linked.
+   */
+  async linkReceipt(input: {
+    verificationId: string;
+    merchantId: string;
+    receiptId: string;
+    userId: string;
+  }): Promise<{ verificationId: string; receiptId: string }> {
+    const verification = await this.prisma.verification.findFirst({
+      where: {
+        id: input.verificationId,
+        merchantId: input.merchantId,
+      },
+      select: { id: true, receiptId: true, status: true },
+    });
+    if (!verification) {
+      throw new VerificationNotFoundError(input.verificationId);
+    }
+    if (verification.receiptId) {
+      throw new BadRequestException(
+        'This verification already has a receipt linked.',
+      );
+    }
+
+    const receipt = await this.receiptsRepo.findByIdForMerchant(
+      input.receiptId,
+      input.merchantId,
+    );
+    if (!receipt) {
+      throw new ReceiptNotFoundError();
+    }
+
+    const updated = await this.prisma.verification.update({
+      where: { id: input.verificationId },
+      data: { receiptId: input.receiptId },
+      select: { id: true, receiptId: true },
+    });
+
+    this.audit.log({
+      actorType: 'USER',
+      actorUserId: input.userId,
+      action: 'verification.receipt_linked',
+      targetType: 'verification',
+      targetId: input.verificationId,
+      metadata: {
+        merchantId: input.merchantId,
+        receiptId: input.receiptId,
+      },
+    });
+
+    this.logger.log(
+      `Receipt ${input.receiptId} linked to verification ${input.verificationId}`,
+    );
+
+    return {
+      verificationId: updated.id,
+      receiptId: updated.receiptId!,
     };
   }
 }
