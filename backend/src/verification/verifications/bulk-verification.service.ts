@@ -61,7 +61,6 @@ export class BulkVerificationService {
     private readonly redis: RedisService,
     private readonly credits: CreditsService,
     private readonly repo: VerificationsRepository,
-    private readonly receiptsRepo: ReceiptsRepository,
     private readonly queue: VerificationQueueService,
   ) {}
 
@@ -150,7 +149,7 @@ export class BulkVerificationService {
     await this.redis.setJson(BULK_PROGRESS_KEY(bulkId), progress, BULK_TTL_SECONDS);
 
     // Enqueue batch processing (fire-and-forget).
-    this.processBulk(bulkId, receiptIds, merchantId).catch((err) => {
+    this.processBulk(bulkId, receiptIds).catch((err) => {
       this.logger.error(`Bulk processing failed for ${bulkId}`, err.stack);
     });
 
@@ -217,7 +216,7 @@ export class BulkVerificationService {
 
     const total = rows.length;
     const completed = rows.filter(
-      (r) => r.status !== 'PENDING' && r.status !== 'PROCESSING',
+      (r) => r.status !== 'PENDING',
     ).length;
 
     const breakdown = {
@@ -226,7 +225,7 @@ export class BulkVerificationService {
       duplicate: rows.filter((r) => r.status === 'DUPLICATE').length,
       error: rows.filter((r) => r.status === 'ERROR').length,
       needsReview: rows.filter((r) => r.status === 'NEEDS_REVIEW').length,
-      pending: rows.filter((r) => r.status === 'PENDING' || r.status === 'PROCESSING').length,
+      pending: rows.filter((r) => r.status === 'PENDING').length,
     };
 
     const pct = (count: number) => (total > 0 ? Math.round((count / total) * 100) : 0);
@@ -277,7 +276,6 @@ export class BulkVerificationService {
   private async processBulk(
     bulkId: string,
     receiptIds: string[],
-    merchantId: string,
   ): Promise<void> {
     await this.redis.setJson(
       BULK_META_KEY(bulkId),
@@ -386,9 +384,9 @@ export class BulkVerificationService {
   async generatePdf(bulkId: string): Promise<Buffer> {
     const result = await this.getResults(bulkId);
 
-    const { PDFDocument, rgb, degrees } = await import('pdf-lib');
+    const { PDFDocument, rgb } = await import('pdf-lib');
     const pdfDoc = await PDFDocument.create();
-    const page = pdfDoc.addPage([600, 800]);
+    let page = pdfDoc.addPage([600, 800]);
     const fontSize = 12;
     const margin = 50;
     let y = 800 - margin;
@@ -469,7 +467,7 @@ export class BulkVerificationService {
       );
       y -= 12;
       if (y < margin) {
-        page.addPage([600, 800]);
+        page = pdfDoc.addPage([600, 800]);
         y = 800 - margin;
       }
     }
