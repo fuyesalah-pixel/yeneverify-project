@@ -7,6 +7,7 @@ import '../../features/auth/presentation/screens/biometric_enroll_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/phone_pairing_screen.dart';
 import '../../features/auth/presentation/screens/pin_entry_screen.dart';
+import '../../features/auth/presentation/screens/forgot_pin_screen.dart';
 import '../../features/auth/presentation/screens/pin_setup_screen.dart';
 import '../../features/billing/data/models/billing_session.dart';
 import '../../features/billing/presentation/screens/billing_history_screen.dart';
@@ -20,6 +21,12 @@ import '../../features/onboarding/presentation/screens/onboarding_flow_screen.da
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/profile/presentation/screens/settings_screen.dart';
 import '../../features/profile/presentation/screens/verification_accounts_screen.dart';
+import '../../features/profile/presentation/screens/edit_business_screen.dart';
+import '../../features/profile/presentation/screens/change_pin_screen.dart';
+import '../../features/profile/presentation/screens/notifications_screen.dart';
+import '../../features/profile/presentation/screens/help_center_screen.dart';
+import '../../features/profile/presentation/screens/contact_support_screen.dart';
+import '../../features/insights/presentation/screens/insights_screen.dart';
 import '../../features/shell/presentation/screens/shell_placeholder_screen.dart';
 import '../../features/sub_merchants/presentation/screens/invite_sub_merchant_screen.dart';
 import '../../features/sub_merchants/presentation/screens/sub_merchant_detail_screen.dart';
@@ -28,6 +35,8 @@ import '../../features/transactions/presentation/screens/transactions_screen.dar
 import '../../features/shell/shell_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/verify/presentation/screens/camera_capture_screen.dart';
+import '../../features/verify/presentation/screens/bulk_selection_screen.dart';
+import '../../features/verify/presentation/screens/bulk_upload_screen.dart';
 import '../../features/verify/presentation/screens/verdict_screen.dart';
 import '../../features/verify/presentation/screens/verify_screen.dart';
 import 'auth_redirect.dart';
@@ -72,10 +81,22 @@ abstract final class Routes {
   /// Part 0 — bank accounts used by the verification adapters.
   static const String verificationAccounts = '/profile/verification-accounts';
 
+  /// Bulk verification flow (Step 13E.4).
+  static const String bulkSelection = '/bulk/selection';
+  static const String bulkUpload = '/bulk/upload';
+
   /// Route to one verdict. The screen refetches by id, so nothing but the
   /// id travels through navigation.
   static String verdictFor(String verificationId) => '$verdict/$verificationId';
   static const String designSystem = '/design-system';
+
+  /// Profile settings screens (Step 24/25 completion).
+  static const String editBusiness = '/profile/business';
+  static const String changePin = '/profile/change-pin';
+  static const String forgotPin = '/profile/forgot-pin';
+  static const String notifications = '/profile/notifications';
+  static const String helpCenter = '/profile/help';
+  static const String contactSupport = '/profile/support';
 }
 
 /// Bridges Riverpod auth state into GoRouter's refreshListenable. The gate
@@ -170,8 +191,7 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: Routes.insights,
-              builder: (_, __) =>
-                  const ShellPlaceholderScreen(section: ShellSection.insights),
+              builder: (_, __) => const InsightsScreen(),
             ),
           ],
         ),
@@ -184,6 +204,30 @@ final appRouter = GoRouter(
                     GoRoute(
                       path: 'verification-accounts',
                       builder: (_, __) => const VerificationAccountsScreen(),
+                    ),
+                    GoRoute(
+                      path: 'business',
+                      builder: (_, __) => const EditBusinessScreen(),
+                    ),
+                    GoRoute(
+                      path: 'change-pin',
+                      builder: (_, __) => const ChangePinScreen(),
+                    ),
+                    GoRoute(
+                      path: 'forgot-pin',
+                      builder: (_, __) => const ForgotPinScreen(),
+                    ),
+                    GoRoute(
+                      path: 'notifications',
+                      builder: (_, __) => const NotificationsScreen(),
+                    ),
+                    GoRoute(
+                      path: 'help',
+                      builder: (_, __) => const HelpCenterScreen(),
+                    ),
+                    GoRoute(
+                      path: 'support',
+                      builder: (_, __) => const ContactSupportScreen(),
                     ),
                     GoRoute(
                       path: 'settings',
@@ -264,6 +308,15 @@ final appRouter = GoRouter(
     GoRoute(
       path: Routes.designSystem,
       builder: (_, __) => const DesignSystemShowcaseScreen(),
+    ),
+    // Bulk verification (full-screen flow, opened from Dashboard).
+    GoRoute(
+      path: Routes.bulkSelection,
+      builder: (_, __) => const BulkSelectionScreen(),
+    ),
+    GoRoute(
+      path: Routes.bulkUpload,
+      builder: (_, __) => const BulkUploadScreen(),
     ),
   ],
   redirect: (context, state) {

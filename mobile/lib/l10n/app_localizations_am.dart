@@ -1159,7 +1159,17 @@ class AppLocalizationsAm extends AppLocalizations {
   String get teamInviteHeading => 'ክፍያዎችን እንዲያረጋግጥ አንድ ሰው ይጋብዙ';
 
   @override
-  String get teamInviteSubtitle => 'ለመቀበል አገናኝ ያለው SMS ይደርሳቸዋል።';
+  String get teamInviteSubtitle =>
+      'የሚገቡበትን ኢሜይል ያስገቡ። ለመቀበል የግብዣ አገናኝ ይደርሳቸዋል።';
+
+  @override
+  String get teamEmailLabel => 'የኢሜይል አድራሻ';
+
+  @override
+  String get teamEmailHint => 'name@example.com';
+
+  @override
+  String get teamEmailInvalid => 'ትክክለኛ የኢሜይል አድራሻ ያስገቡ';
 
   @override
   String get teamPhoneLabel => 'የስልክ ቁጥር';
@@ -1431,8 +1441,8 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
-  String teamInviteSent(String phone) {
-    return 'ግብዣ ወደ $phone ተልኳል';
+  String teamInviteSent(String email) {
+    return 'ግብዣ ወደ $email ተልኳል';
   }
 
   @override

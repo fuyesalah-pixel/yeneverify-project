@@ -2237,8 +2237,26 @@ abstract class AppLocalizations {
   /// No description provided for @teamInviteSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'They\'ll receive an SMS with a link to accept.'**
+  /// **'Enter the email they use to sign in. They\'ll get an invite link to accept.'**
   String get teamInviteSubtitle;
+
+  /// No description provided for @teamEmailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get teamEmailLabel;
+
+  /// No description provided for @teamEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'name@example.com'**
+  String get teamEmailHint;
+
+  /// No description provided for @teamEmailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address'**
+  String get teamEmailInvalid;
 
   /// No description provided for @teamPhoneLabel.
   ///
@@ -2753,8 +2771,8 @@ abstract class AppLocalizations {
   /// No description provided for @teamInviteSent.
   ///
   /// In en, this message translates to:
-  /// **'Invite sent to {phone}'**
-  String teamInviteSent(String phone);
+  /// **'Invite sent to {email}'**
+  String teamInviteSent(String email);
 
   /// No description provided for @teamSeatsRemaining.
   ///

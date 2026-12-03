@@ -1195,7 +1195,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamInviteSubtitle =>
-      'They\'ll receive an SMS with a link to accept.';
+      'Enter the email they use to sign in. They\'ll get an invite link to accept.';
+
+  @override
+  String get teamEmailLabel => 'Email address';
+
+  @override
+  String get teamEmailHint => 'name@example.com';
+
+  @override
+  String get teamEmailInvalid => 'Enter a valid email address';
 
   @override
   String get teamPhoneLabel => 'Phone number';
@@ -1475,8 +1484,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String teamInviteSent(String phone) {
-    return 'Invite sent to $phone';
+  String teamInviteSent(String email) {
+    return 'Invite sent to $email';
   }
 
   @override

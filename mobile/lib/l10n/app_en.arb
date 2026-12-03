@@ -830,8 +830,14 @@
   "@teamPendingSection": {},
   "teamInviteHeading": "Invite someone to verify payments",
   "@teamInviteHeading": {},
-  "teamInviteSubtitle": "They'll receive an SMS with a link to accept.",
+  "teamInviteSubtitle": "Enter the email they use to sign in. They'll get an invite link to accept.",
   "@teamInviteSubtitle": {},
+  "teamEmailLabel": "Email address",
+  "@teamEmailLabel": {},
+  "teamEmailHint": "name@example.com",
+  "@teamEmailHint": {},
+  "teamEmailInvalid": "Enter a valid email address",
+  "@teamEmailInvalid": {},
   "teamPhoneLabel": "Phone number",
   "@teamPhoneLabel": {},
   "teamPhoneHint": "+2519XXXXXXXX",
@@ -1008,10 +1014,10 @@
       }
     }
   },
-  "teamInviteSent": "Invite sent to {phone}",
+  "teamInviteSent": "Invite sent to {email}",
   "@teamInviteSent": {
     "placeholders": {
-      "phone": {
+      "email": {
         "type": "String"
       }
     }

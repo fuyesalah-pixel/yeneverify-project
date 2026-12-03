@@ -13,7 +13,6 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../core/widgets/feedback/app_snackbar.dart';
 import '../../../../core/widgets/fintech/amount_text.dart';
 import '../../../../core/widgets/fintech/stat_card.dart';
 import '../../../../core/widgets/fintech/trend_chip.dart';
@@ -97,13 +96,7 @@ class _DashboardBody extends ConsumerWidget {
             greeting: _greeting(context, ref, l10n),
             unreadCount: data.unreadCount,
             notificationsTooltip: l10n.dashboardNotifications,
-            onNotifications: () {
-              // Step 26 owns the inbox; the bell is honest about it.
-              AppSnackbar.show(
-                context,
-                message: l10n.dashboardInboxSoon,
-              );
-            },
+            onNotifications: () => context.push(Routes.notifications),
           ),
           const SizedBox(height: AppSpacing.lg),
           if (data.partial) ...[
@@ -166,6 +159,15 @@ class _DashboardBody extends ConsumerWidget {
             transactionsBody: l10n.dashboardQuickHistoryBody,
             onVerify: () => context.go(Routes.verify),
             onTransactions: () => context.go(Routes.history),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => context.go(Routes.bulkSelection),
+              icon: const Icon(Icons.layers_outlined),
+              label: Text(l10n.dashboardQuickBulkTitle),
+            ),
           ),
           const SizedBox(height: AppSpacing.xl),
           if (data.recent.isEmpty)
