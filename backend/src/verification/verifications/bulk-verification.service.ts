@@ -10,12 +10,9 @@ import { Injectable, Logger, NotFoundException, BadRequestException } from '@nes
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { CreditsService } from '../../credits/credits.service';
-import { VerificationsRepository } from './verifications.repository';
-import { ReceiptsRepository } from '../../receipts/receipts.repository';
 import { VerificationQueueService } from '../queue/verification-queue.service';
 import {
   BULK_MAX_RECEIPTS,
-  BULK_BATCH_SIZE,
   type BulkVerificationSubmitDto,
   type BulkVerificationSubmittedResponseDto,
 } from './dto/bulk-verification-submit.dto';
@@ -60,7 +57,6 @@ export class BulkVerificationService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly credits: CreditsService,
-    private readonly repo: VerificationsRepository,
     private readonly queue: VerificationQueueService,
   ) {}
 

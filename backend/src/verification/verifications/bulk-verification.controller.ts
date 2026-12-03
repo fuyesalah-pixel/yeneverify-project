@@ -18,7 +18,6 @@ import {
   UseGuards,
   Res,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import type { Response } from 'express';
@@ -68,8 +67,6 @@ export class BulkVerificationController {
   @ApiResponse({ status: 200, description: 'Progress percentage' })
   @ApiResponse({ status: 404, description: 'Bulk job not found' })
   async getProgress(
-    @CurrentUser() user: AuthUser,
-    @CurrentTenant() tenant: TenantScope | undefined,
     @Param('bulkId', new ParseUUIDPipe()) bulkId: string,
   ): Promise<BulkProgressResponseDto> {
     // TODO: enforce tenant scoping on bulkId once merchantId is stored in Redis meta.
@@ -84,8 +81,6 @@ export class BulkVerificationController {
   @ApiResponse({ status: 200, description: 'Results breakdown with percentages' })
   @ApiResponse({ status: 404, description: 'Bulk job not found' })
   async getResults(
-    @CurrentUser() user: AuthUser,
-    @CurrentTenant() tenant: TenantScope | undefined,
     @Param('bulkId', new ParseUUIDPipe()) bulkId: string,
   ): Promise<BulkResultResponseDto> {
     return this.bulk.getResults(bulkId);
