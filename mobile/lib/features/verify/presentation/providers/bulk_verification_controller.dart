@@ -13,8 +13,8 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/network/api_error.dart';
-import '../../../core/network/api_result.dart';
+import '../../../../core/network/api_error.dart';
+import '../../../../core/network/api_result.dart';
 import '../../data/bulk_verifications_api.dart';
 import '../../data/receipts_api.dart';
 import '../../data/models/bulk_progress.dart';
@@ -109,10 +109,6 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
 
   @override
   Future<BulkState> build() async {
-    ref.onDispose(() {
-      _generation++;
-      _pollTimer?.cancel();
-    });
     return const BulkIdle();
   }
 
@@ -145,8 +141,6 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
 
   // ── upload ─────────────────────────────────────────────────────────────
 
-  /// Upload all selected receipts to storage via presigned URLs,
-  /// then complete each to get receiptIds.
   Future<void> uploadSelections() async {
     final current = _current;
     if (current case BulkSelecting(:final selections)) {
@@ -167,7 +161,6 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
         ));
 
         try {
-          // 1. Presign
           final presignResult = await _receipts.presign(
             fileName: selection.fileName,
             mimeType: 'image/jpeg',
@@ -185,7 +178,6 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
               ));
               return;
             case Success<dynamic>(:final data):
-              // 2. Upload bytes to storage
               final bytes = await selection.file.readAsBytes();
               final uploadResult = await _receipts.upload(
                 presign: data,
@@ -203,11 +195,10 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
                   ));
                   return;
                 case Success<dynamic>():
-                  // 3. Complete - create receipt row
                   final completeResult = await _receipts.complete(
                     storageKey: data.storageKey,
                     inputMethod: InputMethod.upload,
-                    sha256: '', // TODO: compute sha256
+                    sha256: '',
                   );
                   if (gen != _generation) return;
 
@@ -243,8 +234,6 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
       }
 
       if (gen != _generation) return;
-
-      // All uploaded — submit bulk job
       _emit(BulkSubmitting(uploadedReceiptIds));
       await _submitBulkJob(uploadedReceiptIds, gen);
     }
@@ -265,8 +254,6 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
         _startPolling(data.bulkId, gen);
     }
   }
-
-  // ── polling ────────────────────────────────────────────────────────────
 
   void _startPolling(String bulkId, int gen) {
     _pollTimer?.cancel();
@@ -311,7 +298,6 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
     }
   }
 
-  /// Download PDF report.
   Future<Uint8List?> downloadPdf(String bulkId) async {
     final result = await _api.getPdf(bulkId);
     return switch (result) {
@@ -325,7 +311,6 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
     _pollTimer = null;
   }
 
-  /// Restart from idle.
   void restart() {
     _generation++;
     _cancelPolling();

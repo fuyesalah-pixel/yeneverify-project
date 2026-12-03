@@ -3,6 +3,7 @@
 // ============================================================
 
 import 'verification_result.dart';
+import 'bulk_progress.dart';
 
 /// One verification result inside a bulk job.
 class BulkResultItem {

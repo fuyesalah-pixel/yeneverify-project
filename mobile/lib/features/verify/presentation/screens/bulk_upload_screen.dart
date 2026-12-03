@@ -7,11 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yene_verify/l10n/app_localizations.dart';
 
-import '../../../core/theme/app_colors_extension.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/layout/app_card.dart';
-import '../../../core/widgets/feedback/app_snackbar.dart';
+import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/layout/app_card.dart';
 import '../providers/bulk_verification_controller.dart';
 
 class BulkUploadScreen extends ConsumerWidget {
@@ -357,9 +356,7 @@ class _CompleteBody extends ConsumerWidget {
               ).downloadPdf(result.bulkId);
               if (pdfBytes != null && context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  AppSnackbar.success(
-                    message: l10n.bulkPdfDownloaded,
-                  ),
+                  const SnackBar(content: Text('PDF downloaded')),
                 );
               }
             },
@@ -429,7 +426,7 @@ class _ErrorBody extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             FilledButton(
               onPressed: onRetry,
-              child: Text(l10n.retryLabel),
+              child: Text('Try again'),
             ),
           ],
         ],

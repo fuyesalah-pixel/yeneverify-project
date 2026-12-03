@@ -10,12 +10,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:yene_verify/l10n/app_localizations.dart';
 
-import '../../../core/theme/app_colors_extension.dart';
-import '../../../core/theme/app_spacing.dart';
-import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/layout/app_card.dart';
-import '../../../core/widgets/layout/app_empty_state.dart';
-import '../../../core/widgets/feedback/app_snackbar.dart';
+import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/widgets/layout/app_card.dart';
+import '../../../../core/widgets/layout/app_empty_state.dart';
 import '../../data/receipts_api.dart';
 import '../providers/bulk_verification_controller.dart';
 

@@ -64,10 +64,9 @@ class BulkVerificationsApi {
     try {
       final res = await _dio.request<List<int>>(
         '/verifications/bulk/$bulkId/pdf',
-        method: 'GET',
         options: Options(
           responseType: ResponseType.bytes,
-          accept: 'application/pdf',
+          headers: {'accept': 'application/pdf'},
         ),
       );
       return Success(res.data ?? const <int>[]);
