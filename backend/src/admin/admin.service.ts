@@ -2796,7 +2796,6 @@ export class AdminService {
     bankCode?: string;
   }) {
     const referenceNormalized = String(dto.reference ?? '').trim().toUpperCase();
-    const bankFilter = dto.bankCode ? `AND v.bank_code = ${dto.bankCode}` : '';
 
     const verifications = await this.prisma.$queryRaw<
       Array<{
@@ -2849,7 +2848,7 @@ export class AdminService {
         AND df.bank_reference = v.reference_normalized
       LEFT JOIN verification_reviews vr ON vr.verification_id = v.id
       WHERE v.reference_normalized = ${referenceNormalized}
-        ${bankFilter}
+        AND (${dto.bankCode ?? null} IS NULL OR v.bank_code::text = ${dto.bankCode ?? null})
       ORDER BY v.created_at DESC
       LIMIT 50
     `;
