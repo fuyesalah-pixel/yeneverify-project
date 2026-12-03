@@ -2608,8 +2608,7 @@ export class AdminService {
         GROUP BY merchant_id
       )
       SELECT ms.*,
-             EXTRACT(DAY FROM ms."daysLeftRaw")::int AS "daysLeft",
-             lb."billingId",
+                          lb."billingId",
              lb."billingStatus",
              lb."billingAmount",
              lb."bankReference",
@@ -2661,7 +2660,7 @@ export class AdminService {
         subscriptionStatus: row.subscriptionStatus ?? 'FREE',
         startedAt: row.startedAt ? row.startedAt.toISOString() : null,
         expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
-        daysLeft: row.daysLeft ?? null,
+        daysLeft: row.expiresAt ? Math.ceil((new Date(row.expiresAt).getTime() - Date.now()) / 86400000) : null,
         creditsBalance: row.creditsBalance,
         billing: row.billingId ? {
           id: row.billingId,
