@@ -342,7 +342,7 @@ export default function HomePage() {
             />
           </Reveal>
 
-          <div className="mt-12 grid gap-4 lg:grid-cols-6">
+          <div className="mt-12 grid grid-cols-1 gap-4 lg:grid-cols-6">
             {/* Under 10 seconds */}
             <Reveal className="lg:col-span-3">
               <article className="card card-hover group relative h-full overflow-hidden p-6 sm:p-8">
