@@ -92,13 +92,24 @@ export function SiteFooter() {
         </div>
 
         <div className="border-t border-white/10 py-6">
-          <div className="flex flex-col gap-4 text-xs text-brand-100/50 sm:flex-row sm:items-center sm:justify-between">
-            <p>
-              © {site.copyrightYear} {site.name}. Made in Ethiopia.
-            </p>
-            <p className="max-w-xl sm:text-right">
-              Yene Verify helps businesses review payment receipts. It does not move, hold, or guarantee funds.
-            </p>
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1.5 text-xs text-brand-100/50">
+              <p>
+                © {site.copyrightYear} {site.name}. Made in Ethiopia.
+              </p>
+              <p className="max-w-md">
+                Yene Verify helps businesses review payment receipts. It does not move, hold, or guarantee funds.
+              </p>
+            </div>
+
+            <div className="flex w-fit items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5">
+              <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-brand-200/50">Developed by</span>
+              <span className="h-6 w-px bg-white/10" aria-hidden="true" />
+              <Image src="/kiyar-tech-mark.svg" alt="" width={64} height={64} className="h-7 w-7" />
+              <span className="text-[13px] font-bold uppercase leading-none tracking-[0.1em] text-white">
+                Kiyar <span className="font-semibold text-brand-100/55">Tech</span>
+              </span>
+            </div>
           </div>
         </div>
       </div>
