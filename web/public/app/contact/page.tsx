@@ -162,7 +162,7 @@ export default function ContactPage() {
                   </p>
                   <h2 className="display-3 mt-3 text-white">Want the app first?</h2>
                   <p className="mt-3 max-w-xl text-sm leading-7 text-brand-100/65">
-                    Join the Android early-access list and we will send one email when Yene Verify is ready to install.
+                    The Android test build is ready to install from our download section — or join the list and we will email you when the Play Store release lands.
                   </p>
                   <div className="mt-5 flex flex-wrap gap-2 text-[10px] font-medium text-brand-100/55">
                     {[site.app.minAndroid, site.app.size, site.app.languages].map((fact) => (
