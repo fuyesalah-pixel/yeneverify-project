@@ -17,6 +17,7 @@ import {
   CodeIcon,
   CoffeeIcon,
   CopyIcon,
+  DownloadIcon,
   EyeIcon,
   FileTextIcon,
   GooglePlayIcon,
@@ -917,8 +918,8 @@ export default function HomePage() {
                   <span className="text-gradient-light">Trust the payment, not the screenshot.</span>
                 </h2>
                 <p className="mt-5 text-sm leading-7 text-brand-100/70 sm:text-base">
-                  The Android app is in final testing. Join the early-access list and we will send one email when it is
-                  ready to install — plus the setup guide and your free-plan details.
+                  The Android app is ready for early testers. Install the build straight from this page — no Play Store
+                  needed. Join the early-access list too and we will email you when the store release lands.
                 </p>
 
                 <div className="mt-6 flex flex-wrap items-center gap-2.5">
@@ -933,8 +934,23 @@ export default function HomePage() {
                   </span>
                 </div>
 
+                <div className="mt-6">
+                  <a
+                    href={site.app.apk.url}
+                    download
+                    className="btn btn-light group w-full justify-center sm:w-auto"
+                  >
+                    <DownloadIcon className="h-4 w-4" />
+                    Download for Android
+                  </a>
+                  <p className="mt-2.5 text-[11px] leading-5 text-brand-100/60">
+                    Direct APK · {site.app.apk.sizeLabel} · v{site.app.version} · {site.app.apk.abi}. Android may ask
+                    you to allow installs from your browser the first time.
+                  </p>
+                </div>
+
                 <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.05] p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-200/70">Join the early-access list</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-200/70">Get the Play Store release first</p>
                   <div className="mt-3">
                     <WaitlistForm source="home-download" tone="dark" />
                   </div>

@@ -120,7 +120,7 @@ export const generalFaqs: Faq[] = [
   },
   {
     q: 'When can I download the app?',
-    a: 'The Android app is in final testing. Join the early-access list on this page and we will send one email the moment it is ready to install.',
+    a: 'The Android app is available now as a direct install — use the download button in the Get the app section (Android 8.0+). Google Play and iOS are still in the works; join the early-access list and we will email you when they land.',
   },
 ];
 

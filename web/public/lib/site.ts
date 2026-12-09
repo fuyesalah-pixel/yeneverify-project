@@ -19,6 +19,11 @@ export const site = {
     playStoreUrl: null as string | null,
     appStoreUrl: null as string | null,
     earlyAccess: true,
+    apk: {
+      url: '/downloads/yene-verify-1.0.0-arm64-v8a.apk',
+      abi: 'arm64-v8a',
+      sizeLabel: '45 MB',
+    },
   },
 };
 
