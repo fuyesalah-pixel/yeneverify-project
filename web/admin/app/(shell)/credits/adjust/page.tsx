@@ -105,7 +105,7 @@ export default async function CreditAdjustPage({
     (targetedResult?.ok ? (targetedResult.data.merchants[0] ?? null) : null);
 
   return (
-    <main className="p-6 md:p-8 max-w-3xl">
+    <main className="page max-w-3xl">
       {/* breadcrumb */}
       <Link href="/reports" className="mb-4 inline-block text-xs font-medium text-brand-dark hover:underline">
         ← Back to Reports & Credits
@@ -114,7 +114,7 @@ export default async function CreditAdjustPage({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Manual Credit Adjustment</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ink-soft">
             Search a merchant, enter the amount, and confirm. Every adjustment is written to the
             immutable ledger and audit-logged.
           </p>
@@ -135,7 +135,7 @@ export default async function CreditAdjustPage({
               name="search"
               defaultValue={search}
               placeholder="Business name, owner name or phone…"
-              className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+              className="h-9 flex-1 rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
             />
             <button
               type="submit"
@@ -146,7 +146,7 @@ export default async function CreditAdjustPage({
             {(search || preselectedMerchantId) && (
               <Link
                 href="/credits/adjust"
-                className="flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 hover:bg-slate-50"
+                className="flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm text-ink-soft hover:bg-brand-mist"
               >
                 Clear
               </Link>
@@ -155,13 +155,13 @@ export default async function CreditAdjustPage({
 
           {/* results table */}
           {merchantsResult && (
-            <div className="mt-4 overflow-x-auto rounded-xl border border-slate-100">
+            <div className="mt-4 overflow-x-auto rounded-xl border border-line">
               {!merchantsResult.ok ? (
                 <DataError message={merchantsResult.message} />
               ) : (
                 <table className="w-full min-w-[500px] border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-slate-100 bg-slate-50/60">
+                    <tr className="border-b border-line bg-brand-mist/60">
                       <th className={TABLE_HEAD}>Business</th>
                       <th className={TABLE_HEAD}>Owner</th>
                       <th className={TABLE_HEAD}>Balance</th>
@@ -170,7 +170,7 @@ export default async function CreditAdjustPage({
                       <th className={TABLE_HEAD}></th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-50">
+                  <tbody className="divide-y divide-line">
                     {merchantsResult.data.merchants.length === 0 ? (
                       <EmptyRow colSpan={6}>No merchants found for &ldquo;{search}&rdquo;.</EmptyRow>
                     ) : (
@@ -179,16 +179,16 @@ export default async function CreditAdjustPage({
                         return (
                           <tr
                             key={m.id}
-                            className={isSelected ? 'bg-brand/5' : 'hover:bg-slate-50/60'}
+                            className={isSelected ? 'bg-brand/5' : 'hover:bg-brand-mist/60'}
                           >
                             <td className={TABLE_CELL}>
-                              <span className={`font-medium ${isSelected ? 'text-brand-dark' : 'text-slate-900'}`}>
+                              <span className={`font-medium ${isSelected ? 'text-brand-dark' : 'text-ink'}`}>
                                 {m.businessName}
                               </span>
                             </td>
                             <td className={TABLE_CELL}>
-                              <span className="text-slate-700">{m.owner.fullName}</span>
-                              <p className="text-[11px] text-slate-400">{m.owner.phone}</p>
+                              <span className="text-ink-soft">{m.owner.fullName}</span>
+                              <p className="text-[11px] text-ink-muted">{m.owner.phone}</p>
                             </td>
                             <td className={TABLE_CELL}>
                               {Number(m.creditsBalance).toLocaleString('en-GB')}
@@ -197,7 +197,7 @@ export default async function CreditAdjustPage({
                               {m.packageCode ? (
                                 <Badge tone="blue">{m.packageCode.replace('_', ' ')}</Badge>
                               ) : (
-                                <span className="text-slate-400">—</span>
+                                <span className="text-ink-muted">—</span>
                               )}
                             </td>
                             <td className={TABLE_CELL}>
@@ -235,15 +235,15 @@ export default async function CreditAdjustPage({
             <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-brand/20 bg-brand/5 p-3">
               <div>
                 <p className="text-sm font-semibold text-brand-dark">{resolvedMerchant.businessName}</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-muted">
                   {resolvedMerchant.owner.fullName} · {resolvedMerchant.owner.phone}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-sm font-semibold text-ink">
                   {Number(resolvedMerchant.creditsBalance).toLocaleString('en-GB')} credits
                 </p>
-                <p className="text-xs text-slate-500">current balance</p>
+                <p className="text-xs text-ink-muted">current balance</p>
               </div>
             </div>
 
@@ -257,15 +257,15 @@ export default async function CreditAdjustPage({
 
               {/* direction */}
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-muted">
                   Direction
                 </label>
                 <div className="flex gap-3">
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm has-[:checked]:border-brand/40 has-[:checked]:bg-brand/5">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm has-[:checked]:border-brand/40 has-[:checked]:bg-brand/5">
                     <input type="radio" name="direction" value="add" defaultChecked className="accent-brand" />
                     <span className="text-emerald-700 font-medium">+ Add credits</span>
                   </label>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm has-[:checked]:border-red-200 has-[:checked]:bg-red-50">
+                  <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm has-[:checked]:border-red-200 has-[:checked]:bg-red-50">
                     <input type="radio" name="direction" value="remove" className="accent-red-500" />
                     <span className="text-red-700 font-medium">− Remove credits</span>
                   </label>
@@ -276,7 +276,7 @@ export default async function CreditAdjustPage({
               <div>
                 <label
                   htmlFor="amount"
-                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-muted"
                 >
                   Amount (whole credits)
                 </label>
@@ -288,9 +288,9 @@ export default async function CreditAdjustPage({
                   step="1"
                   required
                   placeholder="e.g. 50"
-                  className="h-10 w-full max-w-xs rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                  className="h-10 w-full max-w-xs rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                 />
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-ink-muted">
                   Whole numbers only. Max ±1,000,000 per adjustment.
                 </p>
               </div>
@@ -299,7 +299,7 @@ export default async function CreditAdjustPage({
               <div>
                 <label
                   htmlFor="reason"
-                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500"
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-muted"
                 >
                   Reason <span className="text-red-500">*</span>
                 </label>
@@ -311,22 +311,22 @@ export default async function CreditAdjustPage({
                   maxLength={500}
                   rows={3}
                   placeholder="e.g. Compensation for downtime on 10 Nov 2026"
-                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                  className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
                 />
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-1 text-xs text-ink-muted">
                   Required. This is written verbatim to the audit log.
                 </p>
               </div>
 
               {/* confirm */}
-              <div className="border-t border-slate-100 pt-4">
+              <div className="border-t border-line pt-4">
                 <button
                   type="submit"
                   className="rounded-lg bg-brand px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-dark transition"
                 >
                   Confirm adjustment
                 </button>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-ink-muted">
                   This action is immediately posted to the immutable ledger and cannot be undone —
                   only corrected with a reverse adjustment.
                 </p>

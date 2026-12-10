@@ -74,7 +74,7 @@ export default async function UserDetailPage({
 
   if (!result.ok) {
     return (
-      <main className="p-6 md:p-8">
+      <main className="page">
         <Link href="/users" className="mb-4 inline-block text-xs font-medium text-brand-dark hover:underline">
           ← Back to users
         </Link>
@@ -93,8 +93,18 @@ export default async function UserDetailPage({
   const isBanned = profile.status === 'BANNED';
   const isAdmin = profile.role === 'ADMIN';
 
+  const hasGoogle = Boolean(profile.googleEmail);
+  const hasPhone = Boolean(profile.phone);
+  const authMethod =
+    hasGoogle && hasPhone
+      ? 'Google + Phone'
+      : hasGoogle || hasPhone
+        ? 'Incomplete — only one factor linked'
+        : 'None';
+  const isProfileIncomplete = hasGoogle !== hasPhone;
+
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       {/* breadcrumb */}
       <Link href="/users" className="mb-4 inline-block text-xs font-medium text-brand-dark hover:underline">
         ← Back to users
@@ -106,7 +116,7 @@ export default async function UserDetailPage({
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{profile.fullName || '—'}</h1>
-          <p className="mt-1 text-sm text-slate-500">{profile.phone}</p>
+          <p className="mt-1 text-sm text-ink-muted">{profile.phone}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={statusTone(profile.status)}>{profile.status}</Badge>
@@ -120,8 +130,8 @@ export default async function UserDetailPage({
 
       {/* action strip */}
       {!isAdmin && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Actions</span>
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3">
+          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-ink-muted">Actions</span>
           {isActive && (
             <>
               <StatusActionButton userId={profile.id} action="SUSPEND" returnTo={returnTo} />
@@ -187,6 +197,13 @@ export default async function UserDetailPage({
               <Field label="Phone verified" value={formatDateTime(profile.phoneVerifiedAt)} />
               <Field label="Google email" value={profile.googleEmail ?? '—'} />
               <Field label="Google linked" value={formatDateTime(profile.googleLinkedAt)} />
+              <Field label="Phone paired" value={formatDateTime(profile.phonePairedAt)} />
+              <Field label="Auth method" value={authMethod} />
+              {isProfileIncomplete && (
+                <p className="mt-2 text-xs font-medium text-amber-700 bg-amber-50/50 px-2 py-1 rounded">
+                  ⚠ Incomplete profile: Google and phone are not both linked.
+                </p>
+              )}
               <Field label="Language" value={profile.preferredLanguage || 'en'} />
               <Field label="Joined" value={formatDateTime(profile.createdAt)} />
               <Field label="Last login" value={formatRelative(profile.lastLoginAt)} />
@@ -259,8 +276,8 @@ export default async function UserDetailPage({
             <Card title="Verification breakdown">
               <div className="flex flex-wrap gap-3">
                 {Object.entries(activity.verifications).map(([status, count]) => (
-                  <div key={status} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-center">
-                    <p className="text-lg font-semibold text-slate-900">{count.toLocaleString('en-GB')}</p>
+                  <div key={status} className="rounded-xl border border-line bg-brand-mist px-3 py-2 text-center">
+                    <p className="text-lg font-semibold text-ink">{count.toLocaleString('en-GB')}</p>
                     <Badge tone={statusTone(status)}>{status}</Badge>
                   </div>
                 ))}
@@ -273,7 +290,7 @@ export default async function UserDetailPage({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[500px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100">
+                  <tr className="border-b border-line">
                     <th className={TABLE_HEAD}>Bank</th>
                     <th className={TABLE_HEAD}>Reference</th>
                     <th className={TABLE_HEAD}>Amount</th>
@@ -281,7 +298,7 @@ export default async function UserDetailPage({
                     <th className={TABLE_HEAD}>Paid at</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-line">
                   {recentTransactions.length === 0 ? (
                     <EmptyRow colSpan={5}>No transactions yet.</EmptyRow>
                   ) : (
@@ -309,7 +326,7 @@ export default async function UserDetailPage({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[500px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100">
+                  <tr className="border-b border-line">
                     <th className={TABLE_HEAD}>Bank</th>
                     <th className={TABLE_HEAD}>Reference</th>
                     <th className={TABLE_HEAD}>Amount</th>
@@ -318,7 +335,7 @@ export default async function UserDetailPage({
                     <th className={TABLE_HEAD}>Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-line">
                   {recentVerifications.length === 0 ? (
                     <EmptyRow colSpan={6}>No verifications yet.</EmptyRow>
                   ) : (
@@ -333,7 +350,7 @@ export default async function UserDetailPage({
                           <Badge tone={statusTone(v.status)}>{v.status}</Badge>
                         </td>
                         <td className={TABLE_CELL}>
-                          <span className="text-slate-500">{v.source}</span>
+                          <span className="text-ink-muted">{v.source}</span>
                         </td>
                         <td className={TABLE_CELL}>{formatDateTime(v.createdAt)}</td>
                       </tr>
@@ -350,7 +367,7 @@ export default async function UserDetailPage({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[500px] border-collapse text-sm">
                   <thead>
-                    <tr className="border-b border-slate-100">
+                    <tr className="border-b border-line">
                       <th className={TABLE_HEAD}>Type</th>
                       <th className={TABLE_HEAD}>Amount</th>
                       <th className={TABLE_HEAD}>Balance after</th>
@@ -359,7 +376,7 @@ export default async function UserDetailPage({
                       <th className={TABLE_HEAD}>Date</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-50">
+                  <tbody className="divide-y divide-line">
                     {recentCredits.map((cr) => (
                       <tr key={cr.id}>
                         <td className={TABLE_CELL}>
@@ -399,7 +416,7 @@ export default async function UserDetailPage({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[500px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100">
+                  <tr className="border-b border-line">
                     <th className={TABLE_HEAD}>Platform</th>
                     <th className={TABLE_HEAD}>Model</th>
                     <th className={TABLE_HEAD}>OS / App</th>
@@ -408,7 +425,7 @@ export default async function UserDetailPage({
                     <th className={TABLE_HEAD}></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-line">
                   {devices.length === 0 ? (
                     <EmptyRow colSpan={6}>No devices registered.</EmptyRow>
                   ) : (
@@ -417,7 +434,7 @@ export default async function UserDetailPage({
                         <td className={TABLE_CELL}>{device.platform}</td>
                         <td className={TABLE_CELL}>{device.model ?? '—'}</td>
                         <td className={TABLE_CELL}>
-                          <span className="text-slate-500 text-xs">
+                          <span className="text-ink-muted text-xs">
                             {device.osVersion ?? '—'} / {device.appVersion ?? '—'}
                           </span>
                         </td>
@@ -451,34 +468,34 @@ export default async function UserDetailPage({
             <div className="overflow-x-auto">
               <table className="w-full min-w-[500px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100">
+                  <tr className="border-b border-line">
                     <th className={TABLE_HEAD}>Action</th>
                     <th className={TABLE_HEAD}>Target</th>
                     <th className={TABLE_HEAD}>Actor</th>
                     <th className={TABLE_HEAD}>Date</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-line">
                   {auditTrail.length === 0 ? (
                     <EmptyRow colSpan={4}>No audit events.</EmptyRow>
                   ) : (
                     auditTrail.map((entry) => (
                       <tr key={entry.id}>
                         <td className={TABLE_CELL}>
-                          <span className="font-mono text-xs text-slate-700">{entry.action}</span>
+                          <span className="font-mono text-xs text-ink-soft">{entry.action}</span>
                         </td>
                         <td className={TABLE_CELL}>
                           {entry.targetType ? (
-                            <span className="text-xs text-slate-500">
+                            <span className="text-xs text-ink-muted">
                               {entry.targetType}/{truncate(entry.targetId, 8)}
                             </span>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-ink-muted">—</span>
                           )}
                         </td>
                         <td className={TABLE_CELL}>
                           {entry.actorName ?? entry.actorEmail ?? (
-                            <span className="text-slate-400">{entry.actorType}</span>
+                            <span className="text-ink-muted">{entry.actorType}</span>
                           )}
                         </td>
                         <td className={TABLE_CELL}>{formatDateTime(entry.createdAt)}</td>

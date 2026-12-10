@@ -16,7 +16,7 @@ import { updateFeatureFlag, updatePaymentInstructions } from '@/lib/actions';
 import type { FeatureFlagRow, PaymentInstructions } from '@/lib/types';
 
 const INPUT =
-  'h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand';
+  'h-9 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand';
 
 interface Draft {
   accountName: string;
@@ -77,23 +77,23 @@ export function PlatformConfig({
         title="Feature flags"
         description="Changes take effect immediately and are recorded in the audit log."
       >
-        <ul className="divide-y divide-slate-50">
+        <ul className="divide-y divide-line">
           {flags.map((flag) => (
             <li key={flag.key} className="flex flex-wrap items-start justify-between gap-3 py-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-medium text-slate-900">{flag.label}</p>
+                  <p className="text-sm font-medium text-ink">{flag.label}</p>
                   <Badge tone={flag.enabled ? 'green' : 'slate'}>
                     {flag.enabled ? 'enabled' : 'disabled'}
                   </Badge>
                   {flag.envDefault !== null && (
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-ink-muted">
                       env default {String(flag.envDefault)}
                     </span>
                   )}
                 </div>
-                <p className="mt-1 max-w-2xl text-xs text-slate-500">{flag.description}</p>
-                <p className="mt-1 font-mono text-[11px] text-slate-400">
+                <p className="mt-1 max-w-2xl text-xs text-ink-muted">{flag.description}</p>
+                <p className="mt-1 font-mono text-[11px] text-ink-muted">
                   {flag.key}
                   {flag.envKey ? ` · ${flag.envKey}` : ''}
                   {flag.updatedAt ? ` · updated ${formatDateTime(flag.updatedAt)}` : ''}
@@ -127,7 +127,7 @@ export function PlatformConfig({
           <div className="grid gap-4 sm:grid-cols-2">
             {PAYMENT_FIELDS.map((field) => (
               <label key={field.key} className="block">
-                <span className="text-xs font-medium text-slate-500">{field.label}</span>
+                <span className="text-xs font-medium text-ink-muted">{field.label}</span>
                 <input
                   name={field.key}
                   value={draft[field.key]}
@@ -153,13 +153,13 @@ export function PlatformConfig({
                   }
                   className={`${INPUT} mt-1`}
                 />
-                <span className="mt-1 block text-[11px] text-slate-400">{field.hint}</span>
+                <span className="mt-1 block text-[11px] text-ink-muted">{field.hint}</span>
               </label>
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-            <p className="text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+            <p className="text-[11px] text-ink-muted">
               Source: {payment.source === 'db' ? 'saved in the database' : 'environment fallback'}
               {payment.updatedAt ? ` · last saved ${formatDateTime(payment.updatedAt)}` : ''}
             </p>
@@ -209,7 +209,7 @@ export function PlatformConfig({
           </DialogHeader>
 
           {changes.length === 0 ? (
-            <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            <p className="rounded-lg border border-line bg-brand-mist px-3 py-2 text-xs text-ink-soft">
               No changes to save.
             </p>
           ) : (
@@ -217,11 +217,11 @@ export function PlatformConfig({
               {changes.map((change) => (
                 <li
                   key={change.label}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
+                  className="rounded-lg border border-line bg-white px-3 py-2 text-xs"
                 >
-                  <p className="font-medium text-slate-700">{change.label}</p>
-                  <p className="mt-0.5 break-all text-slate-500">
-                    {change.from} → <span className="font-medium text-slate-800">{change.to}</span>
+                  <p className="font-medium text-ink-soft">{change.label}</p>
+                  <p className="mt-0.5 break-all text-ink-muted">
+                    {change.from} → <span className="font-medium text-ink">{change.to}</span>
                   </p>
                 </li>
               ))}

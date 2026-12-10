@@ -31,7 +31,7 @@ export default async function SubscriptionsPage() {
 
   if (!result.ok) {
     return (
-      <main className="p-6 md:p-8">
+      <main className="page">
         <h1 className="text-2xl font-semibold tracking-tight">Subscriptions</h1>
         <div className="mt-4">
           <DataError message={result.message} />
@@ -46,16 +46,16 @@ export default async function SubscriptionsPage() {
   const started30d = d.growth.reduce((sum, day) => sum + day.started, 0);
 
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Subscriptions</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ink-soft">
             Active subscriptions per plan, monthly recurring revenue, and churn over the trailing
             30 days.
           </p>
         </div>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+        <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-ink-soft">
           Since {formatDate(d.since)}
         </span>
       </div>
@@ -86,11 +86,11 @@ export default async function SubscriptionsPage() {
           className="lg:col-span-2"
         >
           {d.growth.length === 0 ? (
-            <p className="text-sm text-slate-400">No subscription history yet.</p>
+            <p className="text-sm text-ink-muted">No subscription history yet.</p>
           ) : (
             <SubscriptionGrowthChart growth={d.growth} />
           )}
-          <div className="mt-3 flex flex-wrap gap-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
+          <div className="mt-3 flex flex-wrap gap-4 border-t border-line pt-3 text-xs text-ink-muted">
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-2 w-2 rounded-full bg-emerald-600" />
               Active now {formatNumber(d.kpis.activeSubscriptions)}
@@ -105,29 +105,29 @@ export default async function SubscriptionsPage() {
 
         <Card title="Plan mix" description="Active subscriptions by package">
           {activePlans.length === 0 ? (
-            <p className="text-sm text-slate-400">No active subscriptions.</p>
+            <p className="text-sm text-ink-muted">No active subscriptions.</p>
           ) : (
-            <ul className="divide-y divide-slate-50">
+            <ul className="divide-y divide-line">
               {activePlans.map((plan) => (
                 <li key={plan.plan} className="flex items-center justify-between gap-2 py-2.5">
                   <div>
-                    <p className="text-sm font-medium text-slate-800">{plan.name}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-sm font-medium text-ink">{plan.name}</p>
+                    <p className="text-xs text-ink-muted">
                       {formatMoneyMinor(plan.priceMinor, d.kpis.currency)} / month
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-semibold text-slate-900">
+                    <p className="text-sm font-semibold text-ink">
                       {formatNumber(plan.count)}
                     </p>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-ink-muted">
                       {formatMoneyMinor(plan.mrrMinor, d.kpis.currency)}
                     </p>
                   </div>
                 </li>
               ))}
               <li className="flex items-center justify-between gap-2 pt-2.5">
-                <p className="text-sm font-semibold text-slate-900">Total MRR</p>
+                <p className="text-sm font-semibold text-ink">Total MRR</p>
                 <p className="text-sm font-semibold text-brand-dark">
                   {formatMoneyMinor(d.kpis.mrrMinor, d.kpis.currency)}
                 </p>
@@ -145,23 +145,23 @@ export default async function SubscriptionsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-slate-100">
+                <tr className="border-b border-line">
                   <th className={TABLE_HEAD}>Merchant name</th>
                   <th className={TABLE_HEAD}>Plan</th>
                   <th className={TABLE_HEAD}>Status</th>
                   <th className={TABLE_HEAD}>Expiry date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="divide-y divide-line">
                 {d.subscriptions.length === 0 ? (
                   <EmptyRow colSpan={4}>No merchant subscriptions yet.</EmptyRow>
                 ) : (
                   d.subscriptions.map((row) => (
-                    <tr key={row.merchantId} className="hover:bg-slate-50/60">
+                    <tr key={row.merchantId} className="hover:bg-brand-mist/60">
                       <td className={TABLE_CELL}>
-                        <span className="font-medium text-slate-900">{row.businessName}</span>
+                        <span className="font-medium text-ink">{row.businessName}</span>
                         {row.merchantStatus !== 'ACTIVE' && (
-                          <p className="text-[11px] text-slate-400">
+                          <p className="text-[11px] text-ink-muted">
                             merchant {row.merchantStatus.toLowerCase()}
                           </p>
                         )}
@@ -176,9 +176,9 @@ export default async function SubscriptionsPage() {
                       </td>
                       <td className={TABLE_CELL}>
                         {row.expiresAt ? (
-                          <span className="text-slate-600">{formatDate(row.expiresAt)}</span>
+                          <span className="text-ink-soft">{formatDate(row.expiresAt)}</span>
                         ) : (
-                          <span className="text-slate-400">No expiry</span>
+                          <span className="text-ink-muted">No expiry</span>
                         )}
                       </td>
                     </tr>

@@ -29,17 +29,17 @@ export default async function AuditPage({
   if (search) params.search = search;
 
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Audit log</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ink-soft">
             Every admin action, newest first. Entries are written by the backend and cannot be
             edited or deleted from the dashboard.
           </p>
         </div>
         {result.ok && (
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-ink-soft">
             {result.data.total.toLocaleString('en-GB')} entries
           </span>
         )}
@@ -50,7 +50,7 @@ export default async function AuditPage({
           name="search"
           defaultValue={search}
           placeholder="Search action, admin, target id…"
-          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand sm:w-80"
+          className="h-9 w-full rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand sm:w-80"
         />
         <button
           type="submit"
@@ -61,7 +61,7 @@ export default async function AuditPage({
         {search && (
           <Link
             href="/audit"
-            className="flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 hover:bg-slate-50"
+            className="flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm text-ink-soft hover:bg-brand-mist"
           >
             Clear
           </Link>
@@ -76,7 +76,7 @@ export default async function AuditPage({
           {result.ok ? (
             <>
               <AuditLogTable rows={result.data.logs} />
-              <div className="mt-3 border-t border-slate-100 pt-3">
+              <div className="mt-3 border-t border-line pt-3">
                 <Pagination
                   basePath="/audit"
                   params={params}

@@ -32,7 +32,7 @@ export default async function ReportsPage() {
 
   if (!result.ok) {
     return (
-      <main className="p-6 md:p-8">
+      <main className="page">
         <h1 className="text-2xl font-semibold tracking-tight">Reports & Credits</h1>
         <div className="mt-4">
           <DataError message={result.message} />
@@ -45,12 +45,12 @@ export default async function ReportsPage() {
   const t = d.totals;
 
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       {/* header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Reports & Credits</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ink-soft">
             Platform-wide credit flow and merchant balances.
           </p>
         </div>
@@ -74,11 +74,11 @@ export default async function ReportsPage() {
           className="lg:col-span-2"
         >
           {d.series.length === 0 ? (
-            <p className="text-sm text-slate-400">No data yet.</p>
+            <p className="text-sm text-ink-muted">No data yet.</p>
           ) : (
             <CreditConsumptionChart series={d.series} />
           )}
-          <div className="mt-3 flex flex-wrap gap-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
+          <div className="mt-3 flex flex-wrap gap-4 border-t border-line pt-3 text-xs text-ink-muted">
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-2 w-2 rounded-full bg-brand" />
               Granted {formatNumber(d.seriesTotals.granted)}
@@ -93,17 +93,17 @@ export default async function ReportsPage() {
 
         <Card title="Low balance" description={`≤ threshold · ${d.lowBalance.length} merchants`}>
           {d.lowBalance.length === 0 ? (
-            <p className="text-sm text-slate-400">No merchants below threshold.</p>
+            <p className="text-sm text-ink-muted">No merchants below threshold.</p>
           ) : (
-            <ul className="divide-y divide-slate-50">
+            <ul className="divide-y divide-line">
               {d.lowBalance.map((m) => (
                 <li key={m.merchantId} className="py-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-slate-900">
+                      <p className="truncate text-sm font-medium text-ink">
                         {m.businessName}
                       </p>
-                      <p className="text-xs text-slate-500">{m.ownerPhone}</p>
+                      <p className="text-xs text-ink-muted">{m.ownerPhone}</p>
                     </div>
                     <div className="flex-shrink-0 text-right">
                       <p className="text-sm font-semibold text-amber-600">
@@ -144,14 +144,14 @@ export default async function ReportsPage() {
               <TableBody>
                 {merchantsResult.data.merchants.length === 0 ? (
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={4} className="py-8 text-center text-sm text-slate-500">
+                    <TableCell colSpan={4} className="py-8 text-center text-sm text-ink-muted">
                       No merchants found.
                     </TableCell>
                   </TableRow>
                 ) : (
                   merchantsResult.data.merchants.map((row) => (
                     <TableRow key={row.merchantId}>
-                      <TableCell className="font-medium text-slate-900">
+                      <TableCell className="font-medium text-ink">
                         {row.businessName}
                       </TableCell>
                       <TableCell>
@@ -163,7 +163,7 @@ export default async function ReportsPage() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <span className="text-slate-500">
+                        <span className="text-ink-muted">
                           {row.lastTopUp ? formatDateTime(row.lastTopUp) : '—'}
                         </span>
                       </TableCell>
@@ -189,7 +189,7 @@ export default async function ReportsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-slate-100">
+                <tr className="border-b border-line">
                   <th className={TABLE_HEAD}>Merchant</th>
                   <th className={TABLE_HEAD}>Amount</th>
                   <th className={TABLE_HEAD}>New balance</th>
@@ -198,14 +198,14 @@ export default async function ReportsPage() {
                   <th className={TABLE_HEAD}>Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
+              <tbody className="divide-y divide-line">
                 {d.recentAdjustments.length === 0 ? (
                   <EmptyRow colSpan={6}>No manual adjustments yet.</EmptyRow>
                 ) : (
                   d.recentAdjustments.map((adj) => (
-                    <tr key={adj.id} className="hover:bg-slate-50/60">
+                    <tr key={adj.id} className="hover:bg-brand-mist/60">
                       <td className={TABLE_CELL}>
-                        <span className="font-medium text-slate-900">
+                        <span className="font-medium text-ink">
                           {adj.businessName ?? '—'}
                         </span>
                       </td>
@@ -237,7 +237,7 @@ export default async function ReportsPage() {
         </Card>
       </div>
 
-      <p className="mt-4 text-right text-xs text-slate-400">
+      <p className="mt-4 text-right text-xs text-ink-muted">
         Generated {formatDateTime(d.generatedAt)}
       </p>
     </main>

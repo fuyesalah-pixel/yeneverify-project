@@ -55,7 +55,7 @@ export default async function PaymentControlPage({
 
   if (!result.ok) {
     return (
-      <main className="p-6 md:p-8">
+      <main className="page">
         <h1 className="text-2xl font-semibold tracking-tight">Payment Control</h1>
         <div className="mt-4">
           <DataError message={result.message} />
@@ -77,23 +77,23 @@ export default async function PaymentControlPage({
   const withScreenshot = d.payments.filter((row) => row.billing?.hasScreenshot).length;
 
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       <FlashToast notice={searchParams.notice} error={searchParams.error} />
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Payment Control</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ink-soft">
             Merchant subscriptions, package details, remaining days, credits balance and payment
             screenshots. Click "View detail" on a row to see full payment history and screenshot
             links.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-ink-soft">
             {formatNumber(d.total)} merchant(s)
           </span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-ink-soft">
             {formatNumber(activeCount)} active
           </span>
         </div>
@@ -101,24 +101,24 @@ export default async function PaymentControlPage({
 
       <div className="mt-5 grid gap-4 sm:grid-cols-4">
         <Card title="Total credits balance">
-          <p className="text-2xl font-semibold text-slate-900">
+          <p className="text-2xl font-semibold text-ink">
             {formatMoneyMinor(totalCredits.toString(), 'ETB')}
           </p>
         </Card>
         <Card title="Active subscriptions">
-          <p className="text-2xl font-semibold text-slate-900">{formatNumber(activeCount)}</p>
+          <p className="text-2xl font-semibold text-ink">{formatNumber(activeCount)}</p>
         </Card>
         <Card title="Expired subscriptions">
-          <p className="text-2xl font-semibold text-slate-900">{formatNumber(expiredCount)}</p>
+          <p className="text-2xl font-semibold text-ink">{formatNumber(expiredCount)}</p>
         </Card>
         <Card title="Pending payment">
-          <p className="text-2xl font-semibold text-slate-900">{formatNumber(pendingCount)}</p>
+          <p className="text-2xl font-semibold text-ink">{formatNumber(pendingCount)}</p>
         </Card>
       </div>
 
       <div className="mt-5">
         <Card title="Payment screenshot uploaded">
-          <p className="text-2xl font-semibold text-slate-900">{formatNumber(withScreenshot)}</p>
+          <p className="text-2xl font-semibold text-ink">{formatNumber(withScreenshot)}</p>
         </Card>
       </div>
 
@@ -127,12 +127,12 @@ export default async function PaymentControlPage({
           name="search"
           defaultValue={search}
           placeholder="Search merchant name, reference or ID…"
-          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand sm:w-80"
+          className="h-9 w-full rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand sm:w-80"
         />
         <select
           name="status"
           defaultValue={status || ''}
-          className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+          className="h-9 rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
         >
           {STATUS_FILTERS.map((f) => (
             <option key={f.value} value={f.value}>
@@ -149,7 +149,7 @@ export default async function PaymentControlPage({
         {(search || status) && (
           <Link
             href="/payments-control"
-            className="flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 hover:bg-slate-50"
+            className="flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm text-ink-soft hover:bg-brand-mist"
           >
             Clear
           </Link>
@@ -160,7 +160,7 @@ export default async function PaymentControlPage({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1200px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-100">
+              <tr className="border-b border-line">
                 <th className={TABLE_HEAD}>Merchant</th>
                 <th className={TABLE_HEAD}>Package</th>
                 <th className={TABLE_HEAD}>Status</th>
@@ -171,28 +171,28 @@ export default async function PaymentControlPage({
                 <th className={TABLE_HEAD}>View</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
+            <tbody className="divide-y divide-line">
               {d.payments.length === 0 ? (
                 <EmptyRow colSpan={8}>No merchant payments found.</EmptyRow>
               ) : (
                 d.payments.map((row) => (
-                  <tr key={row.merchantId} className="hover:bg-slate-50/60">
+                  <tr key={row.merchantId} className="hover:bg-brand-mist/60">
                     <td className={TABLE_CELL}>
-                      <span className="font-medium text-slate-900">{row.businessName}</span>
+                      <span className="font-medium text-ink">{row.businessName}</span>
                       {row.merchantStatus !== 'ACTIVE' && (
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-[11px] text-ink-muted">
                           merchant {row.merchantStatus.toLowerCase()}
                         </p>
                       )}
                     </td>
                     <td className={TABLE_CELL}>
                       {row.packageName ? (
-                        <span className="font-medium text-slate-800">{row.packageName}</span>
+                        <span className="font-medium text-ink">{row.packageName}</span>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-ink-muted">—</span>
                       )}
                       {row.priceMinor && (
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[11px] text-ink-muted">
                           {formatMoneyMinor(row.priceMinor, 'ETB')}
                         </p>
                       )}
@@ -205,7 +205,7 @@ export default async function PaymentControlPage({
                     <td className={TABLE_CELL}>
                       {row.expiresAt ? (
                         <>
-                          <span className="text-slate-600">{formatDate(row.expiresAt)}</span>
+                          <span className="text-ink-soft">{formatDate(row.expiresAt)}</span>
                           {row.daysLeft !== null && row.daysLeft !== undefined && (
                             <p className="text-[11px]">
                               {row.daysLeft > 0 ? `${row.daysLeft} day(s) left` : 'Expired'}
@@ -213,11 +213,11 @@ export default async function PaymentControlPage({
                           )}
                         </>
                       ) : (
-                        <span className="text-slate-400">No expiry</span>
+                        <span className="text-ink-muted">No expiry</span>
                       )}
                     </td>
                     <td className={TABLE_CELL}>
-                      <span className="font-mono text-xs text-slate-700">
+                      <span className="font-mono text-xs text-ink-soft">
                         {formatMoneyMinor(row.creditsBalance ?? '0', 'ETB')}
                       </span>
                     </td>
@@ -225,21 +225,21 @@ export default async function PaymentControlPage({
                       {row.billing?.hasScreenshot ? (
                         <span className="flex items-center gap-2">
                           <Badge tone="green">Has screenshot</Badge>
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[11px] text-ink-muted">
                             {row.billing.submittedAt ? formatDate(row.billing.submittedAt) : ''}
                           </span>
                         </span>
                       ) : (
-                        <span className="text-slate-400">None</span>
+                        <span className="text-ink-muted">None</span>
                       )}
                     </td>
                     <td className={TABLE_CELL}>
-                      <span className="text-slate-600">{formatNumber(row.subscribedCount)}</span>
+                      <span className="text-ink-soft">{formatNumber(row.subscribedCount)}</span>
                     </td>
                     <td className={TABLE_CELL}>
                       <a
                         href={`/payments-control/${row.merchantId}`}
-                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-brand-dark hover:bg-slate-50 whitespace-nowrap"
+                        className="rounded-lg border border-line bg-white px-2 py-1 text-[11px] font-medium text-brand-dark hover:bg-brand-mist whitespace-nowrap"
                       >
                         View detail
                       </a>
@@ -250,7 +250,7 @@ export default async function PaymentControlPage({
             </tbody>
           </table>
         </div>
-        <div className="border-t border-slate-100 px-4 py-3">
+        <div className="border-t border-line px-4 py-3">
           <Pagination
             basePath="/payments-control"
             params={search || status ? { search, status } : {}}

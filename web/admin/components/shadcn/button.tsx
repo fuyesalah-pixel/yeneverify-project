@@ -9,10 +9,10 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: 'bg-brand text-white hover:bg-brand-dark',
-        outline: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
+        outline: 'border border-line bg-white text-ink-soft hover:bg-brand-mist',
         destructive: 'bg-red-600 text-white hover:bg-red-700',
         warning: 'border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100',
-        ghost: 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+        ghost: 'text-ink-soft hover:bg-brand-50 hover:text-ink',
       },
       size: {
         default: 'h-9 px-4',

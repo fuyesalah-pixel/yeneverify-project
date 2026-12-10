@@ -25,19 +25,19 @@ export default async function NotificationsPage({
   ]);
 
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       <FlashToast notice={searchParams.notice} error={searchParams.error} />
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Notifications</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ink-soft">
             Send an announcement to merchants and watch delivery settle. Automated verdict and
             credit notifications are not listed here.
           </p>
         </div>
         {audience.ok && (
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-ink-soft">
             {audience.data.all.toLocaleString('en-GB')} reachable account(s)
           </span>
         )}
@@ -67,7 +67,7 @@ export default async function NotificationsPage({
           {history.ok ? (
             <>
               <NotificationHistory rows={history.data.notifications} />
-              <div className="mt-3 border-t border-slate-100 pt-3">
+              <div className="mt-3 border-t border-line pt-3">
                 <Pagination
                   basePath="/notifications"
                   params={{}}

@@ -13,7 +13,7 @@ export function ReviewQueueTable({ rows }: { rows: ReviewQueueRow[] }) {
   return (
     <table className="w-full min-w-[900px] border-collapse text-sm">
       <thead>
-        <tr className="border-b border-slate-100">
+        <tr className="border-b border-line">
           <th className={TABLE_HEAD}>Date</th>
           <th className={TABLE_HEAD}>Merchant</th>
           <th className={TABLE_HEAD}>Bank</th>
@@ -23,7 +23,7 @@ export function ReviewQueueTable({ rows }: { rows: ReviewQueueRow[] }) {
           <th className={TABLE_HEAD}>Action</th>
         </tr>
       </thead>
-      <tbody className="divide-y divide-slate-50">
+      <tbody className="divide-y divide-line">
         {rows.length === 0 ? (
           <EmptyRow colSpan={7}>Nothing is waiting for review.</EmptyRow>
         ) : (
@@ -40,38 +40,38 @@ export function ReviewQueueTable({ rows }: { rows: ReviewQueueRow[] }) {
               tabIndex={0}
               role="link"
               aria-label={`Review verification for ${row.merchant.businessName}`}
-              className="cursor-pointer transition hover:bg-slate-50/70 focus:bg-slate-50 focus:outline-none"
+              className="cursor-pointer transition hover:bg-brand-mist/70 focus:bg-brand-mist focus:outline-none"
             >
               <td className={TABLE_CELL}>
-                <span className="text-slate-600">{formatDateTime(row.createdAt)}</span>
+                <span className="text-ink-soft">{formatDateTime(row.createdAt)}</span>
               </td>
               <td className={TABLE_CELL}>
-                <span className="font-medium text-slate-900">{row.merchant.businessName}</span>
+                <span className="font-medium text-ink">{row.merchant.businessName}</span>
                 {row.submittedBy && (
-                  <p className="text-[11px] text-slate-400">by {row.submittedBy}</p>
+                  <p className="text-[11px] text-ink-muted">by {row.submittedBy}</p>
                 )}
               </td>
               <td className={TABLE_CELL}>
                 {row.bankCode ? (
                   <Badge tone="blue">{row.bankCode}</Badge>
                 ) : (
-                  <span className="text-slate-400">unknown</span>
+                  <span className="text-ink-muted">unknown</span>
                 )}
               </td>
               <td className={TABLE_CELL}>
-                <span className="font-mono text-xs text-slate-700">{row.bankReference ?? '—'}</span>
+                <span className="font-mono text-xs text-ink-soft">{row.bankReference ?? '—'}</span>
               </td>
               <td className={TABLE_CELL}>{formatMoneyMinor(row.amountMinor)}</td>
               <td className={TABLE_CELL}>
-                <span className="line-clamp-2 block max-w-[22rem] text-slate-700">{row.reason}</span>
+                <span className="line-clamp-2 block max-w-[22rem] text-ink-soft">{row.reason}</span>
                 {row.requestedBy && (
-                  <p className="text-[11px] text-slate-400">flagged by {row.requestedBy}</p>
+                  <p className="text-[11px] text-ink-muted">flagged by {row.requestedBy}</p>
                 )}
               </td>
               <td className={TABLE_CELL}>
                 <Link
                   href={`/review-queue/${row.id}`}
-                  className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-brand-dark hover:bg-slate-50 whitespace-nowrap"
+                  className="rounded-lg border border-line bg-white px-2 py-1 text-[11px] font-medium text-brand-dark hover:bg-brand-mist whitespace-nowrap"
                 >
                   Manual verify
                 </Link>

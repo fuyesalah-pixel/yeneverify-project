@@ -643,6 +643,30 @@ export interface FeatureFlagsResponse {
   flags: FeatureFlagRow[];
 }
 
+// ── Public website leads ────────────────────────────────────────────────────
+
+export interface WaitlistLead {
+  id: string;
+  email: string;
+  source: string | null;
+  createdAt: string;
+}
+
+export interface WaitlistResponse {
+  leads: WaitlistLead[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  stats: {
+    total: number;
+    today: number;
+    last7d: number;
+    sources: Array<{ source: string; count: number }>;
+  };
+  generatedAt: string;
+}
+
 export interface PaymentInstructions {
   accountName: string;
   cbeAccountNumber: string;

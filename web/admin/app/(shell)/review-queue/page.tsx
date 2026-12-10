@@ -27,19 +27,19 @@ export default async function ReviewQueuePage({
   );
 
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       <FlashToast notice={searchParams.notice} error={searchParams.error} />
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Review queue</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ink-soft">
             Verifications flagged NEEDS_REVIEW. Open one to see the receipt, OCR text and adapter
             result before deciding.
           </p>
         </div>
         {result.ok && (
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-ink-soft">
             {result.data.total.toLocaleString('en-GB')} waiting
           </span>
         )}
@@ -50,7 +50,7 @@ export default async function ReviewQueuePage({
           name="search"
           defaultValue={search}
           placeholder="Search merchant or reference…"
-          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand sm:w-72"
+          className="h-9 w-full rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand sm:w-72"
         />
         <button
           type="submit"
@@ -61,7 +61,7 @@ export default async function ReviewQueuePage({
         {search && (
           <Link
             href="/review-queue"
-            className="flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 hover:bg-slate-50"
+            className="flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm text-ink-soft hover:bg-brand-mist"
           >
             Clear
           </Link>
@@ -78,7 +78,7 @@ export default async function ReviewQueuePage({
             <div className="overflow-x-auto">
               <ReviewQueueTable rows={result.data.verifications} />
             </div>
-            <div className="border-t border-slate-100 px-4 py-3">
+            <div className="border-t border-line px-4 py-3">
               <Pagination
                 basePath="/review-queue"
                 params={search ? { search } : {}}

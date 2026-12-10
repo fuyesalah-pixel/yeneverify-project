@@ -12,7 +12,7 @@ import { apiErrorMessage, BACKEND_API_URL, REFRESH_COOKIE, REFRESH_MAX_AGE_SECON
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; message: string };
 
 interface CallOptions {
-  method?: "GET" | "POST" | "PATCH";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   token?: string | null;
 }
@@ -136,7 +136,7 @@ export async function loadPageData<T>(path: string, nextPath: string): Promise<A
 export async function mutate<T>(
   path: string,
   body: unknown,
-  method: "POST" | "PATCH" = "POST",
+  method: "POST" | "PATCH" | "DELETE" = "POST",
 ): Promise<ApiResult<T>> {
   const first = await apiCall<T>(path, { method, body });
   if (first.ok || first.status !== 401) return first;

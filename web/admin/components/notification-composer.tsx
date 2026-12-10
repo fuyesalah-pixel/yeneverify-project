@@ -25,7 +25,7 @@ interface PickedUser {
 }
 
 const INPUT =
-  'h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand';
+  'h-9 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand';
 
 const TYPE_OPTIONS: Array<{ value: BroadcastType; label: string }> = [
   { value: 'info', label: 'Info' },
@@ -52,11 +52,11 @@ function TargetButton({
       className={`rounded-xl border px-3 py-2 text-left transition ${
         active
           ? 'border-brand bg-brand/5 ring-1 ring-brand/30'
-          : 'border-slate-200 bg-white hover:bg-slate-50'
+          : 'border-line bg-white hover:bg-brand-mist'
       }`}
     >
-      <span className="block text-sm font-medium text-slate-900">{title}</span>
-      <span className="mt-0.5 block text-[11px] text-slate-500">{hint}</span>
+      <span className="block text-sm font-medium text-ink">{title}</span>
+      <span className="mt-0.5 block text-[11px] text-ink-muted">{hint}</span>
     </button>
   );
 }
@@ -164,7 +164,7 @@ export function NotificationComposer({
       <input type="hidden" name="returnTo" value={returnTo} />
 
       <div>
-        <span className="text-xs font-medium text-slate-500">Recipients</span>
+        <span className="text-xs font-medium text-ink-muted">Recipients</span>
         <div className="mt-1.5 grid gap-2 sm:grid-cols-3">
           <TargetButton
             active={targetType === 'ALL'}
@@ -189,7 +189,7 @@ export function NotificationComposer({
 
       {targetType === 'ROLE' && (
         <label className="block">
-          <span className="text-xs font-medium text-slate-500">Role</span>
+          <span className="text-xs font-medium text-ink-muted">Role</span>
           <select
             className={INPUT}
             value={role}
@@ -203,12 +203,12 @@ export function NotificationComposer({
 
       {targetType === 'USER' && (
         <div>
-          <span className="text-xs font-medium text-slate-500">User</span>
+          <span className="text-xs font-medium text-ink-muted">User</span>
           {picked ? (
             <div className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-brand/30 bg-brand/5 px-3 py-2">
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-slate-900">{picked.label}</p>
-                <p className="truncate text-[11px] text-slate-500">
+                <p className="truncate text-sm font-medium text-ink">{picked.label}</p>
+                <p className="truncate text-[11px] text-ink-muted">
                   {[picked.email, picked.merchant].filter(Boolean).join(' · ') || 'No email or merchant'}
                 </p>
               </div>
@@ -225,15 +225,15 @@ export function NotificationComposer({
                 className={`${INPUT} mt-1`}
                 autoComplete="off"
               />
-              <div className="mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white">
+              <div className="mt-1 overflow-hidden rounded-lg border border-line bg-white">
                 {query.trim().length < 2 ? (
-                  <p className="px-3 py-2 text-xs text-slate-400">Type at least 2 characters.</p>
+                  <p className="px-3 py-2 text-xs text-ink-muted">Type at least 2 characters.</p>
                 ) : searching ? (
-                  <p className="px-3 py-2 text-xs text-slate-400">Searching…</p>
+                  <p className="px-3 py-2 text-xs text-ink-muted">Searching…</p>
                 ) : searchError ? (
                   <p className="px-3 py-2 text-xs text-red-600">{searchError}</p>
                 ) : results.length === 0 ? (
-                  <p className="px-3 py-2 text-xs text-slate-400">No matching users.</p>
+                  <p className="px-3 py-2 text-xs text-ink-muted">No matching users.</p>
                 ) : (
                   results.map((user) => (
                     <button
@@ -247,13 +247,13 @@ export function NotificationComposer({
                           merchant: user.merchant,
                         })
                       }
-                      className="flex w-full items-center justify-between gap-2 border-b border-slate-50 px-3 py-2 text-left last:border-b-0 hover:bg-slate-50"
+                      className="flex w-full items-center justify-between gap-2 border-b border-line px-3 py-2 text-left last:border-b-0 hover:bg-brand-mist"
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-sm text-slate-800">
+                        <span className="block truncate text-sm text-ink">
                           {user.fullName || user.phone}
                         </span>
-                        <span className="block truncate text-[11px] text-slate-500">
+                        <span className="block truncate text-[11px] text-ink-muted">
                           {[user.googleEmail, user.phone, user.merchant].filter(Boolean).join(' · ')}
                         </span>
                       </span>
@@ -268,7 +268,7 @@ export function NotificationComposer({
       )}
 
       <label className="block">
-        <span className="text-xs font-medium text-slate-500">Title</span>
+        <span className="text-xs font-medium text-ink-muted">Title</span>
         <input
           name="title"
           value={title}
@@ -282,7 +282,7 @@ export function NotificationComposer({
       </label>
 
       <label className="block">
-        <span className="text-xs font-medium text-slate-500">Message</span>
+        <span className="text-xs font-medium text-ink-muted">Message</span>
         <textarea
           name="body"
           value={body}
@@ -292,13 +292,13 @@ export function NotificationComposer({
           maxLength={1000}
           rows={4}
           placeholder="What should merchants know?"
-          className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand"
+          className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand"
         />
       </label>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <label className="block">
-          <span className="text-xs font-medium text-slate-500">Type</span>
+          <span className="text-xs font-medium text-ink-muted">Type</span>
           <select
             name="type"
             className={INPUT}
@@ -327,10 +327,10 @@ export function NotificationComposer({
               {targetText}. This goes out immediately and cannot be recalled.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-            <p className="text-sm font-medium text-slate-900">{title}</p>
-            <p className="whitespace-pre-wrap text-xs text-slate-600">{body}</p>
-            <p className="text-[11px] uppercase tracking-wide text-slate-400">{type}</p>
+          <div className="space-y-2 rounded-lg border border-line bg-brand-mist px-3 py-2">
+            <p className="text-sm font-medium text-ink">{title}</p>
+            <p className="whitespace-pre-wrap text-xs text-ink-soft">{body}</p>
+            <p className="text-[11px] uppercase tracking-wide text-ink-muted">{type}</p>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setConfirmOpen(false)}>

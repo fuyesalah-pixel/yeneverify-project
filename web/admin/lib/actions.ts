@@ -307,6 +307,26 @@ export async function reviewVerificationDecision(formData: FormData): Promise<vo
 
 // ── Phase D: fraud ──────────────────────────────────────────────────────────
 
+// ── Public website leads ────────────────────────────────────────────────────
+
+export async function removeWaitlistLead(formData: FormData): Promise<void> {
+  const id = String(formData.get('leadId') ?? '').trim();
+  const returnTo = safeReturnPath(formData.get('returnTo'), '/website');
+
+  if (!id) {
+    redirect(withMessage(returnTo, 'error', 'No lead selected.'));
+  }
+
+  const result = await mutate<{ removed: boolean; id: string }>(`/admin/waitlist/${id}`, undefined, 'DELETE');
+
+  if (!result.ok) {
+    redirect(withMessage(returnTo, 'error', result.message));
+  }
+
+  revalidatePath('/website');
+  redirect(withMessage(returnTo, 'notice', 'Lead removed from the launch waitlist.'));
+}
+
 const FINGERPRINT = /^[0-9a-f]{64}$/i;
 
 export async function blockReceiptFingerprint(formData: FormData): Promise<void> {

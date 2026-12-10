@@ -81,7 +81,7 @@ function DecisionDialog({
           <input type="hidden" name="decision" value={decision} />
           <input type="hidden" name="returnTo" value={returnTo} />
           <label className="block">
-            <span className="text-xs font-medium text-slate-500">Note (required)</span>
+            <span className="text-xs font-medium text-ink-muted">Note (required)</span>
             <textarea
               name="note"
               required
@@ -89,9 +89,9 @@ function DecisionDialog({
               maxLength={500}
               rows={3}
               placeholder={copy.placeholder}
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand"
             />
-            <span className="mt-1 block text-[11px] text-slate-400">
+            <span className="mt-1 block text-[11px] text-ink-muted">
               Stored on the review record and in the audit log.
             </span>
           </label>

@@ -22,5 +22,9 @@ export const config = {
     '/health/:path*',
     '/admins/:path*',
     '/settings/:path*',
+    '/website/:path*',
+    '/payments-control/:path*',
+    '/credits/:path*',
+    '/manual-verify/:path*',
   ],
 };

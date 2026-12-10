@@ -57,7 +57,7 @@ export function NotificationHistory({ rows }: { rows: NotificationHistoryRow[] }
       <div className="overflow-x-auto">
         <table className="w-full min-w-[660px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-100">
+            <tr className="border-b border-line">
               <th className={TABLE_HEAD}>Title</th>
               <th className={TABLE_HEAD}>Target</th>
               <th className={TABLE_HEAD}>Recipients</th>
@@ -65,7 +65,7 @@ export function NotificationHistory({ rows }: { rows: NotificationHistoryRow[] }
               <th className={TABLE_HEAD}>Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50">
+          <tbody className="divide-y divide-line">
             {rows.length === 0 ? (
               <EmptyRow colSpan={5}>No notifications sent yet.</EmptyRow>
             ) : (
@@ -73,24 +73,24 @@ export function NotificationHistory({ rows }: { rows: NotificationHistoryRow[] }
                 <tr
                   key={row.id}
                   onClick={() => setOpenId(row.id)}
-                  className="cursor-pointer transition hover:bg-slate-50/70"
+                  className="cursor-pointer transition hover:bg-brand-mist/70"
                   title="View delivery stats"
                 >
                   <td className={TABLE_CELL}>
                     <div className="flex items-center gap-2">
                       <Badge tone={TYPE_TONE[row.type] ?? 'slate'}>{row.type}</Badge>
-                      <span className="font-medium text-slate-900">{row.title}</span>
+                      <span className="font-medium text-ink">{row.title}</span>
                     </div>
-                    <p className="mt-0.5 line-clamp-1 max-w-[28rem] text-[11px] text-slate-500">{row.body}</p>
+                    <p className="mt-0.5 line-clamp-1 max-w-[28rem] text-[11px] text-ink-muted">{row.body}</p>
                   </td>
                   <td className={TABLE_CELL}>
-                    <span className="text-slate-700">{row.targetLabel}</span>
-                    <p className="text-[11px] text-slate-400">{row.targetType.toLowerCase()}</p>
+                    <span className="text-ink-soft">{row.targetLabel}</span>
+                    <p className="text-[11px] text-ink-muted">{row.targetType.toLowerCase()}</p>
                   </td>
                   <td className={TABLE_CELL}>{row.recipientCount.toLocaleString('en-GB')}</td>
                   <td className={TABLE_CELL}>
-                    <span className="text-slate-600">{formatDateTime(row.sentAt)}</span>
-                    <p className="text-[11px] text-slate-400" suppressHydrationWarning>
+                    <span className="text-ink-soft">{formatDateTime(row.sentAt)}</span>
+                    <p className="text-[11px] text-ink-muted" suppressHydrationWarning>
                       {formatRelative(row.sentAt)}
                     </p>
                   </td>
@@ -114,7 +114,7 @@ export function NotificationHistory({ rows }: { rows: NotificationHistoryRow[] }
           </DialogHeader>
 
           {loading ? (
-            <p className="py-6 text-sm text-slate-500">Loading delivery stats…</p>
+            <p className="py-6 text-sm text-ink-muted">Loading delivery stats…</p>
           ) : error ? (
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
@@ -129,44 +129,44 @@ export function NotificationHistory({ rows }: { rows: NotificationHistoryRow[] }
                   ['Push failed', campaign.failed],
                   ['Read', campaign.read],
                 ].map(([label, value]) => (
-                  <div key={String(label)} className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-                    <dt className="text-[10px] font-medium uppercase tracking-wide text-slate-400">{label}</dt>
-                    <dd className="mt-0.5 text-lg font-semibold text-slate-900">
+                  <div key={String(label)} className="rounded-lg border border-line bg-white px-3 py-2">
+                    <dt className="text-[10px] font-medium uppercase tracking-wide text-ink-muted">{label}</dt>
+                    <dd className="mt-0.5 text-lg font-semibold text-ink">
                       {Number(value).toLocaleString('en-GB')}
                     </dd>
                   </div>
                 ))}
               </dl>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                <p className="text-xs text-slate-500">
+              <div className="rounded-lg border border-line bg-brand-mist px-3 py-2">
+                <p className="text-xs text-ink-muted">
                   {campaign.targetLabel} · sent by {campaign.sentBy} · {formatDateTime(campaign.sentAt)}
                 </p>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">{campaign.body}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-ink-soft">{campaign.body}</p>
               </div>
 
               <div>
-                <p className="mb-1 text-xs font-medium text-slate-500">
+                <p className="mb-1 text-xs font-medium text-ink-muted">
                   Recipients (first {detail.recipients.length})
                 </p>
-                <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200">
+                <div className="max-h-64 overflow-y-auto rounded-lg border border-line">
                   <table className="w-full border-collapse text-xs">
                     <thead className="sticky top-0 bg-white">
-                      <tr className="border-b border-slate-100 text-left text-[10px] uppercase tracking-wide text-slate-400">
+                      <tr className="border-b border-line text-left text-[10px] uppercase tracking-wide text-ink-muted">
                         <th className="px-3 py-2">User</th>
                         <th className="px-3 py-2">Push</th>
                         <th className="px-3 py-2">Read</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-50">
+                    <tbody className="divide-y divide-line">
                       {detail.recipients.map((recipient) => (
                         <tr key={recipient.userId}>
                           <td className="px-3 py-1.5">
-                            <span className="text-slate-800">
+                            <span className="text-ink">
                               {recipient.fullName || recipient.phone}
                             </span>
                             {recipient.googleEmail && (
-                              <span className="ml-1 text-slate-400">{recipient.googleEmail}</span>
+                              <span className="ml-1 text-ink-muted">{recipient.googleEmail}</span>
                             )}
                           </td>
                           <td className="px-3 py-1.5">
@@ -178,7 +178,7 @@ export function NotificationHistory({ rows }: { rows: NotificationHistoryRow[] }
                               <Badge tone="slate">in-app only</Badge>
                             )}
                           </td>
-                          <td className="px-3 py-1.5 text-slate-500">
+                          <td className="px-3 py-1.5 text-ink-muted">
                             {recipient.readAt ? formatRelative(recipient.readAt) : 'unread'}
                           </td>
                         </tr>

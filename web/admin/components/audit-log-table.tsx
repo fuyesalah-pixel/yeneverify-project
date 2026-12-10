@@ -40,7 +40,7 @@ export function AuditLogTable({ rows }: { rows: AuditLogRow[] }) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-100">
+            <tr className="border-b border-line">
               <th className={TABLE_HEAD}>Time</th>
               <th className={TABLE_HEAD}>Admin</th>
               <th className={TABLE_HEAD}>Action</th>
@@ -48,7 +48,7 @@ export function AuditLogTable({ rows }: { rows: AuditLogRow[] }) {
               <th className={TABLE_HEAD}>Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50">
+          <tbody className="divide-y divide-line">
             {rows.length === 0 ? (
               <EmptyRow colSpan={5}>No admin actions recorded yet.</EmptyRow>
             ) : (
@@ -65,38 +65,38 @@ export function AuditLogTable({ rows }: { rows: AuditLogRow[] }) {
                   tabIndex={0}
                   role="button"
                   aria-label={`View details for ${row.action}`}
-                  className="cursor-pointer transition hover:bg-slate-50/70 focus:bg-slate-50 focus:outline-none"
+                  className="cursor-pointer transition hover:bg-brand-mist/70 focus:bg-brand-mist focus:outline-none"
                 >
                   <td className={TABLE_CELL}>
-                    <span className="text-slate-600">{formatDateTime(row.createdAt)}</span>
+                    <span className="text-ink-soft">{formatDateTime(row.createdAt)}</span>
                   </td>
                   <td className={TABLE_CELL}>
-                    <span className="font-medium text-slate-900">
+                    <span className="font-medium text-ink">
                       {row.actor.name || row.actor.phone || 'Unknown'}
                     </span>
                     {row.actor.email && (
-                      <p className="text-[11px] text-slate-400">{row.actor.email}</p>
+                      <p className="text-[11px] text-ink-muted">{row.actor.email}</p>
                     )}
                   </td>
                   <td className={TABLE_CELL}>
-                    <span className="font-mono text-xs text-slate-700">{row.action}</span>
+                    <span className="font-mono text-xs text-ink-soft">{row.action}</span>
                   </td>
                   <td className={TABLE_CELL}>
                     {row.targetType || row.targetId ? (
                       <>
-                        <span className="text-slate-700">{row.targetType ?? 'unknown'}</span>
+                        <span className="text-ink-soft">{row.targetType ?? 'unknown'}</span>
                         {row.targetId && (
-                          <p className="font-mono text-[11px] text-slate-400">
+                          <p className="font-mono text-[11px] text-ink-muted">
                             {row.targetId.slice(0, 8)}…
                           </p>
                         )}
                       </>
                     ) : (
-                      <span className="text-slate-400">—</span>
+                      <span className="text-ink-muted">—</span>
                     )}
                   </td>
                   <td className={TABLE_CELL}>
-                    <span className="text-slate-600">{summarise(row.metadata)}</span>
+                    <span className="text-ink-soft">{summarise(row.metadata)}</span>
                   </td>
                 </tr>
               ))
@@ -128,19 +128,19 @@ export function AuditLogTable({ rows }: { rows: AuditLogRow[] }) {
                 ].map(([label, value]) => (
                   <div
                     key={String(label)}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2"
+                    className="rounded-lg border border-line bg-white px-3 py-2"
                   >
-                    <dt className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                    <dt className="text-[10px] font-medium uppercase tracking-wide text-ink-muted">
                       {label}
                     </dt>
-                    <dd className="mt-0.5 break-all text-xs text-slate-800">{value}</dd>
+                    <dd className="mt-0.5 break-all text-xs text-ink">{value}</dd>
                   </div>
                 ))}
               </dl>
 
               <div>
-                <p className="mb-1 text-xs font-medium text-slate-500">Metadata</p>
-                <pre className="max-h-56 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700">
+                <p className="mb-1 text-xs font-medium text-ink-muted">Metadata</p>
+                <pre className="max-h-56 overflow-auto rounded-lg border border-line bg-brand-mist p-3 text-[11px] leading-relaxed text-ink-soft">
                   {pretty(selected.metadata)}
                 </pre>
               </div>
@@ -148,14 +148,14 @@ export function AuditLogTable({ rows }: { rows: AuditLogRow[] }) {
               {(selected.before !== null || selected.after !== null) && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <p className="mb-1 text-xs font-medium text-slate-500">Before</p>
-                    <pre className="max-h-40 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700">
+                    <p className="mb-1 text-xs font-medium text-ink-muted">Before</p>
+                    <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-brand-mist p-3 text-[11px] leading-relaxed text-ink-soft">
                       {pretty(selected.before)}
                     </pre>
                   </div>
                   <div>
-                    <p className="mb-1 text-xs font-medium text-slate-500">After</p>
-                    <pre className="max-h-40 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700">
+                    <p className="mb-1 text-xs font-medium text-ink-muted">After</p>
+                    <pre className="max-h-40 overflow-auto rounded-lg border border-line bg-brand-mist p-3 text-[11px] leading-relaxed text-ink-soft">
                       {pretty(selected.after)}
                     </pre>
                   </div>

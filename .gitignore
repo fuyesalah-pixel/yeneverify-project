@@ -120,6 +120,8 @@ pg/
 yene-verifyrr/
 
 # ── Misc ──────────────────────────────────────────────────────
+*.tsbuildinfo
+.tmp-shots/
 *.swp
 *.swo
 *~

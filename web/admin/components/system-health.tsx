@@ -15,6 +15,8 @@ interface Snapshot {
     redis: { status: CheckState; message: string | null };
     storage: { status: CheckState; message: string | null };
     ocr: { status: CheckState; message: string | null };
+    vision: { status: CheckState; message: string | null };
+    fcm: { status: CheckState; message: string | null };
   };
   tunnel: { connected: boolean; via: string | null };
   adapters: BankAdapterRow[];
@@ -107,13 +109,23 @@ export function SystemHealth() {
           status: snapshot.checks.storage.status,
           detail: snapshot.checks.storage.message ?? 'Object storage readiness probe',
         },
+        {
+          label: 'Vision',
+          status: snapshot.checks.vision.status,
+          detail: snapshot.checks.vision.message ?? 'Google Vision readiness probe',
+        },
+        {
+          label: 'FCM',
+          status: snapshot.checks.fcm.status,
+          detail: snapshot.checks.fcm.message ?? 'Push notification readiness probe',
+        },
       ]
     : [];
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
           <span className="flex items-center gap-1.5">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
@@ -129,7 +141,7 @@ export function SystemHealth() {
             setLoading(true);
             void load();
           }}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+          className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-brand-mist"
         >
           {loading ? 'Checking…' : 'Refresh now'}
         </button>
@@ -143,49 +155,49 @@ export function SystemHealth() {
 
       {snapshot && (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {checks.map((check) => (
               <div
                 key={check.label}
-                className="rounded-2xl border border-slate-200 bg-white p-4"
+                className="rounded-2xl border border-line bg-white p-4"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
                     {check.label}
                   </p>
                   <StateBadge status={check.status} />
                 </div>
-                <p className="mt-2 break-words text-[11px] text-slate-500">{check.detail}</p>
+                <p className="mt-2 break-words text-[11px] text-ink-muted">{check.detail}</p>
               </div>
             ))}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="rounded-2xl border border-line bg-white p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
                   Cloudflare Tunnel
                 </p>
                 <Badge tone={snapshot.tunnel.connected ? 'green' : 'amber'}>
                   {snapshot.tunnel.connected ? 'Connected' : 'Not detected'}
                 </Badge>
               </div>
-              <p className="mt-2 text-[11px] text-slate-500">
+              <p className="mt-2 text-[11px] text-ink-muted">
                 {snapshot.tunnel.connected
                   ? `Request arrived through ${snapshot.tunnel.via ?? 'Cloudflare'}.`
                   : 'Request did not carry Cloudflare headers. The Cloudflare API is not queried.'}
               </p>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-4">
+            <div className="rounded-2xl border border-line bg-white p-4">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
                   Bank adapters
                 </p>
                 <Badge tone={snapshot.mockMode ? 'amber' : 'green'}>
                   {snapshot.mockMode ? 'mock mode' : 'real mode'}
                 </Badge>
               </div>
-              <p className="mt-2 text-[11px] text-slate-500">
+              <p className="mt-2 text-[11px] text-ink-muted">
                 Mode is read from <code>BANK_ADAPTER_MOCK</code>; endpoint counts come from the
                 backend environment.
               </p>
@@ -204,27 +216,27 @@ export function SystemHealth() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-slate-100">
+                  <tr className="border-b border-line">
                     <th className={TABLE_HEAD}>Bank</th>
                     <th className={TABLE_HEAD}>Code</th>
                     <th className={TABLE_HEAD}>Mode</th>
                     <th className={TABLE_HEAD}>Configuration</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-50">
+                <tbody className="divide-y divide-line">
                   {snapshot.adapters.map((adapter) => (
-                    <tr key={adapter.code} className="hover:bg-slate-50/60">
+                    <tr key={adapter.code} className="hover:bg-brand-mist/60">
                       <td className={TABLE_CELL}>
-                        <span className="font-medium text-slate-900">{adapter.name}</span>
+                        <span className="font-medium text-ink">{adapter.name}</span>
                       </td>
                       <td className={TABLE_CELL}>
-                        <span className="font-mono text-xs text-slate-600">{adapter.code}</span>
+                        <span className="font-mono text-xs text-ink-soft">{adapter.code}</span>
                       </td>
                       <td className={TABLE_CELL}>
                         <Badge tone={MODE_TONE[adapter.mode]}>{adapter.mode}</Badge>
                       </td>
                       <td className={TABLE_CELL}>
-                        <span className="text-slate-600">{adapter.detail}</span>
+                        <span className="text-ink-soft">{adapter.detail}</span>
                       </td>
                     </tr>
                   ))}

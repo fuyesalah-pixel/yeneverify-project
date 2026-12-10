@@ -98,7 +98,7 @@ export function GoogleSignIn() {
   return (
     <div className="mt-6">
       <div ref={buttonRef} className="flex min-h-[44px] items-center justify-center" />
-      {pending && <p className="mt-3 text-center text-xs text-slate-500">Verifying your admin access…</p>}
+      {pending && <p className="mt-3 text-center text-xs text-ink-muted">Verifying your admin access…</p>}
       {error && (
         <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
           {error}

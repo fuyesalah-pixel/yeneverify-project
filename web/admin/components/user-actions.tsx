@@ -78,7 +78,7 @@ function ActionDialog({
 }
 
 const INPUT =
-  'h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand';
+  'h-9 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand';
 
 // ── status ───────────────────────────────────────────────────────────────────
 
@@ -139,7 +139,7 @@ export function StatusActionButton({
       <input type="hidden" name="action" value={action} />
       <input type="hidden" name="returnTo" value={returnTo} />
       <label className="block">
-        <span className="text-xs font-medium text-slate-500">Reason (optional)</span>
+        <span className="text-xs font-medium text-ink-muted">Reason (optional)</span>
         <input name="reason" maxLength={500} placeholder="Shown in the audit log" className={INPUT} />
       </label>
     </ActionDialog>
@@ -202,7 +202,7 @@ export function AdjustCreditsButton({
       <input type="hidden" name="returnTo" value={returnTo} />
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className="text-xs font-medium text-slate-500">Direction</span>
+          <span className="text-xs font-medium text-ink-muted">Direction</span>
           <select
             name="direction"
             className={INPUT}
@@ -214,7 +214,7 @@ export function AdjustCreditsButton({
           </select>
         </label>
         <label className="block">
-          <span className="text-xs font-medium text-slate-500">Amount</span>
+          <span className="text-xs font-medium text-ink-muted">Amount</span>
           <input
             name="amount"
             type="number"
@@ -227,7 +227,7 @@ export function AdjustCreditsButton({
         </label>
       </div>
       <label className="block">
-        <span className="text-xs font-medium text-slate-500">Reason</span>
+        <span className="text-xs font-medium text-ink-muted">Reason</span>
         <input
           name="reason"
           required
@@ -280,14 +280,14 @@ export function ChangeRoleButton({
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="returnTo" value={returnTo} />
       <label className="block">
-        <span className="text-xs font-medium text-slate-500">New role</span>
+        <span className="text-xs font-medium text-ink-muted">New role</span>
         <select name="role" className={INPUT} defaultValue={nextRole}>
           <option value="MERCHANT">Merchant</option>
           <option value="SUB_MERCHANT">Sub-merchant</option>
         </select>
       </label>
       <label className="block">
-        <span className="text-xs font-medium text-slate-500">Reason (optional)</span>
+        <span className="text-xs font-medium text-ink-muted">Reason (optional)</span>
         <input name="reason" maxLength={500} placeholder="Shown in the audit log" className={INPUT} />
       </label>
     </ActionDialog>

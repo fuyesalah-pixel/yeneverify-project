@@ -3260,6 +3260,95 @@ export class AdminService {
    * rejects them on the audience claim, so they fall back to Google's
    * tokeninfo endpoint, which validates the signature and returns the claims.
    */
+  /**
+   * Launch waitlist leads from the public site: newest first, with totals
+   * used by the console header cards and the source breakdown filter.
+   */
+  async getWaitlist(dto: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    source?: string;
+  }) {
+    const page = dto.page ?? 1;
+    const pageSize = dto.pageSize ?? 25;
+    const where: Prisma.WaitlistEmailWhereInput = {
+      ...(dto.search ? { email: { contains: dto.search, mode: 'insensitive' } } : {}),
+      ...(dto.source ? { source: dto.source } : {}),
+    };
+
+    const now = new Date();
+    const todayStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
+    const weekAgo = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
+
+    const [leads, total, totalAll, today, last7d, sourceRows] = await Promise.all([
+      this.prisma.waitlistEmail.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: { id: true, email: true, source: true, createdAt: true },
+      }),
+      this.prisma.waitlistEmail.count({ where }),
+      this.prisma.waitlistEmail.count(),
+      this.prisma.waitlistEmail.count({ where: { createdAt: { gte: todayStart } } }),
+      this.prisma.waitlistEmail.count({ where: { createdAt: { gte: weekAgo } } }),
+      this.prisma.waitlistEmail.groupBy({
+        by: ['source'],
+        _count: { _all: true },
+        orderBy: { _count: { source: 'desc' } },
+      }),
+    ]);
+
+    return {
+      leads,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      stats: {
+        total: totalAll,
+        today,
+        last7d,
+        sources: sourceRows
+          .map((row) => ({ source: row.source ?? 'unknown', count: row._count._all }))
+          .sort((a, b) => b.count - a.count),
+      },
+      generatedAt: now.toISOString(),
+    };
+  }
+
+  /** Remove one waitlist lead. The audit entry keeps the source, never the email. */
+  async removeWaitlistLead(input: {
+    id: string;
+    actorUserId: string;
+    ip?: string;
+    userAgent?: string;
+  }) {
+    const lead = await this.prisma.waitlistEmail.findUnique({
+      where: { id: input.id },
+      select: { id: true, source: true, createdAt: true },
+    });
+    if (!lead) throw new NotFoundException('Waitlist entry not found.');
+
+    await this.prisma.waitlistEmail.delete({ where: { id: lead.id } });
+
+    this.audit.log({
+      actorType: 'ADMIN',
+      actorUserId: input.actorUserId,
+      action: 'admin.waitlist.remove',
+      targetType: 'waitlist_email',
+      targetId: lead.id,
+      ip: input.ip,
+      userAgent: input.userAgent,
+      metadata: { source: lead.source ?? null, createdAt: lead.createdAt },
+    });
+
+    return { removed: true, id: lead.id };
+  }
+
   private async verifyIdToken(idToken: string): Promise<VerifiedGoogleIdentity> {
     let firebaseError: unknown;
 

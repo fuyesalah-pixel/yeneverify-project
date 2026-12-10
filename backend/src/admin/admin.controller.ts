@@ -36,11 +36,14 @@
 // PATCH /api/v1/admin/config/flags
 // GET  /api/v1/admin/config/payments
 // PATCH /api/v1/admin/config/payments
+// GET  /api/v1/admin/waitlist
+// DELETE /api/v1/admin/waitlist/:id
 // ============================================================
 
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Patch,
   Post,
@@ -112,6 +115,14 @@ const UserCreditsDtoSchema = z.object({
   reason: z.string().trim().min(3, 'A reason of at least 3 characters is required.').max(500),
 });
 type UserCreditsDto = z.infer<typeof UserCreditsDtoSchema>;
+
+const ListWaitlistDtoSchema = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).optional().default(25),
+  search: z.string().trim().max(200).optional(),
+  source: z.string().trim().max(60).optional(),
+});
+type ListWaitlistDto = z.infer<typeof ListWaitlistDtoSchema>;
 
 const CreditMerchantsDtoSchema = z.object({
   page: z.coerce.number().int().min(1).optional().default(1),
@@ -864,6 +875,43 @@ export class AdminController {
   @ApiResponse({ status: 200, description: 'Seven adapters with mode and configuration detail' })
   getSystemAdapters() {
     return this.admin.getSystemAdapters();
+  }
+
+  // ── Public website leads ────────────────────────────────────────────────
+
+  /** Launch waitlist sign-ups collected by the public site. */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Get('waitlist')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Public site waitlist leads (admin only)' })
+  @ApiResponse({ status: 200, description: 'Paginated leads with totals by period and source' })
+  async getWaitlist(@Query(new ZodValidationPipe(ListWaitlistDtoSchema)) dto: ListWaitlistDto) {
+    return this.admin.getWaitlist(dto);
+  }
+
+  /** Remove a waitlist lead (spam or duplicate cleanup). Writes an ADMIN audit entry. */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Delete('waitlist/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Remove a waitlist lead (admin only)' })
+  @ApiResponse({ status: 200, description: 'Lead removed' })
+  @ApiResponse({ status: 404, description: 'Lead not found' })
+  async removeWaitlistLead(
+    @CurrentUser() admin: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Ip() ip: string,
+    @Req() req: Request,
+  ) {
+    return this.admin.removeWaitlistLead({
+      id,
+      actorUserId: admin.id,
+      ip,
+      userAgent: req.headers['user-agent'],
+    });
   }
 
   // ── Platform config ─────────────────────────────────────────────────────

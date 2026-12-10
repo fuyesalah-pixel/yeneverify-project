@@ -66,7 +66,7 @@ export function FraudDuplicatesTable({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[860px] border-collapse text-sm">
           <thead>
-            <tr className="border-b border-slate-100">
+            <tr className="border-b border-line">
               <th className={TABLE_HEAD}>Reference</th>
               <th className={TABLE_HEAD}>Bank</th>
               <th className={TABLE_HEAD}>Original merchant</th>
@@ -75,7 +75,7 @@ export function FraudDuplicatesTable({
               <th className={TABLE_HEAD}>Last seen</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-50">
+          <tbody className="divide-y divide-line">
             {rows.length === 0 ? (
               <EmptyRow colSpan={6}>No reused receipts found.</EmptyRow>
             ) : (
@@ -92,10 +92,10 @@ export function FraudDuplicatesTable({
                   tabIndex={0}
                   role="button"
                   aria-label={`View merchants that used ${row.bankReference}`}
-                  className="cursor-pointer transition hover:bg-slate-50/70 focus:bg-slate-50 focus:outline-none"
+                  className="cursor-pointer transition hover:bg-brand-mist/70 focus:bg-brand-mist focus:outline-none"
                 >
                   <td className={TABLE_CELL}>
-                    <span className="font-mono text-xs text-slate-800">{row.bankReference}</span>
+                    <span className="font-mono text-xs text-ink">{row.bankReference}</span>
                     <div className="mt-1 flex items-center gap-1.5">
                       {row.suspicious && <Badge tone="red">suspicious</Badge>}
                       {row.blockedAt && <Badge tone="slate">blocked</Badge>}
@@ -105,26 +105,26 @@ export function FraudDuplicatesTable({
                     <Badge tone="blue">{row.bankCode}</Badge>
                   </td>
                   <td className={TABLE_CELL}>
-                    <span className="font-medium text-slate-900">
+                    <span className="font-medium text-ink">
                       {row.firstMerchant.businessName}
                     </span>
                     {row.merchantCount > 1 && (
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-ink-muted">
                         {row.merchantCount} merchants involved
                       </p>
                     )}
                   </td>
                   <td className={TABLE_CELL}>
-                    <span className="font-medium text-slate-900">{row.uses}</span>
-                    <p className="text-[11px] text-slate-400">
+                    <span className="font-medium text-ink">{row.uses}</span>
+                    <p className="text-[11px] text-ink-muted">
                       {row.totalHits} fingerprint {row.totalHits === 1 ? 'hit' : 'hits'}
                     </p>
                   </td>
                   <td className={TABLE_CELL}>
-                    <span className="text-slate-600">{formatDateTime(row.firstSeenAt)}</span>
+                    <span className="text-ink-soft">{formatDateTime(row.firstSeenAt)}</span>
                   </td>
                   <td className={TABLE_CELL}>
-                    <span className="text-slate-600">{formatDateTime(row.lastSeenAt)}</span>
+                    <span className="text-ink-soft">{formatDateTime(row.lastSeenAt)}</span>
                   </td>
                 </tr>
               ))
@@ -157,24 +157,24 @@ export function FraudDuplicatesTable({
                 ].map(([label, value]) => (
                   <div
                     key={String(label)}
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2"
+                    className="rounded-lg border border-line bg-white px-3 py-2"
                   >
-                    <dt className="text-[10px] font-medium uppercase tracking-wide text-slate-400">
+                    <dt className="text-[10px] font-medium uppercase tracking-wide text-ink-muted">
                       {label}
                     </dt>
-                    <dd className="mt-0.5 text-sm font-semibold text-slate-900">{value}</dd>
+                    <dd className="mt-0.5 text-sm font-semibold text-ink">{value}</dd>
                   </div>
                 ))}
               </dl>
 
-              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+              <div className="rounded-lg border border-line bg-brand-mist px-3 py-2">
+                <p className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">
                   Fingerprint
                 </p>
-                <p className="mt-1 break-all font-mono text-[11px] text-slate-600">
+                <p className="mt-1 break-all font-mono text-[11px] text-ink-soft">
                   {selected.fingerprint}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-ink-muted">
                   First seen {formatDateTime(selected.firstSeenAt)} · last seen{' '}
                   {formatDateTime(selected.lastSeenAt)}
                   {selected.suspicious
@@ -184,18 +184,18 @@ export function FraudDuplicatesTable({
               </div>
 
               <div>
-                <p className="mb-1 text-xs font-medium text-slate-500">Merchants who used it</p>
+                <p className="mb-1 text-xs font-medium text-ink-muted">Merchants who used it</p>
                 {loading ? (
-                  <p className="py-4 text-sm text-slate-500">Loading uses…</p>
+                  <p className="py-4 text-sm text-ink-muted">Loading uses…</p>
                 ) : error ? (
                   <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                     {error}
                   </p>
                 ) : detail ? (
-                  <div className="max-h-64 overflow-y-auto rounded-lg border border-slate-200">
+                  <div className="max-h-64 overflow-y-auto rounded-lg border border-line">
                     <table className="w-full border-collapse text-xs">
                       <thead className="sticky top-0 bg-white">
-                        <tr className="border-b border-slate-100 text-left text-[10px] uppercase tracking-wide text-slate-400">
+                        <tr className="border-b border-line text-left text-[10px] uppercase tracking-wide text-ink-muted">
                           <th className="px-3 py-2">Merchant</th>
                           <th className="px-3 py-2">Submitted by</th>
                           <th className="px-3 py-2">Amount</th>
@@ -203,18 +203,18 @@ export function FraudDuplicatesTable({
                           <th className="px-3 py-2">When</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-50">
+                      <tbody className="divide-y divide-line">
                         {detail.uses.map((use) => (
                           <tr key={use.verificationId}>
-                            <td className="px-3 py-1.5 font-medium text-slate-800">
+                            <td className="px-3 py-1.5 font-medium text-ink">
                               {use.merchant}
                             </td>
-                            <td className="px-3 py-1.5 text-slate-500">{use.submittedBy}</td>
+                            <td className="px-3 py-1.5 text-ink-muted">{use.submittedBy}</td>
                             <td className="px-3 py-1.5">{formatMoneyMinor(use.amountMinor)}</td>
                             <td className="px-3 py-1.5">
                               <Badge tone={statusTone(use.status)}>{use.status}</Badge>
                             </td>
-                            <td className="px-3 py-1.5 text-slate-500">
+                            <td className="px-3 py-1.5 text-ink-muted">
                               {formatDateTime(use.createdAt)}
                             </td>
                           </tr>
@@ -226,7 +226,7 @@ export function FraudDuplicatesTable({
               </div>
 
               {selected.blockedAt ? (
-                <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                <p className="rounded-lg border border-line bg-brand-mist px-3 py-2 text-xs text-ink-soft">
                   Blocked {formatDateTime(selected.blockedAt)}. New verifications using this
                   receipt are rejected as FAKE.
                 </p>

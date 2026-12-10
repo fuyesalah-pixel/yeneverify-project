@@ -18,11 +18,11 @@ export default async function SettingsPage({
   ]);
 
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Platform config</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">
+          <p className="mt-1 max-w-2xl text-sm text-ink-soft">
             Feature flags and billing destinations. Every change is confirmed and written to the
             audit log.
           </p>

@@ -39,17 +39,17 @@ export default async function UsersPage({
   if (search) params.search = search;
 
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       {/* header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ink-soft">
             Every merchant and sub-merchant on the platform.
           </p>
         </div>
         {result.ok && (
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+          <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-ink-soft">
             {result.data.total.toLocaleString('en-GB')} total
           </span>
         )}
@@ -61,12 +61,12 @@ export default async function UsersPage({
           name="search"
           defaultValue={search}
           placeholder="Search name, phone, email…"
-          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand sm:w-64"
+          className="h-9 w-full rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand sm:w-64"
         />
         <select
           name="role"
           defaultValue={role}
-          className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand"
+          className="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-brand"
         >
           <option value="">All roles</option>
           {ROLES.map((r) => (
@@ -78,7 +78,7 @@ export default async function UsersPage({
         <select
           name="status"
           defaultValue={status}
-          className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand"
+          className="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-brand"
         >
           <option value="">All statuses</option>
           {STATUSES.map((s) => (
@@ -90,7 +90,7 @@ export default async function UsersPage({
         <select
           name="package"
           defaultValue={pkg}
-          className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand"
+          className="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink-soft focus:outline-none focus:ring-2 focus:ring-brand"
         >
           <option value="">All packages</option>
           {PACKAGES.map((p) => (
@@ -108,7 +108,7 @@ export default async function UsersPage({
         {(search || role || status || pkg) && (
           <Link
             href="/users"
-            className="flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-600 hover:bg-slate-50"
+            className="flex h-9 items-center rounded-lg border border-line bg-white px-3 text-sm text-ink-soft hover:bg-brand-mist"
           >
             Clear
           </Link>
@@ -116,17 +116,18 @@ export default async function UsersPage({
       </form>
 
       {/* table */}
-      <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <div className="mt-5 overflow-x-auto rounded-2xl border border-line bg-white">
         {!result.ok ? (
           <div className="p-6 text-sm text-red-600">{result.message}</div>
         ) : (
           <>
             <table className="w-full min-w-[900px] border-collapse text-sm">
               <thead>
-                <tr className="border-b border-slate-100">
+                <tr className="border-b border-line">
                   <th className={TABLE_HEAD}>Name</th>
                   <th className={TABLE_HEAD}>Google email</th>
                   <th className={TABLE_HEAD}>Phone</th>
+                  <th className={TABLE_HEAD}>Auth method</th>
                   <th className={TABLE_HEAD}>Role</th>
                   <th className={TABLE_HEAD}>Merchant</th>
                   <th className={TABLE_HEAD}>Credits</th>
@@ -135,28 +136,54 @@ export default async function UsersPage({
                   <th className={TABLE_HEAD}>Last active</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-50">
-                {result.data.users.length === 0 ? (
-                  <EmptyRow colSpan={9}>No users found.</EmptyRow>
-                ) : (
+              <tbody className="divide-y divide-line">
+                  {result.data.users.length === 0 ? (
+                    <EmptyRow colSpan={10}>No users found.</EmptyRow>
+                  ) : (
                   result.data.users.map((user) => (
-                    <tr key={user.id} className="hover:bg-slate-50/60 transition">
+                    <tr key={user.id} className="hover:bg-brand-mist/60 transition">
                       <td className={TABLE_CELL}>
                         <Link
                           href={`/users/${user.id}`}
-                          className="font-medium text-slate-900 hover:text-brand-dark hover:underline"
+                          className="font-medium text-ink hover:text-brand-dark hover:underline"
                         >
                           {user.fullName || '—'}
                         </Link>
                       </td>
                       <td className={TABLE_CELL}>
                         {user.googleEmail ? (
-                          <span className="text-slate-600">{user.googleEmail}</span>
+                          <span className="text-ink-soft">{user.googleEmail}</span>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-ink-muted">—</span>
                         )}
                       </td>
                       <td className={TABLE_CELL}>{user.phone}</td>
+                      <td className={TABLE_CELL}>
+                        {(() => {
+                          const hasGoogle = Boolean(user.googleEmail);
+                          const hasPhone = Boolean(user.phone);
+                          if (hasGoogle && hasPhone) {
+                            return (
+                              <Badge tone="green">Google + Phone</Badge>
+                            );
+                          }
+                          if (hasGoogle) {
+                            return (
+                              <Badge tone="amber">
+                                Google only — incomplete
+                              </Badge>
+                            );
+                          }
+                          if (hasPhone) {
+                            return (
+                              <Badge tone="amber">
+                                Phone only — incomplete
+                              </Badge>
+                            );
+                          }
+                          return <span className="text-ink-muted">—</span>;
+                        })()}
+                      </td>
                       <td className={TABLE_CELL}>
                         <Badge
                           tone={
@@ -175,12 +202,12 @@ export default async function UsersPage({
                           <div>
                             <Link
                               href={`/users/${user.id}`}
-                              className="text-slate-700 hover:underline"
+                              className="text-ink-soft hover:underline"
                             >
                               {user.merchant.businessName}
                             </Link>
                             {user.merchant.relation === 'SUB_MERCHANT' && (
-                              <p className="mt-0.5 text-[11px] text-slate-400">
+                              <p className="mt-0.5 text-[11px] text-ink-muted">
                                 Sub-merchant
                                 {user.merchant.branchLabel
                                   ? ` · ${user.merchant.branchLabel}`
@@ -189,7 +216,7 @@ export default async function UsersPage({
                             )}
                           </div>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-ink-muted">—</span>
                         )}
                       </td>
                       <td className={TABLE_CELL}>
@@ -201,14 +228,14 @@ export default async function UsersPage({
                         {user.packageCode ? (
                           <Badge tone="blue">{user.packageCode.replace('_', ' ')}</Badge>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-ink-muted">—</span>
                         )}
                       </td>
                       <td className={TABLE_CELL}>
                         <Badge tone={statusTone(user.status)}>{user.status}</Badge>
                       </td>
                       <td className={TABLE_CELL}>
-                        <span className="text-slate-500">{formatRelative(user.lastLoginAt)}</span>
+                        <span className="text-ink-muted">{formatRelative(user.lastLoginAt)}</span>
                       </td>
                     </tr>
                   ))
@@ -216,7 +243,7 @@ export default async function UsersPage({
               </tbody>
             </table>
 
-            <div className="border-t border-slate-100 px-4 py-3">
+            <div className="border-t border-line px-4 py-3">
               <Pagination
                 basePath="/users"
                 params={params}

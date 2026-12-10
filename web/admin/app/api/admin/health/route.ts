@@ -91,6 +91,8 @@ export async function GET(request: Request) {
       redis: checkState(readinessDetails, 'redis'),
       storage: checkState(readinessDetails, 'storage'),
       ocr: checkState(readinessDetails, 'ocr'),
+      vision: checkState(readinessDetails, 'vision'),
+      fcm: checkState(readinessDetails, 'fcm'),
     },
     tunnel: {
       connected: tunnelConnected,

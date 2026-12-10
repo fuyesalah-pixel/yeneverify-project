@@ -31,7 +31,7 @@ export default async function ReviewDetailPage({
 
   if (!result.ok) {
     return (
-      <main className="p-6 md:p-8">
+      <main className="page">
         <Link href="/review-queue" className="mb-4 inline-block text-xs font-medium text-brand-dark hover:underline">
           ← Back to review queue
         </Link>
@@ -53,7 +53,7 @@ export default async function ReviewDetailPage({
   }).toString()}`;
 
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       <Link href="/review-queue" className="mb-4 inline-block text-xs font-medium text-brand-dark hover:underline">
         ← Back to review queue
       </Link>
@@ -63,7 +63,7 @@ export default async function ReviewDetailPage({
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{merchant.businessName}</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-ink-muted">
             {receipt ? truncate(receipt.id, 20) : 'No receipt'} · submitted{' '}
             {formatDateTime(verification.createdAt)}
             {submittedBy.fullName ? ` by ${submittedBy.fullName}` : ''}
@@ -98,10 +98,10 @@ export default async function ReviewDetailPage({
             <img
               src={`/api/admin/verifications/${verification.id}/receipt`}
               alt={`Receipt submitted by ${merchant.businessName}`}
-              className="mx-auto max-h-[32rem] w-auto rounded-lg border border-slate-200 bg-slate-50 object-contain"
+              className="mx-auto max-h-[32rem] w-auto rounded-lg border border-line bg-brand-mist object-contain"
             />
           ) : (
-            <p className="text-sm text-slate-500">No image is stored for this verification.</p>
+            <p className="text-sm text-ink-muted">No image is stored for this verification.</p>
           )}
         </Card>
 
@@ -140,24 +140,24 @@ export default async function ReviewDetailPage({
           </Card>
 
           <Card title="Why it needs review">
-            <div className="space-y-2 text-sm text-slate-700">
-              <p className="font-medium text-slate-900">
+            <div className="space-y-2 text-sm text-ink-soft">
+              <p className="font-medium text-ink">
                 {review?.reason ?? verification.errorMessage ?? 'Flagged for manual review.'}
               </p>
               {verification.errorCode && (
-                <p className="font-mono text-xs text-slate-500">{verification.errorCode}</p>
+                <p className="font-mono text-xs text-ink-muted">{verification.errorCode}</p>
               )}
               {review?.requestedBy?.fullName && (
-                <p className="text-xs text-slate-500">Flagged by {review.requestedBy.fullName}</p>
+                <p className="text-xs text-ink-muted">Flagged by {review.requestedBy.fullName}</p>
               )}
               {review?.resolvedBy && (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-muted">
                   Resolved by {review.resolvedBy.fullName ?? review.resolvedBy.googleEmail} on{' '}
                   {formatDateTime(review.resolvedAt)}
                 </p>
               )}
               {review?.resolution && (
-                <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                <p className="rounded-lg border border-line bg-brand-mist px-3 py-2 text-xs text-ink-soft">
                   {review.resolution}
                 </p>
               )}
@@ -166,14 +166,14 @@ export default async function ReviewDetailPage({
 
           <Card title="Adapter response">
             {verification.adapterMetadata ? (
-              <pre className="max-h-64 overflow-auto rounded-lg bg-slate-900 p-3 text-[11px] leading-relaxed text-slate-100">
+              <pre className="max-h-64 overflow-auto rounded-lg bg-brand-night p-3 text-[11px] leading-relaxed text-brand-100">
                 {JSON.stringify(verification.adapterMetadata, null, 2)}
               </pre>
             ) : (
-              <p className="text-sm text-slate-500">The adapter returned no metadata.</p>
+              <p className="text-sm text-ink-muted">The adapter returned no metadata.</p>
             )}
             {verification.qrContent && (
-              <p className="mt-2 break-all font-mono text-[11px] text-slate-500">
+              <p className="mt-2 break-all font-mono text-[11px] text-ink-muted">
                 QR ({verification.qrType ?? 'unknown'}): {verification.qrContent}
               </p>
             )}
@@ -193,18 +193,18 @@ export default async function ReviewDetailPage({
         }
       >
         {ocrText ? (
-          <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700">
+          <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-brand-mist p-3 text-[11px] leading-relaxed text-ink-soft">
             {ocrText}
           </pre>
         ) : (
-          <p className="text-sm text-slate-500">No OCR text was captured.</p>
+          <p className="text-sm text-ink-muted">No OCR text was captured.</p>
         )}
         {verification.clientOcrText && verification.ocrRawText && (
           <details className="mt-3">
-            <summary className="cursor-pointer text-xs font-medium text-slate-500">
+            <summary className="cursor-pointer text-xs font-medium text-ink-muted">
               On-device OCR text
             </summary>
-            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600">
+            <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-brand-mist p-3 text-[11px] text-ink-soft">
               {verification.clientOcrText}
             </pre>
           </details>
@@ -213,9 +213,9 @@ export default async function ReviewDetailPage({
 
       {/* Manual verification form prefilled with this receipt's bank, reference and ID */}
       <Card className="mt-5">
-        <div className="p-4 sm:p-5 border-b border-slate-100">
-          <h2 className="text-sm font-semibold text-slate-900 mb-3">Manual verification</h2>
-          <p className="text-xs text-slate-500 mb-3">
+        <div className="p-4 sm:p-5 border-b border-line">
+          <h2 className="text-sm font-semibold text-ink mb-3">Manual verification</h2>
+          <p className="text-xs text-ink-muted mb-3">
             Re-run this receipt's reference against the bank directly. Bank, reference number and
             verification ID are prefilled from this report.
           </p>

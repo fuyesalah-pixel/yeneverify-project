@@ -2,6 +2,221 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light; }
-body { @apply bg-slate-50 text-brand-ink antialiased; }
-::selection { @apply bg-brand/15 text-brand-ink; }
+/* ============================================================
+   Yene Verify — admin console foundations
+   Mirrors the public site: paper background, soft cards,
+   green sheen for primary actions, tibeb accent strips.
+   ============================================================ */
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --brand: #16a34a;
+    --brand-deep: #026932;
+    --night: #04170d;
+    --line: #e3ebe5;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-brand-paper text-ink antialiased;
+    font-feature-settings: 'cv02' 1, 'cv03' 1, 'cv04' 1, 'cv11' 1;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: rgba(22, 163, 74, 0.18);
+    color: #0a1f13;
+  }
+
+  :focus-visible {
+    outline: 2px solid #16a34a;
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-[92rem] px-5 py-6 sm:px-8 sm:py-8;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-dark;
+  }
+
+  .card {
+    @apply rounded-3xl border border-line bg-white shadow-soft;
+  }
+
+  .card-flat {
+    @apply rounded-2xl border border-line bg-white;
+  }
+
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-full text-sm font-semibold leading-none transition duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+    padding: 0.7rem 1.1rem;
+    min-height: 40px;
+  }
+
+  .btn-primary {
+    color: #fff;
+    background: linear-gradient(135deg, #0a6e32 0%, #16a34a 60%, #22c55e 100%);
+    background-size: 160% 160%;
+    box-shadow: 0 10px 24px -14px rgba(22, 163, 74, 0.75);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    background-position: 100% 50%;
+    box-shadow: 0 16px 30px -14px rgba(22, 163, 74, 0.85);
+  }
+
+  .btn-secondary {
+    @apply border border-line bg-white text-ink;
+  }
+
+  .btn-secondary:hover {
+    @apply border-brand-300 text-brand-dark shadow-soft;
+  }
+
+  .btn-ghost {
+    @apply text-ink-soft;
+  }
+
+  .btn-ghost:hover {
+    @apply bg-brand-50 text-brand-dark;
+  }
+
+  .btn-danger {
+    @apply border border-red-200 bg-white text-red-600;
+  }
+
+  .btn-danger:hover {
+    @apply bg-red-50;
+  }
+
+  .btn-xs {
+    padding: 0.4rem 0.7rem;
+    min-height: 30px;
+    @apply text-xs;
+  }
+
+  .input {
+    @apply w-full rounded-2xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink shadow-sm outline-none transition placeholder:text-ink-muted/70;
+  }
+
+  .input:focus {
+    @apply border-brand-400 ring-4 ring-brand-500/10;
+  }
+
+  .select {
+    @apply h-[42px] rounded-2xl border border-line bg-white px-3 text-sm text-ink-soft shadow-sm outline-none transition;
+  }
+
+  .select:focus {
+    @apply border-brand-400 ring-4 ring-brand-500/10;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-white/80 px-3 py-1 text-xs font-medium text-ink-soft;
+  }
+
+  .table-head {
+    @apply px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted;
+  }
+
+  .table-cell {
+    @apply px-4 py-3 text-sm text-ink-soft;
+  }
+}
+
+@layer utilities {
+  .tibeb {
+    background-image: repeating-linear-gradient(
+        45deg,
+        rgba(22, 163, 74, 0.28) 0,
+        rgba(22, 163, 74, 0.28) 1px,
+        transparent 1px,
+        transparent 7px
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        rgba(22, 163, 74, 0.28) 0,
+        rgba(22, 163, 74, 0.28) 1px,
+        transparent 1px,
+        transparent 7px
+      );
+  }
+
+  .tibeb-light {
+    background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 255, 255, 0.14) 0,
+        rgba(255, 255, 255, 0.14) 1px,
+        transparent 1px,
+        transparent 7px
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.14) 0,
+        rgba(255, 255, 255, 0.14) 1px,
+        transparent 1px,
+        transparent 7px
+      );
+  }
+
+  .line-grid {
+    background-image: linear-gradient(to right, rgba(4, 23, 13, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(4, 23, 13, 0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+
+  .text-gradient {
+    background-image: linear-gradient(100deg, #026932 0%, #16a34a 45%, #44c624 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+}

@@ -12,14 +12,14 @@ export function SectionPlaceholder({
   children?: React.ReactNode;
 }) {
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       {children}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">{description}</p>
+          <p className="mt-1 max-w-2xl text-sm text-ink-soft">{description}</p>
         </div>
-        <span className="rounded-full border border-dashed border-slate-300 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">
+        <span className="rounded-full border border-dashed border-brand-200 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide text-ink-muted">
           {phase}
         </span>
       </div>
@@ -28,7 +28,7 @@ export function SectionPlaceholder({
         {planned.map((item) => (
           <section
             key={item}
-            className="rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600"
+            className="rounded-2xl border border-line bg-white p-4 text-sm text-ink-soft"
           >
             <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-brand/60 align-middle" />
             {item}
@@ -36,7 +36,7 @@ export function SectionPlaceholder({
         ))}
       </div>
 
-      <p className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white/60 p-4 text-xs text-slate-500">
+      <p className="mt-4 rounded-2xl border border-dashed border-brand-200 bg-white/60 p-4 text-xs text-ink-muted">
         Layout and navigation are live. Data, filters, and actions are wired to the admin API in
         the build phases listed in the spec.
       </p>

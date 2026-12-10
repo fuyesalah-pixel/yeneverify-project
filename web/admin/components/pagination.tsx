@@ -33,11 +33,11 @@ export function Pagination({
   for (let i = start; i <= Math.min(totalPages, start + 4); i += 1) pageNumbers.push(i);
 
   return (
-    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-soft">
       <p className="text-xs">
-        Showing <span className="font-medium text-slate-900">{firstItem}</span>–
-        <span className="font-medium text-slate-900">{lastItem}</span> of{' '}
-        <span className="font-medium text-slate-900">{total.toLocaleString('en-GB')}</span>
+        Showing <span className="font-medium text-ink">{firstItem}</span>–
+        <span className="font-medium text-ink">{lastItem}</span> of{' '}
+        <span className="font-medium text-ink">{total.toLocaleString('en-GB')}</span>
       </p>
 
       {totalPages > 1 && (
@@ -45,12 +45,12 @@ export function Pagination({
           {page > 1 ? (
             <Link
               href={hrefFor(page - 1)}
-              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs hover:bg-slate-50"
+              className="rounded-lg border border-line px-2.5 py-1 text-xs hover:bg-brand-mist"
             >
               Previous
             </Link>
           ) : (
-            <span className="rounded-lg border border-slate-100 px-2.5 py-1 text-xs text-slate-300">
+            <span className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink-muted/60">
               Previous
             </span>
           )}
@@ -63,7 +63,7 @@ export function Pagination({
               className={`rounded-lg px-2.5 py-1 text-xs ${
                 number === page
                   ? 'bg-brand text-white'
-                  : 'border border-slate-200 hover:bg-slate-50'
+                  : 'border border-line hover:bg-brand-mist'
               }`}
             >
               {number}
@@ -73,12 +73,12 @@ export function Pagination({
           {page < totalPages ? (
             <Link
               href={hrefFor(page + 1)}
-              className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs hover:bg-slate-50"
+              className="rounded-lg border border-line px-2.5 py-1 text-xs hover:bg-brand-mist"
             >
               Next
             </Link>
           ) : (
-            <span className="rounded-lg border border-slate-100 px-2.5 py-1 text-xs text-slate-300">
+            <span className="rounded-lg border border-line px-2.5 py-1 text-xs text-ink-muted/60">
               Next
             </span>
           )}

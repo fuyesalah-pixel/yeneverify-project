@@ -25,7 +25,7 @@ const BANKS: Array<{ value: string; label: string; short: string }> = [
 ];
 
 const INPUT =
-  'h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand';
+  'h-9 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand';
 
 type ApiResponse = { ok: true; data: ManualVerifyResult } | { ok: false; message: string };
 
@@ -230,7 +230,7 @@ export function ManualVerifyForm({
         <form onSubmit={onSubmit} className="space-y-3">
           <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
             <label className="block">
-              <span className="text-xs font-medium text-slate-500">Reference number</span>
+              <span className="text-xs font-medium text-ink-muted">Reference number</span>
               <div className="mt-1 flex gap-1.5">
                 <input
                   value={reference}
@@ -253,7 +253,7 @@ export function ManualVerifyForm({
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-500">Bank</span>
+              <span className="text-xs font-medium text-ink-muted">Bank</span>
               <select
                 value={bank}
                 onChange={(event) => setBank(event.target.value)}
@@ -276,7 +276,7 @@ export function ManualVerifyForm({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="text-xs font-medium text-slate-500">
+              <span className="text-xs font-medium text-ink-muted">
                 Account digits {needsSuffix ? '(required for ' + bankLabel + ')' : '(optional)'}
               </span>
               <input
@@ -297,7 +297,7 @@ export function ManualVerifyForm({
             </label>
 
             <label className="block">
-              <span className="text-xs font-medium text-slate-500">
+              <span className="text-xs font-medium text-ink-muted">
                 Linked verification ID (optional)
               </span>
               <input
@@ -315,9 +315,9 @@ export function ManualVerifyForm({
 
       {/* Find image by reference number */}
       <Card className="mt-5">
-        <div className="p-4 sm:p-5 border-b border-slate-100">
-          <h2 className="text-sm font-semibold text-slate-900 mb-3">Find image by reference number</h2>
-          <p className="text-xs text-slate-500 mb-3">
+        <div className="p-4 sm:p-5 border-b border-line">
+          <h2 className="text-sm font-semibold text-ink mb-3">Find image by reference number</h2>
+          <p className="text-xs text-ink-muted mb-3">
             Search submitted receipts by reference number to see the receipt image, duplicate
             status, who verified it, and essential details — then prefill the form from a result.
           </p>
@@ -329,7 +329,7 @@ export function ManualVerifyForm({
             </p>
           )}
           {findPending && !findByRef && (
-            <p className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 mb-3">
+            <p className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink-muted mb-3">
               Searching receipts…
             </p>
           )}
@@ -354,9 +354,9 @@ export function ManualVerifyForm({
 
           {findByRef && (
             <>
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="mt-3 text-xs text-ink-muted">
                 {findByRef.count} receipt(s) found for reference{' '}
-                <span className="font-mono text-slate-800">{findByRef.reference}</span>
+                <span className="font-mono text-ink">{findByRef.reference}</span>
               </p>
               <div className="mt-2 space-y-2">
                 {findByRef.verifications.map((finding) => (
@@ -364,7 +364,7 @@ export function ManualVerifyForm({
                     key={finding.id}
                     title={
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium text-slate-900">
+                        <span className="text-sm font-medium text-ink">
                           {finding.merchant.businessName}
                         </span>
                         <Badge tone={statusTone(finding.status)}>
@@ -375,32 +375,32 @@ export function ManualVerifyForm({
                     description={
                       <div className="space-y-1 text-xs">
                         <div className="flex justify-between">
-                          <span className="text-slate-500">Bank</span>
+                          <span className="text-ink-muted">Bank</span>
                           <span className="font-mono">{finding.bankCode}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-slate-500">Reference</span>
+                          <span className="text-ink-muted">Reference</span>
                           <span className="font-mono">{finding.bankReference}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-slate-500">Amount</span>
+                          <span className="text-ink-muted">Amount</span>
                           <span className="font-mono">
                             {formatMoneyMinor(finding.amountMinor ?? '0', 'ETB')}
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-slate-500">Created</span>
+                          <span className="text-ink-muted">Created</span>
                           <span>{formatDateTime(finding.createdAt)}</span>
                         </div>
                         {finding.verifiedBy && (
                           <div className="flex justify-between">
-                            <span className="text-slate-500">Verified by</span>
+                            <span className="text-ink-muted">Verified by</span>
                             <span>{finding.verifiedBy.name}</span>
                           </div>
                         )}
                         {finding.duplicate && (
                           <div className="flex justify-between">
-                            <span className="text-slate-500">Duplicate hits</span>
+                            <span className="text-ink-muted">Duplicate hits</span>
                             <span className="font-mono">
                               {finding.duplicate.totalHits}{' '}
                               {finding.duplicate.blocked ? '(blocked)' : ''}
@@ -409,26 +409,26 @@ export function ManualVerifyForm({
                         )}
                         {finding.review && (
                           <div className="flex justify-between">
-                            <span className="text-slate-500">Review</span>
+                            <span className="text-ink-muted">Review</span>
                             <span>{finding.review.decision}</span>
                           </div>
                         )}
                       </div>
                     }
-                    className="border-slate-100"
+                    className="border-line"
                   >
                     <div className="mt-3 flex gap-2">
                       {finding.receipt ? (
                         <div className="flex-1">
-                          <p className="text-[10px] text-slate-400 mb-1">Receipt image</p>
+                          <p className="text-[10px] text-ink-muted mb-1">Receipt image</p>
                           <img
                             src={finding.receipt.url}
                             alt="Receipt"
-                            className="w-full h-32 object-contain border border-slate-200 rounded bg-slate-50"
+                            className="w-full h-32 object-contain border border-line rounded bg-brand-mist"
                           />
                         </div>
                       ) : (
-                        <p className="text-xs text-slate-400">No receipt image stored.</p>
+                        <p className="text-xs text-ink-muted">No receipt image stored.</p>
                       )}
                       <Button
                         type="button"
@@ -442,10 +442,10 @@ export function ManualVerifyForm({
                     </div>
                     {finding.ocrText && (
                       <details className="mt-2">
-                        <summary className="cursor-pointer text-[10px] font-medium text-slate-500">
+                        <summary className="cursor-pointer text-[10px] font-medium text-ink-muted">
                           Show OCR text
                         </summary>
-                        <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-slate-50 p-2 text-[10px] text-slate-600">
+                        <pre className="mt-1 max-h-32 overflow-auto whitespace-pre-wrap rounded bg-brand-mist p-2 text-[10px] text-ink-soft">
                           {finding.ocrText}
                         </pre>
                       </details>
@@ -465,7 +465,7 @@ export function ManualVerifyForm({
       )}
 
       {pending && !result && (
-        <p className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500">
+        <p className="rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink-muted">
           Asking {bankLabel}…
         </p>
       )}
@@ -488,10 +488,10 @@ export function ManualVerifyForm({
                 <img
                   src={receiptUrl}
                   alt={`Receipt for ${result.matchedReference}`}
-                  className="mx-auto max-h-[30rem] w-auto rounded-lg border border-slate-200 bg-slate-50 object-contain"
+                  className="mx-auto max-h-[30rem] w-auto rounded-lg border border-line bg-brand-mist object-contain"
                 />
               ) : (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-ink-muted">
                   No receipt image is linked to this check.
                   {result.verificationId
                     ? ' This verification has no stored image.'
@@ -540,7 +540,7 @@ export function ManualVerifyForm({
                 </dl>
 
                 {result.adapterMetadata && (
-                  <pre className="mt-3 max-h-56 overflow-auto rounded-lg bg-slate-900 p-3 text-[11px] leading-relaxed text-slate-100">
+                  <pre className="mt-3 max-h-56 overflow-auto rounded-lg bg-brand-night p-3 text-[11px] leading-relaxed text-brand-100">
                     {JSON.stringify(result.adapterMetadata, null, 2)}
                   </pre>
                 )}
@@ -553,20 +553,20 @@ export function ManualVerifyForm({
             description={result.verificationId ? 'Captured when the receipt was submitted.' : undefined}
           >
             {result.ocrText ? (
-              <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700">
+              <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-brand-mist p-3 text-[11px] leading-relaxed text-ink-soft">
                 {result.ocrText}
               </pre>
             ) : (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-ink-muted">
                 No server OCR text is linked to this check.
               </p>
             )}
             {result.clientOcrText && result.clientOcrText !== result.ocrText && (
               <details className="mt-3">
-                <summary className="cursor-pointer text-xs font-medium text-slate-500">
+                <summary className="cursor-pointer text-xs font-medium text-ink-muted">
                   On-device OCR text
                 </summary>
-                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-[11px] text-slate-600">
+                <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-brand-mist p-3 text-[11px] text-ink-soft">
                   {result.clientOcrText}
                 </pre>
               </details>

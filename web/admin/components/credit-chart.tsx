@@ -19,18 +19,18 @@ export function CreditConsumptionChart({
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={series} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="#e3ebe5" vertical={false} />
           <XAxis
             dataKey="date"
             tickFormatter={(value: string) => value.slice(5)}
             interval={Math.max(0, Math.ceil(series.length / 6) - 1)}
-            tick={{ fontSize: 11, fill: '#94a3b8' }}
+            tick={{ fontSize: 11, fill: '#667a6d' }}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
             width={42}
-            tick={{ fontSize: 11, fill: '#94a3b8' }}
+            tick={{ fontSize: 11, fill: '#667a6d' }}
             tickLine={false}
             axisLine={false}
             allowDecimals={false}
@@ -38,9 +38,9 @@ export function CreditConsumptionChart({
           <Tooltip
             contentStyle={{
               borderRadius: 10,
-              borderColor: '#e2e8f0',
+              borderColor: '#e3ebe5',
               fontSize: 12,
-              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+              boxShadow: '0 4px 12px rgba(4, 23, 13, 0.10)',
             }}
             labelFormatter={(label) => `Day ${label}`}
           />

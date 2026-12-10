@@ -96,7 +96,7 @@ export default async function PaymentControlDetailPage({
   const sub = d.currentSubscription;
 
   return (
-    <main className="p-6 md:p-8">
+    <main className="page">
       <FlashToast notice={searchParams.notice} error={searchParams.error} />
 
       <Link href="/payments-control" className="mb-4 inline-block text-xs font-medium text-brand-dark hover:underline">
@@ -106,7 +106,7 @@ export default async function PaymentControlDetailPage({
       <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{m.businessName}</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-ink-muted">
             {m.id} · {m.status.replaceAll('_', ' ')} ·{' '}
             {m.currentPackageCode ? m.currentPackageCode : 'No package'}
           </p>
@@ -133,7 +133,7 @@ export default async function PaymentControlDetailPage({
             <Field label="Auto-renew" value={sub.autoRenew ? 'Yes' : 'No'} />
           </dl>
         ) : (
-          <p className="text-sm text-slate-500">No active subscription.</p>
+          <p className="text-sm text-ink-muted">No active subscription.</p>
         )}
       </Card>
 
@@ -142,7 +142,7 @@ export default async function PaymentControlDetailPage({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-100">
+              <tr className="border-b border-line">
                 <th className={TABLE_HEAD}>Package</th>
                 <th className={TABLE_HEAD}>Status</th>
                 <th className={TABLE_HEAD}>Started</th>
@@ -151,14 +151,14 @@ export default async function PaymentControlDetailPage({
                 <th className={TABLE_HEAD}>Auto-renew</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
+            <tbody className="divide-y divide-line">
               {d.subscriptionHistory.length === 0 ? (
-                <tr><td colSpan={6} className={`${TABLE_CELL} text-slate-400 text-center py-8`}>No subscription history.</td></tr>
+                <tr><td colSpan={6} className={`${TABLE_CELL} text-ink-muted text-center py-8`}>No subscription history.</td></tr>
               ) : (
                 d.subscriptionHistory.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-50/60">
+                  <tr key={s.id} className="hover:bg-brand-mist/60">
                     <td className={TABLE_CELL}>
-                      <span className="font-medium text-slate-800">{s.packageName ?? s.packageCode}</span>
+                      <span className="font-medium text-ink">{s.packageName ?? s.packageCode}</span>
                     </td>
                     <td className={TABLE_CELL}>
                       <Badge tone={STATUS_TONE[s.status] ?? 'slate'}>{s.status.replaceAll('_', ' ')}</Badge>
@@ -177,13 +177,13 @@ export default async function PaymentControlDetailPage({
 
       {/* Payment screenshots */}
       <Card className="mt-5" title="Payment screenshots (billing verifications)">
-        <p className="text-xs text-slate-500 mb-3">
+        <p className="text-xs text-ink-muted mb-3">
           Payment receipt screenshots submitted by the merchant for package renewal.
         </p>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-100">
+              <tr className="border-b border-line">
                 <th className={TABLE_HEAD}>Status</th>
                 <th className={TABLE_HEAD}>Expected amount</th>
                 <th className={TABLE_HEAD}>Submitted amount</th>
@@ -193,12 +193,12 @@ export default async function PaymentControlDetailPage({
                 <th className={TABLE_HEAD}>Submitted</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
+            <tbody className="divide-y divide-line">
               {d.paymentScreenshots.length === 0 ? (
-                <tr><td colSpan={7} className={`${TABLE_CELL} text-slate-400 text-center py-8`}>No payment screenshots on file.</td></tr>
+                <tr><td colSpan={7} className={`${TABLE_CELL} text-ink-muted text-center py-8`}>No payment screenshots on file.</td></tr>
               ) : (
                 d.paymentScreenshots.map((b) => (
-                  <tr key={b.id} className="hover:bg-slate-50/60">
+                  <tr key={b.id} className="hover:bg-brand-mist/60">
                     <td className={TABLE_CELL}>
                       <Badge tone={STATUS_TONE[b.status] ?? 'slate'}>{b.status.replaceAll('_', ' ')}</Badge>
                     </td>
@@ -209,13 +209,13 @@ export default async function PaymentControlDetailPage({
                       {b.submittedAmountMinor ? (
                         <span className="font-mono text-xs">{formatMoneyMinor(b.submittedAmountMinor, 'ETB')}</span>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-ink-muted">—</span>
                       )}
                     </td>
                     <td className={TABLE_CELL}>
                       <span className="font-mono text-xs">{b.bankCode ?? '—'}</span>
                       {b.bankReference ? (
-                        <p className="text-[10px] text-slate-500">{b.bankReference}</p>
+                        <p className="text-[10px] text-ink-muted">{b.bankReference}</p>
                       ) : null}
                     </td>
                     <td className={TABLE_CELL}>{b.paidAt ? formatDateTime(b.paidAt) : '—'}</td>
@@ -228,7 +228,7 @@ export default async function PaymentControlDetailPage({
                           View screenshot
                         </a>
                       ) : (
-                        <span className="text-slate-400 text-xs">None</span>
+                        <span className="text-ink-muted text-xs">None</span>
                       )}
                     </td>
                     <td className={TABLE_CELL}>{formatDateTime(b.createdAt)}</td>
@@ -245,7 +245,7 @@ export default async function PaymentControlDetailPage({
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] border-collapse text-sm">
             <thead>
-              <tr className="border-b border-slate-100">
+              <tr className="border-b border-line">
                 <th className={TABLE_HEAD}>Type</th>
                 <th className={TABLE_HEAD}>Amount</th>
                 <th className={TABLE_HEAD}>Balance after</th>
@@ -253,12 +253,12 @@ export default async function PaymentControlDetailPage({
                 <th className={TABLE_HEAD}>Created</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-50">
+            <tbody className="divide-y divide-line">
               {d.creditLedger.length === 0 ? (
-                <tr><td colSpan={5} className={`${TABLE_CELL} text-slate-400 text-center py-8`}>No credit transactions.</td></tr>
+                <tr><td colSpan={5} className={`${TABLE_CELL} text-ink-muted text-center py-8`}>No credit transactions.</td></tr>
               ) : (
                 d.creditLedger.map((tx) => (
-                  <tr key={tx.id} className="hover:bg-slate-50/60">
+                  <tr key={tx.id} className="hover:bg-brand-mist/60">
                     <td className={TABLE_CELL}>
                       <span className="font-mono text-xs">{tx.type}</span>
                     </td>
@@ -271,7 +271,7 @@ export default async function PaymentControlDetailPage({
                       <span className="font-mono text-xs">{formatMoneyMinor(tx.balanceAfter, 'ETB')}</span>
                     </td>
                     <td className={TABLE_CELL}>
-                      <span className="text-xs text-slate-500">{tx.reason ?? '—'}</span>
+                      <span className="text-xs text-ink-muted">{tx.reason ?? '—'}</span>
                     </td>
                     <td className={TABLE_CELL}>{formatDateTime(tx.createdAt)}</td>
                   </tr>
