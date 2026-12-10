@@ -3349,6 +3349,146 @@ export class AdminService {
     return { removed: true, id: lead.id };
   }
 
+  /**
+   * Contact form inbox: newest first, with the unread, weekly and archived
+   * totals the console header cards need.
+   */
+  async getContactMessages(dto: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    status?: 'NEW' | 'READ' | 'ARCHIVED';
+  }) {
+    const page = dto.page ?? 1;
+    const pageSize = dto.pageSize ?? 25;
+    const search = dto.search?.trim();
+    const where: Prisma.ContactMessageWhereInput = {
+      ...(dto.status ? { status: dto.status } : {}),
+      ...(search
+        ? {
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { email: { contains: search, mode: 'insensitive' } },
+              { business: { contains: search, mode: 'insensitive' } },
+              { message: { contains: search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+
+    const now = new Date();
+    const todayStart = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
+    const weekAgo = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
+
+    const [messages, total, totalAll, unread, week, archived] = await Promise.all([
+      this.prisma.contactMessage.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.contactMessage.count({ where }),
+      this.prisma.contactMessage.count(),
+      this.prisma.contactMessage.count({ where: { status: 'NEW' } }),
+      this.prisma.contactMessage.count({ where: { createdAt: { gte: weekAgo } } }),
+      this.prisma.contactMessage.count({ where: { status: 'ARCHIVED' } }),
+    ]);
+
+    return {
+      messages,
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      stats: { total: totalAll, unread, week, archived },
+      generatedAt: now.toISOString(),
+    };
+  }
+
+  /** One contact message in full. */
+  async getContactMessage(id: string) {
+    const message = await this.prisma.contactMessage.findUnique({ where: { id } });
+    if (!message) throw new NotFoundException('Message not found.');
+    return message;
+  }
+
+  /** Move a message between unread, read and archived. */
+  async updateContactMessage(input: {
+    id: string;
+    status: 'NEW' | 'READ' | 'ARCHIVED';
+    actorUserId: string;
+    ip?: string;
+    userAgent?: string;
+  }) {
+    const existing = await this.prisma.contactMessage.findUnique({
+      where: { id: input.id },
+      select: { id: true, status: true },
+    });
+    if (!existing) throw new NotFoundException('Message not found.');
+
+    const now = new Date();
+    const data: Prisma.ContactMessageUpdateInput = { status: input.status };
+    if (input.status === 'NEW') {
+      data.readAt = null;
+      data.archivedAt = null;
+    } else if (input.status === 'READ') {
+      data.readAt = now;
+      data.archivedAt = null;
+    } else {
+      data.archivedAt = now;
+      if (existing.status === 'NEW') data.readAt = now;
+    }
+
+    const message = await this.prisma.contactMessage.update({
+      where: { id: existing.id },
+      data,
+    });
+
+    this.audit.log({
+      actorType: 'ADMIN',
+      actorUserId: input.actorUserId,
+      action: 'admin.contact_message.status',
+      targetType: 'contact_message',
+      targetId: message.id,
+      ip: input.ip,
+      userAgent: input.userAgent,
+      metadata: { from: existing.status, to: message.status },
+    });
+
+    return message;
+  }
+
+  /** Delete a contact message. The audit entry keeps metadata, never the body. */
+  async deleteContactMessage(input: {
+    id: string;
+    actorUserId: string;
+    ip?: string;
+    userAgent?: string;
+  }) {
+    const message = await this.prisma.contactMessage.findUnique({
+      where: { id: input.id },
+      select: { id: true, status: true, createdAt: true },
+    });
+    if (!message) throw new NotFoundException('Message not found.');
+
+    await this.prisma.contactMessage.delete({ where: { id: message.id } });
+
+    this.audit.log({
+      actorType: 'ADMIN',
+      actorUserId: input.actorUserId,
+      action: 'admin.contact_message.delete',
+      targetType: 'contact_message',
+      targetId: message.id,
+      ip: input.ip,
+      userAgent: input.userAgent,
+      metadata: { status: message.status, createdAt: message.createdAt },
+    });
+
+    return { removed: true, id: message.id };
+  }
+
   private async verifyIdToken(idToken: string): Promise<VerifiedGoogleIdentity> {
     let firebaseError: unknown;
 

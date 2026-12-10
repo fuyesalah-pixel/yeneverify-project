@@ -667,6 +667,39 @@ export interface WaitlistResponse {
   generatedAt: string;
 }
 
+// ── Public website contact messages ────────────────────────────────────────
+
+export type ContactMessageStatus = 'NEW' | 'READ' | 'ARCHIVED';
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  business: string | null;
+  message: string;
+  source: string | null;
+  ip: string | null;
+  status: ContactMessageStatus;
+  readAt: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+}
+
+export interface ContactMessagesResponse {
+  messages: ContactMessage[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  stats: {
+    total: number;
+    unread: number;
+    week: number;
+    archived: number;
+  };
+  generatedAt: string;
+}
+
 export interface PaymentInstructions {
   accountName: string;
   cbeAccountNumber: string;

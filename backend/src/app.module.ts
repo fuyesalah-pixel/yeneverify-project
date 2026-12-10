@@ -14,6 +14,7 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { AuditModule } from './audit/audit.module';
 import { WaitlistModule } from './waitlist/waitlist.module';
+import { ContactModule } from './contact/contact.module';
 import { GoogleAuthModule } from './google-auth/google-auth.module';
 import { TenantModule } from './tenant/tenant.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
@@ -92,6 +93,7 @@ import { buildLoggerOptions } from './common/logger/logger.config';
     HealthModule,
     AuthModule,
     WaitlistModule,
+    ContactModule,
     GoogleAuthModule,
     AuditModule,
     TenantModule,

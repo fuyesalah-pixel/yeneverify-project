@@ -30,6 +30,7 @@ export const NAV: NavGroup[] = [
   {
     group: 'Public website',
     items: [
+      { href: '/messages', label: 'Messages', icon: 'mail' },
       { href: '/website', label: 'Launch leads', icon: 'globe' },
       { href: '/notifications', label: 'Notifications', icon: 'bell' },
     ],

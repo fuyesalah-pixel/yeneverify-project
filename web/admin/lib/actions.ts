@@ -327,6 +327,57 @@ export async function removeWaitlistLead(formData: FormData): Promise<void> {
   redirect(withMessage(returnTo, 'notice', 'Lead removed from the launch waitlist.'));
 }
 
+const MESSAGE_STATUS_MESSAGES: Record<string, string> = {
+  NEW: 'Message marked as unread.',
+  READ: 'Message marked as read.',
+  ARCHIVED: 'Message archived.',
+};
+
+export async function updateContactMessage(formData: FormData): Promise<void> {
+  const id = String(formData.get('messageId') ?? '').trim();
+  const status = String(formData.get('status') ?? '');
+  const returnTo = safeReturnPath(formData.get('returnTo'), '/messages');
+
+  if (!MESSAGE_STATUS_MESSAGES[status]) {
+    redirect(withMessage(returnTo, 'error', 'Unknown message status.'));
+  }
+
+  const result = await mutate<{ id: string; status: string }>(
+    `/admin/messages/${id}`,
+    { status },
+    'PATCH',
+  );
+
+  if (!result.ok) {
+    redirect(withMessage(returnTo, 'error', result.message));
+  }
+
+  revalidatePath('/messages');
+  redirect(withMessage(returnTo, 'notice', MESSAGE_STATUS_MESSAGES[status]));
+}
+
+export async function deleteContactMessage(formData: FormData): Promise<void> {
+  const id = String(formData.get('messageId') ?? '').trim();
+  const returnTo = safeReturnPath(formData.get('returnTo'), '/messages');
+
+  if (!id) {
+    redirect(withMessage(returnTo, 'error', 'No message selected.'));
+  }
+
+  const result = await mutate<{ removed: boolean; id: string }>(
+    `/admin/messages/${id}`,
+    undefined,
+    'DELETE',
+  );
+
+  if (!result.ok) {
+    redirect(withMessage(returnTo, 'error', result.message));
+  }
+
+  revalidatePath('/messages');
+  redirect(withMessage('/messages', 'notice', 'Message deleted.'));
+}
+
 const FINGERPRINT = /^[0-9a-f]{64}$/i;
 
 export async function blockReceiptFingerprint(formData: FormData): Promise<void> {

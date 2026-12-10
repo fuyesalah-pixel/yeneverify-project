@@ -38,6 +38,10 @@
 // PATCH /api/v1/admin/config/payments
 // GET  /api/v1/admin/waitlist
 // DELETE /api/v1/admin/waitlist/:id
+// GET  /api/v1/admin/messages
+// GET  /api/v1/admin/messages/:id
+// PATCH /api/v1/admin/messages/:id
+// DELETE /api/v1/admin/messages/:id
 // ============================================================
 
 import {
@@ -123,6 +127,21 @@ const ListWaitlistDtoSchema = z.object({
   source: z.string().trim().max(60).optional(),
 });
 type ListWaitlistDto = z.infer<typeof ListWaitlistDtoSchema>;
+
+const CONTACT_MESSAGE_STATUSES = ['NEW', 'READ', 'ARCHIVED'] as const;
+
+const ListMessagesDtoSchema = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).optional().default(25),
+  search: z.string().trim().max(200).optional(),
+  status: z.enum(CONTACT_MESSAGE_STATUSES).optional(),
+});
+type ListMessagesDto = z.infer<typeof ListMessagesDtoSchema>;
+
+const UpdateMessageDtoSchema = z.object({
+  status: z.enum(CONTACT_MESSAGE_STATUSES),
+});
+type UpdateMessageDto = z.infer<typeof UpdateMessageDtoSchema>;
 
 const CreditMerchantsDtoSchema = z.object({
   page: z.coerce.number().int().min(1).optional().default(1),
@@ -907,6 +926,81 @@ export class AdminController {
     @Req() req: Request,
   ) {
     return this.admin.removeWaitlistLead({
+      id,
+      actorUserId: admin.id,
+      ip,
+      userAgent: req.headers['user-agent'],
+    });
+  }
+
+  // ── Public website messages ─────────────────────────────────────────────
+
+  /** Enquiries from the public contact form, newest first, with inbox totals. */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Get('messages')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Contact form messages (admin only)' })
+  @ApiResponse({ status: 200, description: 'Paginated messages with unread, weekly and archived totals' })
+  async getMessages(@Query(new ZodValidationPipe(ListMessagesDtoSchema)) dto: ListMessagesDto) {
+    return this.admin.getContactMessages(dto);
+  }
+
+  /** One contact message in full. */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Get('messages/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Contact message detail (admin only)' })
+  @ApiResponse({ status: 200, description: 'Message body and sender details' })
+  @ApiResponse({ status: 404, description: 'Message not found' })
+  async getMessage(@Param('id', new ParseUUIDPipe()) id: string) {
+    return this.admin.getContactMessage(id);
+  }
+
+  /** Move a message between unread, read and archived. Writes an ADMIN audit entry. */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Patch('messages/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Update a contact message status (admin only)' })
+  @ApiResponse({ status: 200, description: 'Status updated and audited' })
+  @ApiResponse({ status: 404, description: 'Message not found' })
+  async updateMessage(
+    @CurrentUser() admin: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodValidationPipe(UpdateMessageDtoSchema)) dto: UpdateMessageDto,
+    @Ip() ip: string,
+    @Req() req: Request,
+  ) {
+    return this.admin.updateContactMessage({
+      id,
+      status: dto.status,
+      actorUserId: admin.id,
+      ip,
+      userAgent: req.headers['user-agent'],
+    });
+  }
+
+  /** Delete a contact message. The audit entry never stores the body. */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Delete('messages/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Delete a contact message (admin only)' })
+  @ApiResponse({ status: 200, description: 'Message deleted and audited' })
+  @ApiResponse({ status: 404, description: 'Message not found' })
+  async deleteMessage(
+    @CurrentUser() admin: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Ip() ip: string,
+    @Req() req: Request,
+  ) {
+    return this.admin.deleteContactMessage({
       id,
       actorUserId: admin.id,
       ip,

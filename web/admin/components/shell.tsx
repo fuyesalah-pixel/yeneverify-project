@@ -132,7 +132,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <div className="rounded-2xl bg-brand-mist p-3">
             <p className="text-[11px] font-semibold text-ink">Public website</p>
             <p className="mt-0.5 text-[10px] leading-4 text-ink-muted">
-              Every waitlist request lands in Launch leads.
+              Contact enquiries land in Messages; waitlist signups in Launch leads.
             </p>
             <PublicSiteLink className="mt-2" />
           </div>

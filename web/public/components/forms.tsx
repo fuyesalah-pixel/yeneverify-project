@@ -154,36 +154,91 @@ export function WaitlistForm({
 }
 
 export function ContactForm() {
-  const [state, setState] = useState<'idle' | 'opened'>('idle');
-  const [href, setHref] = useState('');
+  const [state, setState] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+  const [fallbackHref, setFallbackHref] = useState('');
 
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     const name = String(data.get('name') ?? '').trim();
     const email = String(data.get('email') ?? '').trim();
     const business = String(data.get('business') ?? '').trim();
-    const message = String(data.get('message') ?? '').trim();
+    const body = String(data.get('message') ?? '').trim();
+
+    if (!emailPattern.test(email) || body.length < 5) {
+      setState('error');
+      setMessage('Add a valid email address and a slightly longer message.');
+      return;
+    }
+
+    setState('submitting');
+    setMessage('');
+
+    const result = await postJson<{ ok: boolean }>('/contact', {
+      name,
+      email,
+      business: business || undefined,
+      message: body,
+      source: 'contact-page',
+    });
+
+    if (result.ok) {
+      form.reset();
+      setState('success');
+      return;
+    }
 
     const subject = `Yene Verify enquiry from ${name || 'the website'}`;
-    const body = [
+    const mailBody = [
       `Name: ${name}`,
       `Email: ${email}`,
       business ? `Business: ${business}` : null,
       '',
-      message,
+      body,
     ]
       .filter(Boolean)
       .join('\n');
 
-    const mailto = `mailto:${site.supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setHref(mailto);
-    setState('opened');
-    window.location.href = mailto;
+    setFallbackHref(
+      `mailto:${site.supportEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailBody)}`,
+    );
+    setState('error');
+    setMessage(
+      result.status === 429
+        ? 'Too many messages sent from this network. Please try again shortly, or email us directly.'
+        : 'We could not send that automatically. Use the link below to email it instead.',
+    );
+  }
+
+  if (state === 'success') {
+    return (
+      <div className="card p-6 sm:p-8" role="status" aria-live="polite">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white">
+            <CheckIcon className="h-4 w-4" strokeWidth={2.6} />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-ink">Message received.</p>
+            <p className="mt-1 text-xs leading-5 text-ink-muted">
+              We have your message and will reply to the email you gave us within one business day.
+            </p>
+            <button
+              type="button"
+              onClick={() => setState('idle')}
+              className="btn btn-secondary btn-xs mt-4"
+            >
+              Send another message
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <form onSubmit={onSubmit} className="card p-6 sm:p-8" aria-label="Contact form">
+    <form onSubmit={onSubmit} className="card p-6 sm:p-8" aria-label="Contact form" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="contact-name" className="mb-1.5 block text-xs font-semibold text-ink">
@@ -230,21 +285,35 @@ export function ContactForm() {
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[11px] leading-4 text-ink-muted">
-          This opens your email app with the message ready to send.
+          We reply within one business day.
           <br />
           Prefer email? <a href={`mailto:${site.supportEmail}`} className="font-semibold text-brand-dark underline underline-offset-2">{site.supportEmail}</a>
         </p>
-        <button type="submit" className="btn btn-primary shrink-0">
-          <SendIcon className="h-4 w-4" />
-          Send message
+        <button type="submit" className="btn btn-primary shrink-0" disabled={state === 'submitting'}>
+          {state === 'submitting' ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
+              Sending…
+            </>
+          ) : (
+            <>
+              <SendIcon className="h-4 w-4" />
+              Send message
+            </>
+          )}
         </button>
       </div>
 
-      {state === 'opened' ? (
-        <div className="mt-4 rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900" role="status" aria-live="polite">
-          <p className="font-semibold">Your email app should be opening.</p>
-          <p className="mt-1 text-xs leading-5 text-brand-900/70">
-            If it did not open, use this link: <a href={href} className="font-semibold underline underline-offset-2">send the message</a>.
+      {state === 'error' ? (
+        <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+          <p className="font-semibold">Message not sent.</p>
+          <p className="mt-1 text-xs leading-5">
+            {message}{' '}
+            {fallbackHref ? (
+              <a href={fallbackHref} className="font-semibold underline underline-offset-2">
+                Open the email instead
+              </a>
+            ) : null}
           </p>
         </div>
       ) : null}

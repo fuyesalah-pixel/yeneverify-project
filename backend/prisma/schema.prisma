@@ -962,3 +962,24 @@ model WaitlistEmail {
   @@index([createdAt(sort: Desc)])
   @@map("waitlist_emails")
 }
+
+/// Enquiries submitted through the public contact form.
+/// One row per message; status is NEW, READ or ARCHIVED.
+model ContactMessage {
+  id         String    @id @db.Uuid
+  name       String
+  email      String
+  business   String?
+  message    String
+  source     String?
+  ip         String?   @db.Inet
+  status     String    @default("NEW")
+  readAt     DateTime? @map("read_at") @db.Timestamptz(6)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([email])
+  @@index([createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("contact_messages")
+}
