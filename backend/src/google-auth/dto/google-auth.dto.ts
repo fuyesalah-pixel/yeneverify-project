@@ -42,7 +42,9 @@ export const GoogleOnboardDtoSchema = GoogleIdTokenDtoSchema.extend({
     .string()
     .regex(/^\+251[79]\d{8}$/, 'Invalid Ethiopian phone number format')
     .optional(),
-  fullName: z.string().min(1, 'fullName is required'),
+  // Optional: the mobile can auto-onboard using the Google profile name.
+  // The service falls back to the verified Google token name when blank.
+  fullName: z.string().trim().max(120).optional().default(''),
   device: DeviceInfoSchema,
 });
 

@@ -613,6 +613,103 @@ class AppLocalizationsEn extends AppLocalizations {
       'Complete more verifications to unlock insights.';
 
   @override
+  String get insightsTabOverview => 'Overview';
+
+  @override
+  String get insightsTabTrends => 'Trends';
+
+  @override
+  String get insightsTabProducts => 'Products';
+
+  @override
+  String get insightsTabTips => 'Tips';
+
+  @override
+  String get insightsMerchantOnlyTitle => 'Insights are for business owners';
+
+  @override
+  String get insightsMerchantOnlyBody =>
+      'Use the business owner account to see sales analytics.';
+
+  @override
+  String get insightsVerifications => 'Verifications';
+
+  @override
+  String get insightsTotalAmount => 'Total amount';
+
+  @override
+  String get insightsAvgTransaction => 'Avg / tx';
+
+  @override
+  String get insightsSenders => 'Senders';
+
+  @override
+  String get insightsCurrentPeriod => 'This period';
+
+  @override
+  String get insightsPreviousPeriod => 'Previous period';
+
+  @override
+  String get insightsTopProducts => 'Top products';
+
+  @override
+  String get insightsProductsSubtitle => 'Ranked by verified amount';
+
+  @override
+  String get insightsProductsEmpty => 'No product data yet';
+
+  @override
+  String get insightsUnlabeledProduct => 'Unlabelled';
+
+  @override
+  String insightsVerificationCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count verifications',
+      one: '1 verification',
+      zero: 'No verifications',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightsShare(String percent) {
+    return '$percent% of total';
+  }
+
+  @override
+  String get insightsBestMonths => 'Best months';
+
+  @override
+  String insightsTopHour(int hour) {
+    return 'Busiest hour: $hour:00';
+  }
+
+  @override
+  String get insightsPeakHoursSubtitle => 'Verified volume by hour';
+
+  @override
+  String get insightsBestDaysSubtitle => 'Verified volume by weekday';
+
+  @override
+  String get insightsAnomaliesEmpty => 'No unusual activity detected.';
+
+  @override
+  String get insightsRecommendationsEmpty => 'No recommendations right now.';
+
+  @override
+  String get insightsAnomalySpike => 'Unusual spike';
+
+  @override
+  String get insightsAnomalyDrop => 'Unusual drop';
+
+  @override
+  String insightsAnomalyZScore(String score) {
+    return 'Z-score $score';
+  }
+
+  @override
   String trendUp(String percent, String period) {
     return '+$percent% vs last $period';
   }
@@ -1765,15 +1862,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get googleSignInLoading => 'Signing in with Google…';
 
   @override
-  String get googlePairPhoneTitle => 'Pair your phone';
+  String get googlePairPhoneTitle => 'Complete your profile';
 
   @override
   String get googlePairPhoneSubtitle =>
-      'Link your Ethiopian phone number to your Google account';
+      'You\'re almost in';
 
   @override
   String get googlePairPhoneBody =>
-      'Enter your phone number and full name to complete signup.';
+      'Your Google account is ready. Add a phone number if you want, or skip for now ? you can always add it later.';
 
   @override
   String get googlePairPhoneButton => 'Continue';
@@ -1943,4 +2040,268 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fingerprintNeedsPin =>
       'Set and save a PIN before enabling fingerprint unlock.';
+
+  @override
+  String get onboardingWizardTitle => 'Set up your business';
+
+  @override
+  String get onboardingStepBusiness => 'Business';
+
+  @override
+  String get onboardingStepAccounts => 'Bank accounts';
+
+  @override
+  String get onboardingStepPlan => 'Plan';
+
+  @override
+  String onboardingStepOf(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get onboardingBusinessStepTitle => 'Tell us about your business';
+
+  @override
+  String get onboardingBusinessStepSubtitle =>
+      'This is the name your team and customers will see.';
+
+  @override
+  String get onboardingAccountsStepTitle => 'Add your bank accounts';
+
+  @override
+  String get onboardingAccountsStepSubtitle =>
+      'Add the accounts you use to receive customer payments. You can add more later.';
+
+  @override
+  String get onboardingAccountsHint =>
+      'Select a bank to add its account number.';
+
+  @override
+  String get onboardingPlanTitle => 'Choose how you\'ll start';
+
+  @override
+  String get onboardingPlanSubtitle =>
+      'Start free today, or activate a paid plan with a payment receipt.';
+
+  @override
+  String get onboardingPlanFreeTitle => 'Free';
+
+  @override
+  String get onboardingPlanFreeBody =>
+      '10 verifications included. Upgrade whenever you\'re ready.';
+
+  @override
+  String get onboardingPlanFreePrice => 'Free';
+
+  @override
+  String get onboardingPlanPaidBody =>
+      'You\'ll see our payment account and upload your receipt on the next screen.';
+
+  @override
+  String get onboardingPlanPopular => 'Recommended';
+
+  @override
+  String get onboardingContinue => 'Continue';
+
+  @override
+  String get onboardingBack => 'Back';
+
+  @override
+  String get onboardingStartFree => 'Start with Free';
+
+  @override
+  String get onboardingContinueToPayment => 'Continue to payment';
+
+  @override
+  String get onboardingPreparingPayment => 'Preparing your payment details…';
+
+  @override
+  String get onboardingPlanUnavailable =>
+      'Paid plans are unavailable right now. You can still start free and upgrade later.';
+
+  @override
+  String get floatingAssistantTitle => 'Floating assistant';
+
+  @override
+  String get floatingAssistantBody =>
+      'Scan or upload receipts from any app, even when Yene Verify is closed.';
+
+  @override
+  String get floatingAssistantActive => 'Active';
+
+  @override
+  String get floatingAssistantInactive => 'Off';
+
+  @override
+  String get floatingAssistantPermissionHint =>
+      'Allow display over other apps to show the assistant bubble.';
+
+  @override
+  String get floatingAssistantNotificationsHint =>
+      'Allow notifications so Android can keep the assistant running.';
+
+  @override
+  String get floatingAssistantEnableFailed =>
+      'Couldn\'t start the assistant. Check overlay and notification permissions.';
+
+  @override
+  String get floatingAssistantSettings => 'Open settings';
+
+  @override
+  String get floatingAssistantScan => 'Scan receipt';
+
+  @override
+  String get floatingAssistantUpload => 'Upload image';
+
+  @override
+  String get floatingAssistantBubbleLabel => 'Yene Verify assistant';
+
+  @override
+  String get floatingAssistantServiceTitle => 'Yene Verify assistant';
+
+  @override
+  String get floatingAssistantServiceBody =>
+      'Tap the bubble to scan or upload a receipt.';
+
+  @override
+  String get floatingAssistantTurnOff => 'Turn off';
+
+  @override
+  String get floatingAssistantPopupTitle => 'Yene Verify';
+
+  @override
+  String get dashboardQuickBulkTitle => 'Bulk verify';
+
+  @override
+  String get bulkSelectTitle => 'Select receipts';
+
+  @override
+  String get bulkSelectSubtitle =>
+      'Choose receipt images to verify in a batch.';
+
+  @override
+  String bulkSelectLimitHint(int max, int batch) {
+    return 'Up to $max receipts · processed $batch at a time';
+  }
+
+  @override
+  String get bulkSelectPrompt => 'Add receipt images';
+
+  @override
+  String get bulkSelectHint =>
+      'Pick screenshots or photos of your payment receipts.';
+
+  @override
+  String get bulkSelectButton => 'Choose images';
+
+  @override
+  String get bulkUploadTitle => 'Uploading receipts';
+
+  @override
+  String get bulkUnexpectedError =>
+      'Something went wrong while processing this batch.';
+
+  @override
+  String get bulkUploaded => 'Uploaded';
+
+  @override
+  String bulkUploadingCurrent(int current, int total) {
+    return 'Uploading $current of $total';
+  }
+
+  @override
+  String get bulkUploadingSubtitle => 'Keep the app open while images upload.';
+
+  @override
+  String get bulkSubmittingTitle => 'Starting verification';
+
+  @override
+  String bulkSubmittingBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count receipts',
+      one: '1 receipt',
+    );
+    return '$_temp0 submitted for verification';
+  }
+
+  @override
+  String get bulkProgress => 'Verified';
+
+  @override
+  String bulkCompletedOfTotal(int completed, int total) {
+    return '$completed of $total verified';
+  }
+
+  @override
+  String get bulkProcessingSubtitle =>
+      'We are verifying your receipts. This can take a few minutes.';
+
+  @override
+  String get bulkProcessingTitle => 'Verifying in batches of 10';
+
+  @override
+  String get bulkTotal => 'Total receipts';
+
+  @override
+  String get bulkVerified => 'Verified';
+
+  @override
+  String get bulkFake => 'Fake';
+
+  @override
+  String get bulkDuplicate => 'Duplicate';
+
+  @override
+  String get bulkNeedsReview => 'Needs review';
+
+  @override
+  String get bulkError => 'Errors';
+
+  @override
+  String get bulkReal => 'Real';
+
+  @override
+  String get bulkFakeLabel => 'Fake';
+
+  @override
+  String get bulkDuplicateLabel => 'Duplicate';
+
+  @override
+  String get bulkDownloadPdf => 'Download PDF report';
+
+  @override
+  String get bulkNewJob => 'Start new batch';
+
+  @override
+  String get bulkPdfSaved => 'PDF report saved';
+
+  @override
+  String get bulkPdfFailed => 'Could not download the PDF report.';
+
+  @override
+  String get bulkErrorTitle => 'Bulk verification stopped';
+
+  @override
+  String get bulkErrorTooMany =>
+      'You can verify up to 1,000 receipts at a time.';
+
+  @override
+  String get bulkErrorUpload =>
+      'An image could not be uploaded. Check your connection and try again.';
+
+  @override
+  String get bulkErrorSubmit =>
+      'The batch could not be submitted. Please try again.';
+
+  @override
+  String get bulkErrorProgress => 'Lost track of this batch. Please try again.';
+
+  @override
+  String get bulkErrorResults =>
+      'The results could not be loaded. Please try again.';
+
+  @override
+  String get bulkErrorGeneric => 'Bulk verification could not be completed.';
 }

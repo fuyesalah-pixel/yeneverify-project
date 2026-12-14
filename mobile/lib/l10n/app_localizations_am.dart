@@ -596,6 +596,102 @@ class AppLocalizationsAm extends AppLocalizations {
   String get noInsightsBody => 'ግንዛቤዎችን ለማግኘት ተጨማሪ ማረጋገጫዎችን ያጠናቅቁ።';
 
   @override
+  String get insightsTabOverview => 'አጠቃላይ እይታ';
+
+  @override
+  String get insightsTabTrends => 'አዝማሚያዎች';
+
+  @override
+  String get insightsTabProducts => 'ሸቀጦች';
+
+  @override
+  String get insightsTabTips => 'ምክሮች';
+
+  @override
+  String get insightsMerchantOnlyTitle => 'ግንዛቤዎች ለንግድ ባለቤቶች ብቻ ናቸው';
+
+  @override
+  String get insightsMerchantOnlyBody =>
+      'የሽያጭ ግንዛቤዎችን ለማየት የንግድ ባለቤት መለያ ይጠቀሙ።';
+
+  @override
+  String get insightsVerifications => 'ማረጋገጫዎች';
+
+  @override
+  String get insightsTotalAmount => 'ጠቅላላ መጠን';
+
+  @override
+  String get insightsAvgTransaction => 'አማካይ/ግብይት';
+
+  @override
+  String get insightsSenders => 'ላኪዎች';
+
+  @override
+  String get insightsCurrentPeriod => 'ይህ ወቅት';
+
+  @override
+  String get insightsPreviousPeriod => 'ቀዳሚ ወቅት';
+
+  @override
+  String get insightsTopProducts => 'ከፍተኛ ሸቀጦች';
+
+  @override
+  String get insightsProductsSubtitle => 'በተረጋገጠ መጠን የተደረደሩ';
+
+  @override
+  String get insightsProductsEmpty => 'እስካሁን የሸቀጥ ዳታ የለም';
+
+  @override
+  String get insightsUnlabeledProduct => 'ያልተለየ';
+
+  @override
+  String insightsVerificationCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ማረጋገጫዎች',
+      zero: 'ማረጋገጫ የለም',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String insightsShare(String percent) {
+    return 'ከጠቅላላው $percent%';
+  }
+
+  @override
+  String get insightsBestMonths => 'ምርጥ ወራቶች';
+
+  @override
+  String insightsTopHour(int hour) {
+    return 'በብዛት የሚበዛው ሰዓት፡ $hour:00';
+  }
+
+  @override
+  String get insightsPeakHoursSubtitle => 'በሰዓት የተረጋገጠ መጠን';
+
+  @override
+  String get insightsBestDaysSubtitle => 'በሳምንታዊ ቀን የተረጋገጠ መጠን';
+
+  @override
+  String get insightsAnomaliesEmpty => 'ያልተለመደ እንቅስቃሴ አልተገኘም።';
+
+  @override
+  String get insightsRecommendationsEmpty => 'አሁን ምክር የለም።';
+
+  @override
+  String get insightsAnomalySpike => 'ያልተለመደ ጭማሪ';
+
+  @override
+  String get insightsAnomalyDrop => 'ያልተለመደ ቅናሽ';
+
+  @override
+  String insightsAnomalyZScore(String score) {
+    return 'Z-ውጤት $score';
+  }
+
+  @override
   String trendUp(String percent, String period) {
     return '+$percent% ካለፈው $period ጋር ሲነጻጸር';
   }
@@ -1721,15 +1817,15 @@ class AppLocalizationsAm extends AppLocalizations {
   String get googleSignInLoading => 'በGoogle መግባት…';
 
   @override
-  String get googlePairPhoneTitle => 'ስልክዎን ያገናኙ';
+  String get googlePairPhoneTitle => '?????? ?????';
 
   @override
   String get googlePairPhoneSubtitle =>
-      'የGoogle መለያዎን ከየተማ የኢትዮጵያ ስልክ ቁጥሩን ያገናኙ';
+      '?? ??? ????';
 
   @override
   String get googlePairPhoneBody =>
-      'ስልክ ቁጥሩን እና ሙሉ ስምዎን ያስገቡ እና መመዝገብዎን ያደረግቡ።';
+      '?Google ???? ??? ??? ???? ??? ??? ??? ??? ??? ???? ? ??? ??? ?????';
 
   @override
   String get googlePairPhoneButton => 'ቀጥል';
@@ -1895,4 +1991,258 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get fingerprintNeedsPin => 'የጣት አሻራ ከማንቃት በፊት PIN ያዘጋጁ እና ያስቀምጡ።';
+
+  @override
+  String get onboardingWizardTitle => 'ንግድዎን ያዘጋጁ';
+
+  @override
+  String get onboardingStepBusiness => 'ንግድ';
+
+  @override
+  String get onboardingStepAccounts => 'የባንክ ሂሳቦች';
+
+  @override
+  String get onboardingStepPlan => 'እቅድ';
+
+  @override
+  String onboardingStepOf(int current, int total) {
+    return 'ደረጃ $current ከ $total';
+  }
+
+  @override
+  String get onboardingBusinessStepTitle => 'ስለ ንግድዎ ይንገሩን';
+
+  @override
+  String get onboardingBusinessStepSubtitle => 'ይህ ቡድንዎ እና ደንበኞችዎ የሚያዩት ስም ነው።';
+
+  @override
+  String get onboardingAccountsStepTitle => 'የባንክ ሂሳቦችዎን ያክሉ';
+
+  @override
+  String get onboardingAccountsStepSubtitle =>
+      'የደንበኛ ክፍያዎችን የሚቀበሉባቸውን ሂሳቦች ያክሉ። በኋላ መጨመርም ይችላሉ።';
+
+  @override
+  String get onboardingAccountsHint => 'የሂሳብ ቁጥሩን ለመጨመር ባንክ ይምረጡ።';
+
+  @override
+  String get onboardingPlanTitle => 'እንዴት መጀመር እንደሚፈልጉ ይምረጡ';
+
+  @override
+  String get onboardingPlanSubtitle =>
+      'ዛሬ በነጻ ይጀምሩ ወይም የክፍያ ደረሰኝ በመስቀል የሚከፈልበትን እቅድ ያንቁ።';
+
+  @override
+  String get onboardingPlanFreeTitle => 'ነጻ';
+
+  @override
+  String get onboardingPlanFreeBody => '10 ማረጋገጫዎች ተካተዋል። ዝግጁ ሲሆኑ ያሳድጉ።';
+
+  @override
+  String get onboardingPlanFreePrice => 'ነጻ';
+
+  @override
+  String get onboardingPlanPaidBody =>
+      'የእኛን የክፍያ ሂሳብ ያዩና ደረሰኝዎን በሚቀጥለው ገጽ ይስቀሉ።';
+
+  @override
+  String get onboardingPlanPopular => 'የሚመከር';
+
+  @override
+  String get onboardingContinue => 'ቀጥል';
+
+  @override
+  String get onboardingBack => 'ተመለስ';
+
+  @override
+  String get onboardingStartFree => 'በነጻ ጀምር';
+
+  @override
+  String get onboardingContinueToPayment => 'ወደ ክፍያ ቀጥል';
+
+  @override
+  String get onboardingPreparingPayment => 'የክፍያ መረጃዎን በማዘጋጀት ላይ…';
+
+  @override
+  String get onboardingPlanUnavailable =>
+      'የሚከፈልባቸው እቅዶች አሁን አይገኙም። በነጻ መጀመርና በኋላ ማሳደግ ይችላሉ።';
+
+  @override
+  String get floatingAssistantTitle => 'ተንቀሳቃሽ ረዳት';
+
+  @override
+  String get floatingAssistantBody =>
+      'ከየትኛውም መተግበሪያ ደረሰኝ ይቃኙ ወይም ይስቀሉ፤ Yene Verify ተዘግቶም ቢሆን።';
+
+  @override
+  String get floatingAssistantActive => 'ንቁ';
+
+  @override
+  String get floatingAssistantInactive => 'ጠፍቷል';
+
+  @override
+  String get floatingAssistantPermissionHint =>
+      'ረዳቱ እንዲታይ በሌሎች መተግበሪያዎች ላይ እንዲታይ ፍቃድ ይስጡ።';
+
+  @override
+  String get floatingAssistantNotificationsHint =>
+      'Android ረዳቱን እንዲያስቀጥል ማሳወቂያዎችን ይፍቀዱ።';
+
+  @override
+  String get floatingAssistantEnableFailed =>
+      'ረዳቱን ማስጀመር አልተቻለም። የማሳያ እና የማሳወቂያ ፍቃዶችን ያረጋግጡ።';
+
+  @override
+  String get floatingAssistantSettings => 'ቅንብሮችን ክፈት';
+
+  @override
+  String get floatingAssistantScan => 'ደረሰኝ ቃኝ';
+
+  @override
+  String get floatingAssistantUpload => 'ምስል ስቀል';
+
+  @override
+  String get floatingAssistantBubbleLabel => 'የYene Verify ረዳት';
+
+  @override
+  String get floatingAssistantServiceTitle => 'የYene Verify ረዳት';
+
+  @override
+  String get floatingAssistantServiceBody => 'ደረሰኝ ለመቃኘት ወይም ለመስቀል አረፋውን ይንኩ።';
+
+  @override
+  String get floatingAssistantTurnOff => 'አጥፋ';
+
+  @override
+  String get floatingAssistantPopupTitle => 'Yene Verify';
+
+  @override
+  String get dashboardQuickBulkTitle => 'በቡድን አረጋግጥ';
+
+  @override
+  String get bulkSelectTitle => 'ደረሰኞችን ይምረጡ';
+
+  @override
+  String get bulkSelectSubtitle => 'በአንድ ጊዜ ለማረጋገጥ የደረሰኝ ምስሎችን ይምረጡ።';
+
+  @override
+  String bulkSelectLimitHint(int max, int batch) {
+    return 'እስከ $max ደረሰኞች · $batch በአንድ ጊዜ ይሠራባቸዋል';
+  }
+
+  @override
+  String get bulkSelectPrompt => 'የደረሰኝ ምስሎችን ያክሉ';
+
+  @override
+  String get bulkSelectHint => 'የክፍያ ደረሰኞችዎን ስክሪንሾች ወይም ፎቶዎች ይምረጡ።';
+
+  @override
+  String get bulkSelectButton => 'ምስሎችን ይምረጡ';
+
+  @override
+  String get bulkUploadTitle => 'ደረሰኞች በመስቀል ላይ';
+
+  @override
+  String get bulkUnexpectedError => 'ይህን ስብስብ ሲያካሂድ ስህተት ተከስቷል።';
+
+  @override
+  String get bulkUploaded => 'ተሰቅሏል';
+
+  @override
+  String bulkUploadingCurrent(int current, int total) {
+    return '$current ከ $total በመስቀል ላይ';
+  }
+
+  @override
+  String get bulkUploadingSubtitle => 'ምስሎች እስኪሰቀሉ መተግበሪያውን ክፍት ያድርጉ።';
+
+  @override
+  String get bulkSubmittingTitle => 'ማረጋገጫ በመጀመር ላይ';
+
+  @override
+  String bulkSubmittingBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ደረሰኞች',
+      one: '1 ደረሰኝ',
+    );
+    return '$_temp0 ለማረጋገጥ ተልኳል';
+  }
+
+  @override
+  String get bulkProgress => 'የተረጋገጠ';
+
+  @override
+  String bulkCompletedOfTotal(int completed, int total) {
+    return '$completed ከ $total ተረጋግጧል';
+  }
+
+  @override
+  String get bulkProcessingSubtitle =>
+      'ደረሰኞችዎን በማረጋገጥ ላይ ነን። ጥቂት ደቂቃዎች ሊወስድ ይችላል።';
+
+  @override
+  String get bulkProcessingTitle => 'በ10 አንድ ስብስብ በማረጋገጥ ላይ';
+
+  @override
+  String get bulkTotal => 'ጠቅላላ ደረሰኞች';
+
+  @override
+  String get bulkVerified => 'የተረጋገጠ';
+
+  @override
+  String get bulkFake => 'ሐሰተኛ';
+
+  @override
+  String get bulkDuplicate => 'ተደጋጋሚ';
+
+  @override
+  String get bulkNeedsReview => 'ግምገማ ይፈልጋል';
+
+  @override
+  String get bulkError => 'ስህተቶች';
+
+  @override
+  String get bulkReal => 'እውነተኛ';
+
+  @override
+  String get bulkFakeLabel => 'ሐሰተኛ';
+
+  @override
+  String get bulkDuplicateLabel => 'ተደጋጋሚ';
+
+  @override
+  String get bulkDownloadPdf => 'የPDF ሪፖርት ያውርዱ';
+
+  @override
+  String get bulkNewJob => 'አዲስ ስብስብ ይጀምሩ';
+
+  @override
+  String get bulkPdfSaved => 'የPDF ሪፖርት ተቀምጧል';
+
+  @override
+  String get bulkPdfFailed => 'የPDF ሪፖርቱን ማውረድ አልተቻለም።';
+
+  @override
+  String get bulkErrorTitle => 'የጅምላ ማረጋገጫ ቆሟል';
+
+  @override
+  String get bulkErrorTooMany => 'በአንድ ጊዜ እስከ 1,000 ደረሰኞች ማረጋገጥ ይችላሉ።';
+
+  @override
+  String get bulkErrorUpload =>
+      'አንድ ምስል መስቀል አልተቻለም። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።';
+
+  @override
+  String get bulkErrorSubmit => 'ስብስቡን መላክ አልተቻለም። እባክዎ እንደገና ይሞክሩ።';
+
+  @override
+  String get bulkErrorProgress => 'የስብስቡን ሂደት ማሳወቅ አልተቻለም። እባክዎ እንደገና ይሞክሩ።';
+
+  @override
+  String get bulkErrorResults => 'ውጤቶቹን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ።';
+
+  @override
+  String get bulkErrorGeneric => 'የጅምላ ማረጋገጫውን ማጠናቀቅ አልተቻለም።';
 }

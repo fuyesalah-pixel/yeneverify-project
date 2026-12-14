@@ -15,6 +15,8 @@ import { AuditService } from '../audit/audit.service';
 import { RedisService } from '../redis/redis.service';
 import { DevicePlatform, type User } from '@prisma/client';
 import { FIREBASE_ADMIN } from '../common/firebase/firebase-admin.provider';
+import { AppError } from '../common/errors/app-error';
+import { ERROR_CODES } from '../common/constants/error-codes';
 import {
   GoogleAlreadyPairedError,
   GoogleAlreadyLinkedError,
@@ -126,7 +128,7 @@ export class GoogleAuthService {
         userAgent,
         metadata: { reason: 'banned', email: decoded.email },
       });
-      throw new Error('account banned');
+      throw new AppError(ERROR_CODES.AUTH_ACCOUNT_BANNED, 'This account has been suspended.', 403);
     }
 
     const device = await this.deviceService.resolveOrCreate(
@@ -173,7 +175,9 @@ export class GoogleAuthService {
 
   /**
    * First-time Google signup + optional phone pairing.
-   * Public endpoint. Creates user, optionally pairs phone, tracks device, issues tokens.
+   * Public endpoint. Creates or reuses a Google-linked user, optionally pairs
+   * a phone, tracks the device, and issues tokens. Idempotent for an already
+   * registered Google user so a returning user never gets stuck on onboarding.
    */
   async onboard(dto: {
     idToken: string;
@@ -189,7 +193,7 @@ export class GoogleAuthService {
     ip?: string;
     userAgent?: string;
   }): Promise<GoogleSessionResult> {
-    const { idToken, fullName, device, ip, userAgent } = dto;
+    const { idToken, device, ip, userAgent } = dto;
     const rawPhone = dto.phone?.trim();
     const normalizedPhone = rawPhone ? this.normalizePhone(rawPhone) : null;
 
@@ -215,7 +219,12 @@ export class GoogleAuthService {
       throw new GoogleEmailUnverifiedError();
     }
 
-    // ── Device constraint: max 2 accounts per device fingerprint ──
+    const resolvedName = (dto.fullName || '').trim() ||
+      (decoded.name || '').trim() ||
+      (decoded.email ? decoded.email.split('@')[0] : '') ||
+      'User';
+
+    // -- Device constraint: max 2 accounts per device fingerprint --
     const existingPairs = await this.prisma.userDevice.findMany({
       where: { deviceFingerprint: device.fingerprint },
       include: { user: { select: { phone: true, phonePairedAt: true } } },
@@ -245,62 +254,77 @@ export class GoogleAuthService {
       throw new DeviceLimitPairsError(existingPhones);
     }
 
-    // ── Phone uniqueness: phone already paired to another user ──
+    // -- Phone uniqueness: phone already paired to another user --
     let userByPhone = null;
     if (normalizedPhone) {
       userByPhone = await this.prisma.user.findUnique({
         where: { phone: normalizedPhone },
       });
       if (userByPhone && userByPhone.phonePairedAt !== null) {
-        throw new PhoneAlreadyPairedError();
+        // Allow the same user re-onboarding with their own phone.
+        if (!userByGoogle || userByPhone.id !== userByGoogle.id) {
+          throw new PhoneAlreadyPairedError();
+        }
       }
     }
 
-    // ── Google UID uniqueness ──
-    if (
-      userByGoogle &&
-      userByGoogle.phonePairedAt !== null &&
-      (!normalizedPhone || userByGoogle.phone === normalizedPhone)
-    ) {
-      throw new GoogleAlreadyPairedError();
-    }
-
-    // ── Create or update user ──
+    // -- Google UID uniqueness / idempotent re-onboard --
+    // If the Google account already exists, treat this as a sign-in-style
+    // onboard (idempotent). This keeps already-registered users out of any
+    // blocking "pairing" loop.
     let user;
-    if (normalizedPhone && userByPhone) {
-      // User exists with this phone but not yet paired (phonePairedAt null)
+    if (userByGoogle) {
+      if (
+        normalizedPhone &&
+        userByGoogle.phonePairedAt &&
+        userByGoogle.phone !== normalizedPhone
+      ) {
+        // Google account is already bound to a different phone; do not
+        // silently rebind. Treat as already paired.
+        throw new GoogleAlreadyPairedError();
+      }
+      // If a different, unpaired phone record exists, prefer the existing
+      // Google user and only attach the phone when it's free or belongs to
+      // this same user.
+      const canAttachPhone =
+        !!normalizedPhone &&
+        !userByGoogle.phonePairedAt &&
+        (!userByPhone || userByPhone.id === userByGoogle.id);
+      const pairingPhone = canAttachPhone
+        ? { phone: normalizedPhone, phonePairedAt: new Date() }
+        : {};
+      user = await this.prisma.user.update({
+        where: { id: userByGoogle.id },
+        data: {
+          ...pairingPhone,
+          googleEmail: decoded.email ?? userByGoogle.googleEmail,
+          googleLinkedAt: userByGoogle.googleLinkedAt ?? new Date(),
+          fullName: resolvedName || userByGoogle.fullName,
+        },
+      });
+    } else if (normalizedPhone && userByPhone) {
+      // Phone exists (not paired). If it was already linked to a different
+      // Google account, refuse to overwrite that link.
+      if (userByPhone.googleUid && userByPhone.googleUid !== decoded.sub) {
+        throw new PhoneAlreadyPairedError();
+      }
       user = await this.prisma.user.update({
         where: { id: userByPhone.id },
         data: {
           googleUid: decoded.sub,
           googleEmail: decoded.email,
           googleLinkedAt: new Date(),
-          phonePairedAt: new Date(),
-          fullName,
-        },
-      });
-    } else if (userByGoogle) {
-      // Existing Google user: pair phone if provided, otherwise keep as-is.
-      const pairingPhone =
-        normalizedPhone && !userByGoogle.phonePairedAt
-          ? { phone: normalizedPhone, phonePairedAt: new Date() }
-          : {};
-      user = await this.prisma.user.update({
-        where: { id: userByGoogle.id },
-        data: {
-          ...pairingPhone,
-          googleEmail: decoded.email,
-          googleLinkedAt: new Date(),
-          fullName,
+          phonePairedAt: userByPhone.phonePairedAt ?? new Date(),
+          fullName: resolvedName || userByPhone.fullName,
         },
       });
     } else {
-      // Brand new user
+      // Brand new user (phone is optional for first-time Google signup).
       user = await this.prisma.user.create({
         data: {
           id: crypto.randomUUID(),
           phone: normalizedPhone,
-          fullName,
+          fullName: resolvedName,
           role: 'MERCHANT',
           status: 'ACTIVE',
           phonePairedAt: normalizedPhone ? new Date() : null,
@@ -322,10 +346,10 @@ export class GoogleAuthService {
         userAgent,
         metadata: { reason: 'banned', email: decoded.email },
       });
-      throw new Error('account banned');
+      throw new AppError(ERROR_CODES.AUTH_ACCOUNT_BANNED, 'This account has been suspended.', 403);
     }
 
-    // ── Create or refresh user-device pairing ──
+    // -- Create or refresh user-device pairing --
     await this.prisma.userDevice.upsert({
       where: {
         userId_deviceFingerprint: {
@@ -344,7 +368,7 @@ export class GoogleAuthService {
       },
     });
 
-    // ── Ensure a Device row exists for session FK ──
+    // -- Ensure a Device row exists for session FK --
     const deviceRecord = await this.prisma.device.findFirst({
       where: {
         userId: user.id,
@@ -368,7 +392,7 @@ export class GoogleAuthService {
       deviceId = created.id;
     }
 
-    // ── Issue tokens ──
+    // -- Issue tokens --
     const { sessionId, rawRefreshToken } = await this.sessionService.createSession(
       user.id,
       deviceId,
@@ -393,7 +417,7 @@ export class GoogleAuthService {
       userAgent,
       metadata: {
         email: decoded.email,
-        phone: normalizedPhone,
+        phone: user.phone ?? null,
         deviceId,
         deviceFingerprint: device.fingerprint,
       },
@@ -460,7 +484,7 @@ export class GoogleAuthService {
         userAgent,
         metadata: { reason: 'banned', email: decoded.email },
       });
-      throw new Error('account banned');
+      throw new AppError(ERROR_CODES.AUTH_ACCOUNT_BANNED, 'This account has been suspended.', 403);
     }
 
     // ── Device constraint ──
@@ -473,14 +497,14 @@ export class GoogleAuthService {
       },
     });
 
-    if (existingPair) {
-      // Device already paired to this user — update last active
+        if (existingPair) {
+      // Device already paired to this user ? update last active
       await this.prisma.userDevice.update({
         where: { id: existingPair.id },
         data: { lastActiveAt: new Date() },
       });
     } else {
-      // New device for this user — check device-level limit
+      // New device for this user ? check device-level limit
       const devicePairCount = await this.prisma.userDevice.count({
         where: { deviceFingerprint: device.fingerprint },
       });
@@ -514,40 +538,33 @@ export class GoogleAuthService {
           lastActiveAt: new Date(),
         },
       });
-
-      // Ensure a Device row exists for session FK
-      const deviceRecord = await this.prisma.device.findFirst({
-        where: {
-          userId: user.id,
-          deviceFingerprint: device.fingerprint,
-        },
-      });
-      if (!deviceRecord) {
-        await this.prisma.device.create({
-          data: {
-            id: crypto.randomUUID(),
-            userId: user.id,
-            deviceFingerprint: device.fingerprint,
-            platform: device.platform as DevicePlatform,
-            model: device.model ?? null,
-            osVersion: device.osVersion ?? null,
-            appVersion: device.appVersion ?? null,
-            lastSeenAt: new Date(),
-          },
-        });
-      }
     }
 
-    // ── Issue tokens ──
-    const deviceRecord = await this.prisma.device.findFirst({
+    // -- Ensure a Device row exists for session FK (covers legacy pair rows) --
+    let deviceRecord = await this.prisma.device.findFirst({
       where: {
         userId: user.id,
         deviceFingerprint: device.fingerprint,
       },
     });
-    const deviceId = deviceRecord!.id;
+    if (!deviceRecord) {
+      deviceRecord = await this.prisma.device.create({
+        data: {
+          id: crypto.randomUUID(),
+          userId: user.id,
+          deviceFingerprint: device.fingerprint,
+          platform: device.platform as DevicePlatform,
+          model: device.model ?? null,
+          osVersion: device.osVersion ?? null,
+          appVersion: device.appVersion ?? null,
+          lastSeenAt: new Date(),
+        },
+      });
+    }
+    const deviceId = deviceRecord.id;
 
-    const { sessionId, rawRefreshToken } = await this.sessionService.createSession(
+    // -- Issue tokens --
+const { sessionId, rawRefreshToken } = await this.sessionService.createSession(
       user.id,
       deviceId,
       ip,
@@ -736,6 +753,7 @@ export class GoogleAuthService {
     sub: string;
     email: string;
     email_verified: boolean;
+    name?: string;
   }> {
     return this.verifyIdToken(idToken);
   }
@@ -762,6 +780,7 @@ export class GoogleAuthService {
     sub: string;
     email: string;
     email_verified: boolean;
+    name?: string;
   }> {
     // Production: firebase-admin.auth(app).verifyIdToken(idToken).
     // Injected default app initialized from GOOGLE_APPLICATION_CREDENTIALS.
@@ -772,6 +791,7 @@ export class GoogleAuthService {
         sub: decoded.uid,
         email: decoded.email ?? '',
         email_verified: !!decoded.email_verified,
+        name: (decoded.name as string | undefined) ?? undefined,
       };
     } catch (e) {
       process.stderr.write('FIREBASE_VERIFY_ID_TOKEN_ERROR: ' + String(e) + '\n');
@@ -847,11 +867,8 @@ export class GoogleAuthService {
 
 // Inline rate-limit error (kept out of the shared error file to avoid a
 // circular import; uses the centralized RATE_LIMITED code).
-class AppErrorRateLimited extends Error {
+class AppErrorRateLimited extends AppError {
   constructor() {
-    super('Too many Google sign-in attempts. Please try again later.');
-    Object.setPrototypeOf(this, new.target.prototype);
+    super(ERROR_CODES.RATE_LIMITED, 'Too many Google sign-in attempts. Please try again later.', 429);
   }
-  public readonly code = 'RATE_LIMITED' as const;
-  public readonly httpStatus = 429;
 }

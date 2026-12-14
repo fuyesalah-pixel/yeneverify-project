@@ -1,57 +1,87 @@
 // ============================================================
-// Yene Verify â€” Google Auth Service Unit Tests
+// Yene Verify — Google Auth Service Unit Tests
 // Stubbed firebase-admin.verifyIdToken; mocked prisma/redis/token/session/device/audit.
 // ============================================================
 
+import * as admin from 'firebase-admin';
 import { GoogleAuthService } from './google-auth.service';
 import {
   GoogleNotLinkedError,
   GoogleEmailUnverifiedError,
   GoogleTokenInvalidError,
-  GoogleAlreadyLinkedError,
   GoogleAlreadyPairedError,
+  GoogleAlreadyLinkedError,
   DeviceLimitPairsError,
   PhoneAlreadyPairedError,
   PhoneInvalidFormatError,
 } from './errors/google-auth.errors';
+import type { AppConfigService } from '../config/config.service';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { TokenService } from '../auth/tokens/token.service';
+import type { SessionService } from '../auth/session/session.service';
+import type { DeviceService } from '../auth/device/device.service';
+import type { AuditService } from '../audit/audit.service';
+import type { RedisService } from '../redis/redis.service';
 
-const configMock: any = { jwt: { accessTtl: '15m' } };
-const prismaMock: any = {
-  user: { findUnique: jest.fn(), update: jest.fn(), create: jest.fn(), findMany: jest.fn() },
+const configMock = {
+  jwt: { accessTtl: '15m' },
+};
+const prismaMock = {
+  user: {
+    findUnique: jest.fn(),
+    update: jest.fn(),
+    create: jest.fn(),
+    findMany: jest.fn(),
+  },
   userDevice: {
     findMany: jest.fn(),
     findUnique: jest.fn(),
     count: jest.fn(),
     create: jest.fn(),
     update: jest.fn(),
+    upsert: jest.fn(),
     deleteMany: jest.fn(),
   },
   device: { findFirst: jest.fn(), create: jest.fn() },
   merchant: { findFirst: jest.fn().mockResolvedValue(null) },
   subMerchant: { findFirst: jest.fn().mockResolvedValue(null) },
 };
-const tokenServiceMock: any = { signAccessToken: jest.fn().mockReturnValue('access-token') };
-const sessionServiceMock: any = {
+const tokenServiceMock = {
+  signAccessToken: jest.fn().mockReturnValue('access-token'),
+};
+const sessionServiceMock = {
   createSession: jest
     .fn()
     .mockResolvedValue({ sessionId: 'sess-1', rawRefreshToken: 'refresh-token' }),
 };
-const deviceServiceMock: any = { resolveOrCreate: jest.fn().mockResolvedValue({ id: 'dev-1' }) };
-const redisMock: any = { incr: jest.fn().mockResolvedValue(1) };
-const auditMock: any = { log: jest.fn() };
-const firebaseAdminMock: any = {};
+const deviceServiceMock = {
+  resolveOrCreate: jest.fn().mockResolvedValue({ id: 'dev-1' }),
+};
+const redisMock = { incr: jest.fn().mockResolvedValue(1) };
+const auditMock = { log: jest.fn() };
+const firebaseAdminMock = {};
 
 function buildService() {
   return new GoogleAuthService(
-    configMock,
-    prismaMock,
-    tokenServiceMock,
-    sessionServiceMock,
-    deviceServiceMock,
-    auditMock,
-    redisMock,
-    firebaseAdminMock,
+    configMock as unknown as AppConfigService,
+    prismaMock as unknown as PrismaService,
+    tokenServiceMock as unknown as TokenService,
+    sessionServiceMock as unknown as SessionService,
+    deviceServiceMock as unknown as DeviceService,
+    auditMock as unknown as AuditService,
+    redisMock as unknown as RedisService,
+    firebaseAdminMock as unknown as admin.app.App,
   );
+}
+
+/** Stubs the private verifyIdToken on a service instance (no `any` casts). */
+function stubVerifyIdToken(service: GoogleAuthService, value: unknown) {
+  const target = service as unknown as {
+    verifyIdToken: (...args: unknown[]) => unknown;
+  };
+  target.verifyIdToken = jest.fn().mockResolvedValue(value) as unknown as (
+    ...args: unknown[]
+  ) => unknown;
 }
 
 describe('GoogleAuthService', () => {
@@ -64,7 +94,7 @@ describe('GoogleAuthService', () => {
 
   describe('login()', () => {
     it('issues tokens for a linked Google user', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-1',
         email: 'fuad@example.com',
         email_verified: true,
@@ -95,7 +125,7 @@ describe('GoogleAuthService', () => {
     });
 
     it('throws GoogleNotLinkedError when no user is linked', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-2',
         email: 'x@example.com',
         email_verified: true,
@@ -108,7 +138,7 @@ describe('GoogleAuthService', () => {
     });
 
     it('throws GoogleEmailUnverifiedError when email not verified', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-3',
         email: 'x@example.com',
         email_verified: false,
@@ -120,7 +150,7 @@ describe('GoogleAuthService', () => {
     });
 
     it('throws GoogleTokenInvalidError when verifyIdToken fails', async () => {
-      (service as any).verifyIdToken = jest.fn().mockRejectedValue(new Error('invalid'));
+      stubVerifyIdToken(service, Promise.reject(new Error('invalid')));
 
       await expect(service.login({ idToken: 'bad' })).rejects.toBeInstanceOf(
         GoogleTokenInvalidError,
@@ -128,7 +158,7 @@ describe('GoogleAuthService', () => {
     });
 
     it('rate limits at 5 per IP per hour', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-4',
         email: 'x@example.com',
         email_verified: true,
@@ -158,7 +188,7 @@ describe('GoogleAuthService', () => {
     };
 
     it('creates user, pairs phone, tracks device, returns tokens', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-1',
         email: 'fuad@example.com',
         email_verified: true,
@@ -194,18 +224,20 @@ describe('GoogleAuthService', () => {
           }),
         }),
       );
-      expect(prismaMock.userDevice.create).toHaveBeenCalledWith(
+      expect(prismaMock.userDevice.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
-            userId: 'user-1',
-            deviceFingerprint: 'fp-device-1',
-          }),
+          where: {
+            userId_deviceFingerprint: {
+              userId: 'user-1',
+              deviceFingerprint: 'fp-device-1',
+            },
+          },
         }),
       );
     });
 
     it('rejects with DeviceLimitPairsError when 2 accounts already on device', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-3',
         email: 'newuser@example.com',
         email_verified: true,
@@ -220,43 +252,45 @@ describe('GoogleAuthService', () => {
     });
 
     it('rejects with PhoneAlreadyPairedError when phone is already paired', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-4',
         email: 'x@example.com',
         email_verified: true,
       });
       prismaMock.userDevice.findMany.mockResolvedValue([]);
-      prismaMock.user.findUnique.mockResolvedValue({
-        id: 'existing-user',
-        phone: '+251911111111',
-        phonePairedAt: new Date(),
-      });
+      prismaMock.user.findUnique
+        .mockResolvedValueOnce(null) // googleUid lookup: new Google user
+        .mockResolvedValueOnce({
+          id: 'existing-user',
+          phone: '+251911111111',
+          phonePairedAt: new Date(),
+        }); // phone lookup: already paired to someone else
 
       await expect(service.onboard(validDto)).rejects.toBeInstanceOf(PhoneAlreadyPairedError);
     });
 
-    it('rejects with GoogleAlreadyPairedError when google_uid is already paired', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+    it('rejects with GoogleAlreadyPairedError when google_uid is already paired to a different phone', async () => {
+      stubVerifyIdToken(service, {
         sub: 'google-uid-5',
         email: 'x@example.com',
         email_verified: true,
       });
-      prismaMock.user.findUnique.mockResolvedValue(null);
       prismaMock.userDevice.findMany.mockResolvedValue([]);
-      prismaMock.user.findUnique.mockResolvedValueOnce(null);
-      // Second findUnique (by googleUid) returns a paired user
-      prismaMock.user.findUnique.mockResolvedValueOnce({
-        id: 'google-user',
-        phone: '+251933333333',
-        phonePairedAt: new Date(),
-        googleUid: 'google-uid-5',
-      });
+      // googleUid lookup returns an already-paired Google user with a different phone
+      prismaMock.user.findUnique
+        .mockResolvedValueOnce({
+          id: 'google-user',
+          phone: '+251933333333',
+          phonePairedAt: new Date(),
+          googleUid: 'google-uid-5',
+        })
+        .mockResolvedValueOnce(null); // phone lookup
 
       await expect(service.onboard(validDto)).rejects.toBeInstanceOf(GoogleAlreadyPairedError);
     });
 
     it('rejects with PhoneInvalidFormatError for invalid phone', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-6',
         email: 'x@example.com',
         email_verified: true,
@@ -279,7 +313,7 @@ describe('GoogleAuthService', () => {
     };
 
     it('issues tokens for returning user on known device', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-1',
         email: 'fuad@example.com',
         email_verified: true,
@@ -307,7 +341,7 @@ describe('GoogleAuthService', () => {
     });
 
     it('throws GoogleNotLinkedError when no user is linked', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-2',
         email: 'x@example.com',
         email_verified: true,
@@ -318,7 +352,7 @@ describe('GoogleAuthService', () => {
     });
 
     it('rejects with DeviceLimitPairsError when device at limit for new user', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-7',
         email: 'newuser@example.com',
         email_verified: true,
@@ -406,7 +440,7 @@ describe('GoogleAuthService', () => {
 
   describe('link()', () => {
     it('links Google account to current user', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-5',
         email: 'fuad@example.com',
         email_verified: true,
@@ -428,7 +462,7 @@ describe('GoogleAuthService', () => {
     });
 
     it('throws GoogleAlreadyLinkedError when uid belongs to another user', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-6',
         email: 'x@example.com',
         email_verified: true,

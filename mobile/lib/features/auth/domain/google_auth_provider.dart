@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -140,7 +141,7 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
 
       switch (result) {
         case Success<AuthResponse>():
-          await _completeAuth(result.data);
+          await _completeAuth(result.data, skipPin: false);
           return account;
         case Failure<AuthResponse>():
           final code = result.error.code;
@@ -153,11 +154,30 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
             );
             return account;
           }
-          state = state.copyWith(
-            status: GoogleAuthStatus.pairingPhone,
-            requiresPairing: true,
+          // New Google user: auto-onboard with the Google profile name.
+          // Phone is optional and can be added later from settings.
+          final fullName = (account.displayName ?? '').trim().isNotEmpty
+              ? account.displayName!.trim()
+              : (account.email.split('@').first);
+          final onboardResult = await api.onboard(
+            idToken: idToken,
+            fullName: fullName,
+            device: device,
           );
-          return account;
+          switch (onboardResult) {
+            case Success<AuthResponse>():
+              await _completeAuth(onboardResult.data, skipPin: true);
+              return account;
+            case Failure<AuthResponse>():
+              // Fall back to the optional pairing screen so the user can
+              // retry or provide a phone/name manually if needed.
+              state = state.copyWith(
+                status: GoogleAuthStatus.pairingPhone,
+                requiresPairing: true,
+                error: onboardResult.error,
+              );
+              return account;
+          }
       }
     } catch (e) {
       state = state.copyWith(
@@ -205,7 +225,7 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
 
       switch (result) {
         case Success<AuthResponse>():
-          await _completeAuth(result.data);
+          await _completeAuth(result.data, skipPin: true);
           return true;
         case Failure<AuthResponse>():
           state = state.copyWith(
@@ -273,6 +293,15 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
     final auth = await account.authentication;
     final googleIdToken = auth.idToken;
     if (googleIdToken == null || googleIdToken.isEmpty) return null;
+    // Ensure Firebase is available (it may have been skipped at boot on
+    // devices without Google Play Services).
+    if (Firebase.apps.isEmpty) {
+      try {
+        await Firebase.initializeApp();
+      } catch (_) {
+        return null;
+      }
+    }
     final credential = GoogleAuthProvider.credential(
       idToken: googleIdToken,
       accessToken: auth.accessToken,
@@ -282,16 +311,21 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
     return userCred.user?.getIdToken();
   }
 
-  Future<void> _completeAuth(AuthResponse response) async {
+  Future<void> _completeAuth(
+    AuthResponse response, {
+    required bool skipPin,
+  }) async {
     final sessionResult = await repo.persistGoogleSession(
       tokens: response.tokens,
       user: response.user,
+      skipPin: skipPin,
     );
     switch (sessionResult) {
       case Success<AuthStateResult>():
         await authNotifier.setGoogleSession(
           user: response.user,
           tokens: response.tokens,
+          markPinSkipped: skipPin,
         );
         state = state.copyWith(
           status: GoogleAuthStatus.paired,

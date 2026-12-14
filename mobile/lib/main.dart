@@ -7,7 +7,14 @@ import 'core/env/app_env.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   AppEnv.validate();
-  await Firebase.initializeApp();
+  // Firebase is required for Google Sign-In token exchange. On devices without
+  // Google Play Services (or misconfigured builds) we must not crash at boot;
+  // the app still launches and other flows remain usable.
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase init skipped: $e');
+  }
 
   runApp(
     const ProviderScope(

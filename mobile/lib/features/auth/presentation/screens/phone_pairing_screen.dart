@@ -1,6 +1,6 @@
-// Phone pairing screen — shown after Google Sign-In when the Google account
-// is not yet linked to a Yene Verify user. Collects phone + fullName, then
-// calls POST /auth/google/onboard to create the user and pair the phone.
+// Optional profile completion screen — shown only as a fallback when
+// auto-onboarding a new Google user needs manual input (e.g. conflict).
+// Collects an optional phone + name, then calls POST /auth/google/onboard.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yene_verify/l10n/app_localizations.dart';
@@ -25,6 +25,7 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
   final _phoneController = TextEditingController();
   final _nameController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
+  bool _prefilledName = false;
 
   @override
   void dispose() {
@@ -39,19 +40,33 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
     final l10n = AppLocalizations.of(context);
     final googleAuth = ref.watch(googleAuthProvider);
 
+    // Prefill name from the Google account once.
+    if (!_prefilledName) {
+      final googleName = googleAuth.googleAccount?.displayName?.trim();
+      if (googleName != null && googleName.isNotEmpty) {
+        _nameController.text = googleName;
+      }
+      _prefilledName = true;
+    }
+
+    final isLoading = googleAuth.status == GoogleAuthStatus.signingIn;
+
     return Scaffold(
       backgroundColor: colors.background,
       appBar: AppBar(
         title: Text(l10n.googlePairPhoneTitle),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: isLoading ? null : () => Navigator.of(context).pop(),
         ),
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Form(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,12 +92,6 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
                   hint: l10n.fullNameHint,
                   controller: _nameController,
                   textCapitalization: TextCapitalization.words,
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return l10n.requiredField;
-                    }
-                    return null;
-                  },
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppTextField(
@@ -90,17 +99,11 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
                   hint: l10n.phoneHint,
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
-                  errorText: googleAuth.error != null
-                      ? googleAuth.error!.userFacingMessage(l10n)
-                      : null,
+                  errorText: googleAuth.error?.userFacingMessage(l10n),
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return l10n.requiredField;
-                    }
-                    // Accepts 09XXXXXXXX, 9XXXXXXXX, 2519XXXXXXXX and
-                    // +2519XXXXXXXX — the same forms the backend accepts once
-                    // normalized to E.164.
-                    if (validateEthiopianPhone(v) != null) {
+                    final value = (v ?? '').trim();
+                    if (value.isEmpty) return null; // optional
+                    if (validateEthiopianPhone(value) != null) {
                       return l10n.phoneInvalid;
                     }
                     return null;
@@ -116,50 +119,55 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
                 const SizedBox(height: AppSpacing.xl),
                 AppButton(
                   label: l10n.googlePairPhoneButton,
-                  onPressed: googleAuth.status == GoogleAuthStatus.signingIn
-                      ? null
-                      : () async {
-                          if (!_formKey.currentState!.validate()) return;
-                          final normalized = normalizeEthiopianPhone(
-                            _phoneController.text.trim(),
-                          );
-                          if (normalized == null) return;
-                          final name = _nameController.text.trim();
-                          final ok = await ref
-                              .read(googleAuthProvider.notifier)
-                              .pairPhone(phone: normalized, fullName: name);
-                          if (ok && context.mounted) {
-                            Navigator.of(context).pop(true);
-                          }
-                        },
-                  isLoading: googleAuth.status == GoogleAuthStatus.signingIn,
+                  onPressed: isLoading ? null : _submit,
+                  isLoading: isLoading,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextButton(
-                  onPressed: googleAuth.status == GoogleAuthStatus.signingIn
-                      ? null
-                      : () async {
-                          final name = _nameController.text.trim().isNotEmpty
-                              ? _nameController.text.trim()
-                              : (ref
-                                      .read(googleAuthProvider)
-                                      .googleAccount
-                                      ?.displayName ??
-                                  'User');
-                          final ok = await ref
-                              .read(googleAuthProvider.notifier)
-                              .pairPhone(fullName: name);
-                          if (ok && context.mounted) {
-                            Navigator.of(context).pop(true);
-                          }
-                        },
-                  child: Text(l10n.pinSkip),
+                  onPressed: isLoading ? null : _skip,
+                  child: Text(
+                    l10n.biometricSkip,
+                    style: AppTypography.bodyMedium.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
                 ),
               ],
+            ),
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    final rawPhone = _phoneController.text.trim();
+    final normalized = rawPhone.isEmpty ? null : normalizeEthiopianPhone(rawPhone);
+    if (rawPhone.isNotEmpty && normalized == null) return;
+    final name = _nameController.text.trim();
+    final ok = await ref.read(googleAuthProvider.notifier).pairPhone(
+          phone: normalized,
+          fullName: name.isNotEmpty
+              ? name
+              : (ref.read(googleAuthProvider).googleAccount?.displayName ?? 'User'),
+        );
+    if (ok && mounted) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  Future<void> _skip() async {
+    // Skip phone: onboard with Google name only.
+    final googleName =
+        ref.read(googleAuthProvider).googleAccount?.displayName?.trim();
+    final ok = await ref.read(googleAuthProvider.notifier).pairPhone(
+          fullName: (googleName != null && googleName.isNotEmpty) ? googleName : 'User',
+        );
+    if (ok && mounted) {
+      Navigator.of(context).pop(true);
+    }
   }
 }

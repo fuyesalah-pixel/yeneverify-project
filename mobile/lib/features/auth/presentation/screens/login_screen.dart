@@ -46,11 +46,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     return Scaffold(
       backgroundColor: colors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 600),
-            child: Column(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 600, maxWidth: 520),
+              child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -142,6 +143,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -221,6 +223,17 @@ class _GoogleSignInSection extends ConsumerWidget {
             isLoading: isLoading,
             variant: AppButtonVariant.primary,
           ),
+          if (isLoading) ...[
+            const SizedBox(height: AppSpacing.md),
+            Center(
+              child: Text(
+                l10n.googleSignInLoading,
+                style: AppTypography.bodyMedium.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
+            ),
+          ],
           if (error != null) ...[
             const SizedBox(height: AppSpacing.md),
             Text(

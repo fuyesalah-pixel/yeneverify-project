@@ -485,6 +485,84 @@
   "@noInsightsTitle": {},
   "noInsightsBody": "Complete more verifications to unlock insights.",
   "@noInsightsBody": {},
+  "insightsTabOverview": "Overview",
+  "@insightsTabOverview": {},
+  "insightsTabTrends": "Trends",
+  "@insightsTabTrends": {},
+  "insightsTabProducts": "Products",
+  "@insightsTabProducts": {},
+  "insightsTabTips": "Tips",
+  "@insightsTabTips": {},
+  "insightsMerchantOnlyTitle": "Insights are for business owners",
+  "@insightsMerchantOnlyTitle": {},
+  "insightsMerchantOnlyBody": "Use the business owner account to see sales analytics.",
+  "@insightsMerchantOnlyBody": {},
+  "insightsVerifications": "Verifications",
+  "@insightsVerifications": {},
+  "insightsTotalAmount": "Total amount",
+  "@insightsTotalAmount": {},
+  "insightsAvgTransaction": "Avg / tx",
+  "@insightsAvgTransaction": {},
+  "insightsSenders": "Senders",
+  "@insightsSenders": {},
+  "insightsCurrentPeriod": "This period",
+  "@insightsCurrentPeriod": {},
+  "insightsPreviousPeriod": "Previous period",
+  "@insightsPreviousPeriod": {},
+  "insightsTopProducts": "Top products",
+  "@insightsTopProducts": {},
+  "insightsProductsSubtitle": "Ranked by verified amount",
+  "@insightsProductsSubtitle": {},
+  "insightsProductsEmpty": "No product data yet",
+  "@insightsProductsEmpty": {},
+  "insightsUnlabeledProduct": "Unlabelled",
+  "@insightsUnlabeledProduct": {},
+  "insightsVerificationCount": "{count, plural, =0{No verifications} =1{1 verification} other{{count} verifications}}",
+  "@insightsVerificationCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsShare": "{percent}% of total",
+  "@insightsShare": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsBestMonths": "Best months",
+  "@insightsBestMonths": {},
+  "insightsTopHour": "Busiest hour: {hour}:00",
+  "@insightsTopHour": {
+    "placeholders": {
+      "hour": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsPeakHoursSubtitle": "Verified volume by hour",
+  "@insightsPeakHoursSubtitle": {},
+  "insightsBestDaysSubtitle": "Verified volume by weekday",
+  "@insightsBestDaysSubtitle": {},
+  "insightsAnomaliesEmpty": "No unusual activity detected.",
+  "@insightsAnomaliesEmpty": {},
+  "insightsRecommendationsEmpty": "No recommendations right now.",
+  "@insightsRecommendationsEmpty": {},
+  "insightsAnomalySpike": "Unusual spike",
+  "@insightsAnomalySpike": {},
+  "insightsAnomalyDrop": "Unusual drop",
+  "@insightsAnomalyDrop": {},
+  "insightsAnomalyZScore": "Z-score {score}",
+  "@insightsAnomalyZScore": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
   "trendUp": "+{percent}% vs last {period}",
   "@trendUp": {
     "placeholders": {
@@ -1285,11 +1363,11 @@
   "@googleSignInButton": {},
   "googleSignInLoading": "Signing in with Google…",
   "@googleSignInLoading": {},
-  "googlePairPhoneTitle": "Pair your phone",
+  "googlePairPhoneTitle": "Complete your profile",
   "@googlePairPhoneTitle": {},
-  "googlePairPhoneSubtitle": "Link your Ethiopian phone number to your Google account",
+  "googlePairPhoneSubtitle": "You're almost in",
   "@googlePairPhoneSubtitle": {},
-  "googlePairPhoneBody": "Enter your phone number and full name to complete signup.",
+  "googlePairPhoneBody": "Your Google account is ready. Add a phone number if you want, or skip for now ? you can always add it later.",
   "@googlePairPhoneBody": {},
   "googlePairPhoneButton": "Continue",
   "@googlePairPhoneButton": {},
@@ -1408,6 +1486,186 @@
   "enableFingerprintHint": "Use your fingerprint to unlock the app.",
   "@enableFingerprintHint": {},
   "fingerprintNeedsPin": "Set and save a PIN before enabling fingerprint unlock.",
-  "@fingerprintNeedsPin": {}
+  "@fingerprintNeedsPin": {},
+  "onboardingWizardTitle": "Set up your business",
+  "@onboardingWizardTitle": {},
+  "onboardingStepBusiness": "Business",
+  "@onboardingStepBusiness": {},
+  "onboardingStepAccounts": "Bank accounts",
+  "@onboardingStepAccounts": {},
+  "onboardingStepPlan": "Plan",
+  "@onboardingStepPlan": {},
+  "onboardingStepOf": "Step {current} of {total}",
+  "@onboardingStepOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "onboardingBusinessStepTitle": "Tell us about your business",
+  "@onboardingBusinessStepTitle": {},
+  "onboardingBusinessStepSubtitle": "This is the name your team and customers will see.",
+  "@onboardingBusinessStepSubtitle": {},
+  "onboardingAccountsStepTitle": "Add your bank accounts",
+  "@onboardingAccountsStepTitle": {},
+  "onboardingAccountsStepSubtitle": "Add the accounts you use to receive customer payments. You can add more later.",
+  "@onboardingAccountsStepSubtitle": {},
+  "onboardingAccountsHint": "Select a bank to add its account number.",
+  "@onboardingAccountsHint": {},
+  "onboardingPlanTitle": "Choose how you'll start",
+  "@onboardingPlanTitle": {},
+  "onboardingPlanSubtitle": "Start free today, or activate a paid plan with a payment receipt.",
+  "@onboardingPlanSubtitle": {},
+  "onboardingPlanFreeTitle": "Free",
+  "@onboardingPlanFreeTitle": {},
+  "onboardingPlanFreeBody": "10 verifications included. Upgrade whenever you're ready.",
+  "@onboardingPlanFreeBody": {},
+  "onboardingPlanFreePrice": "Free",
+  "@onboardingPlanFreePrice": {},
+  "onboardingPlanPaidBody": "You'll see our payment account and upload your receipt on the next screen.",
+  "@onboardingPlanPaidBody": {},
+  "onboardingPlanPopular": "Recommended",
+  "@onboardingPlanPopular": {},
+  "onboardingContinue": "Continue",
+  "@onboardingContinue": {},
+  "onboardingBack": "Back",
+  "@onboardingBack": {},
+  "onboardingStartFree": "Start with Free",
+  "@onboardingStartFree": {},
+  "onboardingContinueToPayment": "Continue to payment",
+  "@onboardingContinueToPayment": {},
+  "onboardingPreparingPayment": "Preparing your payment details…",
+  "@onboardingPreparingPayment": {},
+  "onboardingPlanUnavailable": "Paid plans are unavailable right now. You can still start free and upgrade later.",
+  "@onboardingPlanUnavailable": {},
+  "floatingAssistantTitle": "Floating assistant",
+  "@floatingAssistantTitle": {},
+  "floatingAssistantBody": "Scan or upload receipts from any app, even when Yene Verify is closed.",
+  "@floatingAssistantBody": {},
+  "floatingAssistantActive": "Active",
+  "@floatingAssistantActive": {},
+  "floatingAssistantInactive": "Off",
+  "@floatingAssistantInactive": {},
+  "floatingAssistantPermissionHint": "Allow display over other apps to show the assistant bubble.",
+  "@floatingAssistantPermissionHint": {},
+  "floatingAssistantNotificationsHint": "Allow notifications so Android can keep the assistant running.",
+  "@floatingAssistantNotificationsHint": {},
+  "floatingAssistantEnableFailed": "Couldn't start the assistant. Check overlay and notification permissions.",
+  "@floatingAssistantEnableFailed": {},
+  "floatingAssistantSettings": "Open settings",
+  "@floatingAssistantSettings": {},
+  "floatingAssistantScan": "Scan receipt",
+  "@floatingAssistantScan": {},
+  "floatingAssistantUpload": "Upload image",
+  "@floatingAssistantUpload": {},
+  "floatingAssistantBubbleLabel": "Yene Verify assistant",
+  "@floatingAssistantBubbleLabel": {},
+  "floatingAssistantServiceTitle": "Yene Verify assistant",
+  "@floatingAssistantServiceTitle": {},
+  "floatingAssistantServiceBody": "Tap the bubble to scan or upload a receipt.",
+  "@floatingAssistantServiceBody": {},
+  "floatingAssistantTurnOff": "Turn off",
+  "@floatingAssistantTurnOff": {},
+  "floatingAssistantPopupTitle": "Yene Verify",
+  "@floatingAssistantPopupTitle": {},
+  "dashboardQuickBulkTitle": "Bulk verify",
+  "@dashboardQuickBulkTitle": {},
+  "bulkSelectTitle": "Select receipts",
+  "@bulkSelectTitle": {},
+  "bulkSelectSubtitle": "Choose receipt images to verify in a batch.",
+  "@bulkSelectSubtitle": {},
+  "bulkSelectLimitHint": "Up to {max} receipts · processed {batch} at a time",
+  "@bulkSelectLimitHint": {
+    "placeholders": {
+      "max": { "type": "int" },
+      "batch": { "type": "int" }
+    }
+  },
+  "bulkSelectPrompt": "Add receipt images",
+  "@bulkSelectPrompt": {},
+  "bulkSelectHint": "Pick screenshots or photos of your payment receipts.",
+  "@bulkSelectHint": {},
+  "bulkSelectButton": "Choose images",
+  "@bulkSelectButton": {},
+  "bulkUploadTitle": "Uploading receipts",
+  "@bulkUploadTitle": {},
+  "bulkUnexpectedError": "Something went wrong while processing this batch.",
+  "@bulkUnexpectedError": {},
+  "bulkUploaded": "Uploaded",
+  "@bulkUploaded": {},
+  "bulkUploadingCurrent": "Uploading {current} of {total}",
+  "@bulkUploadingCurrent": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "bulkUploadingSubtitle": "Keep the app open while images upload.",
+  "@bulkUploadingSubtitle": {},
+  "bulkSubmittingTitle": "Starting verification",
+  "@bulkSubmittingTitle": {},
+  "bulkSubmittingBody": "{count, plural, =1{1 receipt} other{{count} receipts}} submitted for verification",
+  "@bulkSubmittingBody": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "bulkProgress": "Verified",
+  "@bulkProgress": {},
+  "bulkCompletedOfTotal": "{completed} of {total} verified",
+  "@bulkCompletedOfTotal": {
+    "placeholders": {
+      "completed": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "bulkProcessingSubtitle": "We are verifying your receipts. This can take a few minutes.",
+  "@bulkProcessingSubtitle": {},
+  "bulkProcessingTitle": "Verifying in batches of 10",
+  "@bulkProcessingTitle": {},
+  "bulkTotal": "Total receipts",
+  "@bulkTotal": {},
+  "bulkVerified": "Verified",
+  "@bulkVerified": {},
+  "bulkFake": "Fake",
+  "@bulkFake": {},
+  "bulkDuplicate": "Duplicate",
+  "@bulkDuplicate": {},
+  "bulkNeedsReview": "Needs review",
+  "@bulkNeedsReview": {},
+  "bulkError": "Errors",
+  "@bulkError": {},
+  "bulkReal": "Real",
+  "@bulkReal": {},
+  "bulkFakeLabel": "Fake",
+  "@bulkFakeLabel": {},
+  "bulkDuplicateLabel": "Duplicate",
+  "@bulkDuplicateLabel": {},
+  "bulkDownloadPdf": "Download PDF report",
+  "@bulkDownloadPdf": {},
+  "bulkNewJob": "Start new batch",
+  "@bulkNewJob": {},
+  "bulkPdfSaved": "PDF report saved",
+  "@bulkPdfSaved": {},
+  "bulkPdfFailed": "Could not download the PDF report.",
+  "@bulkPdfFailed": {},
+  "bulkErrorTitle": "Bulk verification stopped",
+  "@bulkErrorTitle": {},
+  "bulkErrorTooMany": "You can verify up to 1,000 receipts at a time.",
+  "@bulkErrorTooMany": {},
+  "bulkErrorUpload": "An image could not be uploaded. Check your connection and try again.",
+  "@bulkErrorUpload": {},
+  "bulkErrorSubmit": "The batch could not be submitted. Please try again.",
+  "@bulkErrorSubmit": {},
+  "bulkErrorProgress": "Lost track of this batch. Please try again.",
+  "@bulkErrorProgress": {},
+  "bulkErrorResults": "The results could not be loaded. Please try again.",
+  "@bulkErrorResults": {},
+  "bulkErrorGeneric": "Bulk verification could not be completed.",
+  "@bulkErrorGeneric": {}
 }
 
