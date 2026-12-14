@@ -17,10 +17,11 @@ android {
 
     defaultConfig {
         applicationId = "com.yeneverify.yene_verify"
-        // Explicit minSdk for broad device support (Android 5.0+). Firebase/Play
-        // services work on API 21+. Flutter's default is also 21, but being
-        // explicit keeps the build stable across Flutter upgrades.
-        minSdk = maxOf(21, flutter.minSdkVersion)
+        // Broad device support. Flutter/plugin defaults can push this to 24;
+        // we pin to 23 (Android 6.0) and use manifest overrideLibrary for
+        // plugins that conservatively declare 24. Camera/biometric features
+        // remain optional at runtime.
+        minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

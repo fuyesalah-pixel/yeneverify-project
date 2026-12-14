@@ -945,7 +945,7 @@ export default function HomePage() {
                   </a>
                   <p className="mt-2.5 text-[11px] leading-5 text-brand-100/60">
                     Direct APK · {site.app.apk.sizeLabel} · v{site.app.version} · {site.app.apk.abi}. Android may ask
-                    you to allow installs from your browser the first time.
+                    you to allow installs from your browser the first time. If updating, uninstall the old Yene Verify app first (old builds used a different signature).
                   </p>
                 </div>
 

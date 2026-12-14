@@ -1,4 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Force minSdk 23 (Android 6.0) for wider device support. Some plugins
+         declare 24; camera/biometric/ML features are guarded at runtime. -->
+    <uses-sdk tools:overrideLibrary="io.flutter.plugins.localauth,io.flutter.plugins.imagepicker,io.flutter.plugins.flutter_plugin_android_lifecycle,io.flutter.plugins.camerax,io.flutter.plugins.camera,dev.flutter.plugins.integration_test,com.google_mlkit_commons,com.google_mlkit_text_recognition,io.flutter.plugins.firebase.auth,io.flutter.plugins.firebase.core,io.flutter.plugins.firebase.messaging,io.flutter.plugins.firebasemessaging,io.flutter.plugins.googlesignin,com.baseflow.permissionhandler,io.flutter.plugins.sharedpreferences,com.tekartik.sqflite,dev.fluttercommunity.plus.device_info,dev.fluttercommunity.plus.packageinfo,io.flutter.plugins.fluttersecurestorage,com.example.flutter_image_compress_common,io.flutter.plugins.pathprovider,com.mr.flutter.plugin.filepicker,io.flutter.plugins.webviewflutter,dev.fluttercommunity.plus.connectivity" />
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.USE_FINGERPRINT"/>

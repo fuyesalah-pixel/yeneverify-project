@@ -13,7 +13,7 @@ export const site = {
     name: 'Yene Verify',
     version: '1.0.0',
     platform: 'Android',
-    minAndroid: 'Android 5.0+',
+    minAndroid: 'Android 7.0+ (API 24)',
     size: '~103 MB',
     languages: 'English & Amharic',
     playStoreUrl: null as string | null,
