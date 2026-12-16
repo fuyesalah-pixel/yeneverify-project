@@ -11,6 +11,7 @@ import {
   Patch,
   Param,
   Body,
+  Query,
   Req,
   Ip,
   HttpCode,
@@ -72,14 +73,22 @@ export class AuthController {
   @ApiResponse({ status: 400, description: 'Invalid or expired OTP' })
   @ApiResponse({ status: 429, description: 'Rate limited or locked out' })
   async verifyOtp(@Body() dto: VerifyOtpDto, @Req() req: Request, @Ip() ip: string) {
-    return this.auth.verifyOtp(dto.phone, dto.code, dto.purpose, ip, req.headers['user-agent'], {
-      fingerprint: dto.device.fingerprint,
-      platform: dto.device.platform,
-      model: dto.device.model,
-      osVersion: dto.device.osVersion,
-      appVersion: dto.device.appVersion,
-      pushToken: dto.device.pushToken,
-    });
+    return this.auth.verifyOtp(
+      dto.phone,
+      dto.code,
+      dto.purpose,
+      ip,
+      req.headers['user-agent'],
+      {
+        fingerprint: dto.device.fingerprint,
+        platform: dto.device.platform,
+        model: dto.device.model,
+        osVersion: dto.device.osVersion,
+        appVersion: dto.device.appVersion,
+        pushToken: dto.device.pushToken,
+      },
+      dto.agentCode,
+    );
   }
 
   @Public()
@@ -160,6 +169,14 @@ export class AuthController {
   async updateLanguage(@CurrentUser() user: { id: string }, @Body() dto: UpdateLanguageDto) {
     await this.auth.updateLanguage(user.id, dto.language);
     return { ok: true };
+  }
+
+  @Public()
+  @Get('validate-agent')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Validate agent code' })
+  async validateAgent(@Query('code') code?: string) {
+    return this.auth.validateAgentCode(code || '');
   }
 
   // ============================================================

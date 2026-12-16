@@ -17,6 +17,7 @@ import { DevicePlatform, type User } from '@prisma/client';
 import { FIREBASE_ADMIN } from '../common/firebase/firebase-admin.provider';
 import { AppError } from '../common/errors/app-error';
 import { ERROR_CODES } from '../common/constants/error-codes';
+import { InvalidAgentCodeError } from '../auth/errors';
 import {
   GoogleAlreadyPairedError,
   GoogleAlreadyLinkedError,
@@ -183,6 +184,7 @@ export class GoogleAuthService {
     idToken: string;
     phone?: string | null;
     fullName: string;
+    agentCode?: string;
     device: {
       fingerprint: string;
       platform: 'ANDROID' | 'IOS';
@@ -320,6 +322,15 @@ export class GoogleAuthService {
       });
     } else {
       // Brand new user (phone is optional for first-time Google signup).
+      let referredByAgentId: string | undefined;
+      if (dto.agentCode && dto.agentCode.trim()) {
+        const code = dto.agentCode.trim().toUpperCase();
+        const agent = await this.prisma.agent.findUnique({ where: { code } });
+        if (!agent || !agent.isActive) {
+          throw new InvalidAgentCodeError();
+        }
+        referredByAgentId = agent.id;
+      }
       user = await this.prisma.user.create({
         data: {
           id: crypto.randomUUID(),
@@ -331,6 +342,7 @@ export class GoogleAuthService {
           googleUid: decoded.sub,
           googleEmail: decoded.email,
           googleLinkedAt: new Date(),
+          referredByAgentId,
         },
       });
     }

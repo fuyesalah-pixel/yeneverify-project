@@ -16,6 +16,7 @@ export const NAV: NavGroup[] = [
       { href: '/manual-verify', label: 'Manual verify', icon: 'edit' },
       { href: '/fraud', label: 'Fraud & duplicates', icon: 'shield' },
       { href: '/users', label: 'Users', icon: 'users' },
+      { href: '/agents', label: 'Agents', icon: 'users' },
     ],
   },
   {

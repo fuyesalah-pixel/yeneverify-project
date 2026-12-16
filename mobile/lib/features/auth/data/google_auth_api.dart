@@ -47,6 +47,7 @@ class GoogleAuthApi {
     String? phone,
     required String fullName,
     required Map<String, dynamic> device,
+    String? agentCode,
   }) async {
     final data = <String, dynamic>{
       'idToken': idToken,
@@ -55,6 +56,9 @@ class GoogleAuthApi {
     };
     if (phone != null && phone.isNotEmpty) {
       data['phone'] = phone;
+    }
+    if (agentCode != null && agentCode.trim().isNotEmpty) {
+      data['agentCode'] = agentCode.trim().toUpperCase();
     }
     return _post<AuthResponse>(
       '$_prefix/onboard',

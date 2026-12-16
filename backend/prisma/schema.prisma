@@ -302,6 +302,10 @@ model User {
   // to this user during onboarding. Null until paired.
   phonePairedAt DateTime? @map("phone_paired_at") @db.Timestamptz(6)
 
+  // Agent referral (set at first registration)
+  referredByAgentId String? @map("referred_by_agent_id") @db.Uuid
+  referredByAgent   Agent?  @relation("UserReferredByAgent", fields: [referredByAgentId], references: [id])
+
   // Relations
   devices                Device[]
   userDevices            UserDevice[]
@@ -322,6 +326,7 @@ model User {
 
   @@index([role])
   @@index([status])
+  @@index([referredByAgentId])
   @@map("users")
 }
 
@@ -386,6 +391,24 @@ model UserDevice {
   @@index([userId])
   @@index([deviceFingerprint])
   @@map("user_devices")
+}
+
+/// Agents created by admin to refer/register users.
+model Agent {
+  id        String   @id @db.Uuid
+  name      String
+  code      String   @unique
+  phone     String?
+  email     String?
+  isActive  Boolean  @default(true) @map("is_active")
+  notes     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  referredUsers User[] @relation("UserReferredByAgent")
+
+  @@index([isActive])
+  @@map("agents")
 }
 
 /// Refresh-token sessions. One row per login. Rotated on every refresh.

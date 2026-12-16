@@ -192,6 +192,7 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
   Future<bool> pairPhone({
     String? phone,
     required String fullName,
+    String? agentCode,
   }) async {
     state = state.copyWith(
       status: GoogleAuthStatus.signingIn,
@@ -221,6 +222,7 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
         phone: phone,
         fullName: fullName,
         device: device,
+        agentCode: agentCode,
       );
 
       switch (result) {

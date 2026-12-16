@@ -119,6 +119,12 @@ export class PinInvalidError extends AppError {
   }
 }
 
+export class InvalidAgentCodeError extends AppError {
+  constructor(message = 'Invalid or inactive agent code.') {
+    super('AUTH_INVALID_AGENT_CODE', message, 400);
+  }
+}
+
 export class PinMaxAttemptsError extends AppError {
   constructor(message = 'Too many incorrect PIN attempts. Account temporarily locked.') {
     super('AUTH_PIN_MAX_ATTEMPTS', message, 429);

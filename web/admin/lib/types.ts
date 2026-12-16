@@ -708,3 +708,21 @@ export interface PaymentInstructions {
   source: 'db' | 'env';
   updatedAt: string | null;
 }
+
+export interface Agent {
+  id: string;
+  name: string;
+  code: string;
+  phone: string | null;
+  email: string | null;
+  isActive: boolean;
+  notes: string | null;
+  referredCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgentsResponse {
+  items: Agent[];
+  pagination: { page: number; pageSize: number; total: number; totalPages: number };
+}

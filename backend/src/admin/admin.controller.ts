@@ -111,6 +111,33 @@ const ChangeUserRoleDtoSchema = z.object({
 });
 type ChangeUserRoleDto = z.infer<typeof ChangeUserRoleDtoSchema>;
 
+const ListAgentsDtoSchema = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
+  search: z.string().optional(),
+});
+type ListAgentsDto = z.infer<typeof ListAgentsDtoSchema>;
+
+const CreateAgentDtoSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  code: z.string().trim().min(2).max(30),
+  phone: z.string().trim().max(30).optional(),
+  email: z.string().trim().email().max(255).optional(),
+  notes: z.string().trim().max(500).optional(),
+  isActive: z.boolean().optional(),
+});
+type CreateAgentDto = z.infer<typeof CreateAgentDtoSchema>;
+
+const UpdateAgentDtoSchema = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  code: z.string().trim().min(2).max(30).optional(),
+  phone: z.string().trim().max(30).nullable().optional(),
+  email: z.string().trim().email().max(255).nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+  isActive: z.boolean().optional(),
+});
+type UpdateAgentDto = z.infer<typeof UpdateAgentDtoSchema>;
+
 const UserCreditsDtoSchema = z.object({
   // Signed like the merchant adjustment: positive grants, negative removes.
   amount: z.coerce.number().int().min(-1_000_000).max(1_000_000).refine((n) => n !== 0, {
@@ -514,6 +541,44 @@ export class AdminController {
   @ApiResponse({ status: 200, description: 'Paginated merchant list' })
   async getMerchants(@Query(new ZodValidationPipe(ListMerchantsDtoSchema)) dto: ListMerchantsDto) {
     return this.admin.listMerchants(dto);
+  }
+
+  // --- Referral Agents (admin only) ---
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Get('agents')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'List referral agents (admin only)' })
+  async listAgents(@Query(new ZodValidationPipe(ListAgentsDtoSchema)) query: ListAgentsDto) {
+    return this.admin.listAgents(query);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Post('agents')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Create a referral agent (admin only)' })
+  async createAgent(
+    @Body(new ZodValidationPipe(CreateAgentDtoSchema)) dto: CreateAgentDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.admin.createAgent(dto, user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Patch('agents/:id')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Update a referral agent (admin only)' })
+  async updateAgent(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(UpdateAgentDtoSchema)) dto: UpdateAgentDto,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.admin.updateAgent(id, dto, user.id);
   }
 
   /** Platform credit totals, 30-day series, top consumers, low balances. */

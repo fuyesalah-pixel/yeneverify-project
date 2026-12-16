@@ -46,6 +46,7 @@ export const GoogleOnboardDtoSchema = GoogleIdTokenDtoSchema.extend({
   // The service falls back to the verified Google token name when blank.
   fullName: z.string().trim().max(120).optional().default(''),
   device: DeviceInfoSchema,
+  agentCode: z.string().trim().min(1).max(50).optional(),
 });
 
 export type GoogleOnboardDto = z.infer<typeof GoogleOnboardDtoSchema>;

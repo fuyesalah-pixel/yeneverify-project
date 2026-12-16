@@ -20,6 +20,7 @@ export {
   PinNotSetError,
   PinInvalidError,
   PinMaxAttemptsError,
+  InvalidAgentCodeError,
 } from './auth.errors';
 
 export {

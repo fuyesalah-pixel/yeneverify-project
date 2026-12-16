@@ -27,6 +27,7 @@ export const VerifyOtpDtoSchema = z.object({
     .regex(/^\d{6}$/, 'OTP must be 6 digits'),
   purpose: z.enum(['LOGIN', 'DEVICE_BIND', 'PHONE_CHANGE']).default('LOGIN'),
   device: DeviceInfoSchema,
+  agentCode: z.string().trim().min(1).max(50).optional(),
 });
 
 export type VerifyOtpDto = z.infer<typeof VerifyOtpDtoSchema>;

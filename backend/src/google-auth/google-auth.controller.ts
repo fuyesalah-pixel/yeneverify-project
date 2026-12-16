@@ -94,6 +94,7 @@ export class GoogleAuthController {
       phone: dto.phone,
       fullName: dto.fullName,
       device: dto.device,
+      agentCode: dto.agentCode,
       ip,
       userAgent: req.headers['user-agent'],
     });

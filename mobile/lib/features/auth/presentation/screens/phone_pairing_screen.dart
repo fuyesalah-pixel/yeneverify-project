@@ -24,13 +24,16 @@ class PhonePairingScreen extends ConsumerStatefulWidget {
 class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
   final _phoneController = TextEditingController();
   final _nameController = TextEditingController();
+  final _agentCodeController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _prefilledName = false;
+  bool _cameFromAgent = false;
 
   @override
   void dispose() {
     _phoneController.dispose();
     _nameController.dispose();
+    _agentCodeController.dispose();
     super.dispose();
   }
 
@@ -110,6 +113,23 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
                   },
                 ),
                 const SizedBox(height: AppSpacing.lg),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Did you come from an agent?'),
+                  value: _cameFromAgent,
+                  onChanged: isLoading
+                      ? null
+                      : (v) => setState(() => _cameFromAgent = v ?? false),
+                ),
+                if (_cameFromAgent) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  AppTextField(
+                    label: 'Agent code',
+                    hint: 'Enter agent code',
+                    controller: _agentCodeController,
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.lg),
                 if (googleAuth.error != null)
                   Text(
                     googleAuth.error!.userFacingMessage(l10n),
@@ -148,11 +168,13 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
     final normalized = rawPhone.isEmpty ? null : normalizeEthiopianPhone(rawPhone);
     if (rawPhone.isNotEmpty && normalized == null) return;
     final name = _nameController.text.trim();
+    final agentCode = _cameFromAgent ? _agentCodeController.text.trim() : null;
     final ok = await ref.read(googleAuthProvider.notifier).pairPhone(
           phone: normalized,
           fullName: name.isNotEmpty
               ? name
               : (ref.read(googleAuthProvider).googleAccount?.displayName ?? 'User'),
+          agentCode: (agentCode != null && agentCode.isNotEmpty) ? agentCode : null,
         );
     if (ok && mounted) {
       Navigator.of(context).pop(true);
@@ -163,8 +185,10 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
     // Skip phone: onboard with Google name only.
     final googleName =
         ref.read(googleAuthProvider).googleAccount?.displayName?.trim();
+    final agentCode = _cameFromAgent ? _agentCodeController.text.trim() : null;
     final ok = await ref.read(googleAuthProvider.notifier).pairPhone(
           fullName: (googleName != null && googleName.isNotEmpty) ? googleName : 'User',
+          agentCode: (agentCode != null && agentCode.isNotEmpty) ? agentCode : null,
         );
     if (ok && mounted) {
       Navigator.of(context).pop(true);

@@ -3556,7 +3556,120 @@ export class AdminService {
     return `+2519000000${String(index + 1).padStart(2, '0')}`;
   }
 
-  private parseTtl(ttl: string): number {    const match = ttl.match(/^(\d+)([smhd])$/);
+  // ---------------------------------------------------------------------------
+  // Agents (referral agents)
+  // ---------------------------------------------------------------------------
+  async listAgents(params: { page?: number; pageSize?: number; search?: string }) {
+    const page = Math.max(1, params.page ?? 1);
+    const pageSize = Math.min(100, Math.max(1, params.pageSize ?? 20));
+    const where: Prisma.AgentWhereInput = {};
+    if (params.search?.trim()) {
+      const q = params.search.trim();
+      where.OR = [
+        { name: { contains: q, mode: 'insensitive' } },
+        { code: { contains: q, mode: 'insensitive' } },
+        { phone: { contains: q } },
+        { email: { contains: q, mode: 'insensitive' } },
+      ];
+    }
+    const [total, items] = await Promise.all([
+      this.prisma.agent.count({ where }),
+      this.prisma.agent.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        include: { _count: { select: { referredUsers: true } } },
+      }),
+    ]);
+    return {
+      items: items.map((a) => ({
+        id: a.id,
+        name: a.name,
+        code: a.code,
+        phone: a.phone,
+        email: a.email,
+        isActive: a.isActive,
+        notes: a.notes,
+        referredCount: a._count.referredUsers,
+        createdAt: a.createdAt,
+        updatedAt: a.updatedAt,
+      })),
+      pagination: {
+        page,
+        pageSize,
+        total,
+        totalPages: Math.ceil(total / pageSize),
+      },
+    };
+  }
+
+  async createAgent(
+    dto: { name: string; code: string; phone?: string; email?: string; notes?: string; isActive?: boolean },
+    actorUserId: string,
+  ) {
+    const code = dto.code.trim().toUpperCase();
+    if (!code) throw new BadRequestException('Agent code is required.');
+    const existing = await this.prisma.agent.findUnique({ where: { code } });
+    if (existing) throw new ConflictException('An agent with this code already exists.');
+    const agent = await this.prisma.agent.create({
+      data: {
+        id: newId(),
+        name: dto.name.trim(),
+        code,
+        phone: dto.phone?.trim() || null,
+        email: dto.email?.trim() || null,
+        notes: dto.notes?.trim() || null,
+        isActive: dto.isActive ?? true,
+      },
+    });
+    this.audit.log({
+      actorType: 'USER',
+      actorUserId,
+      action: 'admin.agent.create',
+      targetType: 'agent',
+      targetId: agent.id,
+      metadata: { code: agent.code, name: agent.name },
+    });
+    return agent;
+  }
+
+  async updateAgent(
+    id: string,
+    dto: { name?: string; code?: string; phone?: string | null; email?: string | null; notes?: string | null; isActive?: boolean },
+    actorUserId: string,
+  ) {
+    const existing = await this.prisma.agent.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('Agent not found.');
+    const data: Prisma.AgentUpdateInput = {};
+    if (dto.name !== undefined) data.name = dto.name.trim();
+    if (dto.phone !== undefined) data.phone = dto.phone === null ? null : (dto.phone.trim() || null);
+    if (dto.email !== undefined) data.email = dto.email === null ? null : (dto.email.trim() || null);
+    if (dto.notes !== undefined) data.notes = dto.notes === null ? null : (dto.notes.trim() || null);
+    if (dto.isActive !== undefined) data.isActive = dto.isActive;
+    if (dto.code !== undefined) {
+      const newCode = dto.code.trim().toUpperCase();
+      if (!newCode) throw new BadRequestException('Agent code cannot be empty.');
+      if (newCode !== existing.code) {
+        const codeExists = await this.prisma.agent.findUnique({ where: { code: newCode } });
+        if (codeExists) throw new ConflictException('An agent with this code already exists.');
+        data.code = newCode;
+      }
+    }
+    const updated = await this.prisma.agent.update({ where: { id }, data });
+    this.audit.log({
+      actorType: 'USER',
+      actorUserId,
+      action: 'admin.agent.update',
+      targetType: 'agent',
+      targetId: updated.id,
+      metadata: { code: updated.code, changes: Object.keys(data) },
+    });
+    return updated;
+  }
+
+  private parseTtl(ttl: string): number {
+    const match = ttl.match(/^(\d+)([smhd])$/);
     if (!match) return 15 * 60 * 1000;
     const value = parseInt(match[1], 10);
     switch (match[2]) {

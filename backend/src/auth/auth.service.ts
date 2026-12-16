@@ -20,6 +20,7 @@ import {
   AccountBannedError,
   AccountSuspendedError,
   DeviceRevokedError,
+  InvalidAgentCodeError,
   RefreshTokenInvalidError,
 } from './errors';
 
@@ -85,6 +86,7 @@ export class AuthService {
       appVersion?: string;
       pushToken?: string;
     },
+    agentCode?: string,
   ): Promise<{
     tokens: AuthTokens;
     user: {
@@ -137,6 +139,17 @@ export class AuthService {
         role = 'SUB_MERCHANT';
       }
 
+      // Validate agent code for new registrations (optional)
+      let referredByAgentId: string | undefined;
+      if (agentCode && agentCode.trim()) {
+        const code = agentCode.trim().toUpperCase();
+        const agent = await this.prisma.agent.findUnique({ where: { code } });
+        if (!agent || !agent.isActive) {
+          throw new InvalidAgentCodeError();
+        }
+        referredByAgentId = agent.id;
+      }
+
       user = await this.prisma.user.create({
         data: {
           id: crypto.randomUUID(),
@@ -146,6 +159,7 @@ export class AuthService {
           role,
           status: 'ACTIVE',
           preferredLanguage: 'en',
+          referredByAgentId,
         },
         include: {
           ownedMerchant: { select: { id: true } },
@@ -161,7 +175,7 @@ export class AuthService {
         targetId: user.id,
         ip,
         userAgent,
-        metadata: { role, phone: this.maskPhone(phone) },
+        metadata: { role, phone: this.maskPhone(phone), referredByAgentId: referredByAgentId ?? null },
       });
     } else {
       // Check user status
@@ -354,6 +368,16 @@ export class AuthService {
       where: { id: userId },
       data: { preferredLanguage: language },
     });
+  }
+
+  async validateAgentCode(code: string) {
+    if (!code?.trim()) return { valid: false };
+    const agent = await this.prisma.agent.findUnique({
+      where: { code: code.trim().toUpperCase() },
+      select: { name: true, isActive: true },
+    });
+    if (!agent || !agent.isActive) return { valid: false };
+    return { valid: true, name: agent.name };
   }
 
   /**
