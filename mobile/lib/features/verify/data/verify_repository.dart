@@ -11,7 +11,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-
 import '../../../core/network/api_result.dart';
 import '../../../core/network/dio_client.dart';
 import '../domain/image_prep.dart';
@@ -195,9 +194,11 @@ final verificationsApiProvider = Provider<VerificationsApi>(
 
 final imagePrepProvider = Provider<ImagePrep>((ref) => ImagePrep());
 
-final qrDetectorProvider = Provider<QrDetector>((ref) => const ZxingQrDetector());
+final qrDetectorProvider =
+    Provider<QrDetector>((ref) => const ZxingQrDetector());
 
-final onDeviceOcrProvider = Provider<OnDeviceOcr>((ref) => const MlKitOnDeviceOcr());
+final onDeviceOcrProvider =
+    Provider<OnDeviceOcr>((ref) => const MlKitOnDeviceOcr());
 
 final verifyRepositoryProvider = Provider<VerifyRepository>(
   (ref) => VerifyRepository(

@@ -200,7 +200,8 @@ QrScanResult? _fromJson(String raw) {
       : const <String, dynamic>{};
 
   for (final key in _jsonReferenceKeys) {
-    final reference = _referenceValue(record[key]) ?? _referenceValue(nested[key]);
+    final reference =
+        _referenceValue(record[key]) ?? _referenceValue(nested[key]);
     if (reference != null) {
       return QrScanResult(
         rawValue: raw,
@@ -249,7 +250,8 @@ class ZxingQrDetector implements QrDetector {
 
       final rgba = decoded.convert(numChannels: 4);
       final abgr = rgba.getBytes(order: img.ChannelOrder.abgr);
-      final pixels = abgr.buffer.asInt32List(abgr.offsetInBytes, abgr.lengthInBytes ~/ 4);
+      final pixels =
+          abgr.buffer.asInt32List(abgr.offsetInBytes, abgr.lengthInBytes ~/ 4);
       final source = RGBLuminanceSource(rgba.width, rgba.height, pixels);
       final bitmap = BinaryBitmap(HybridBinarizer(source));
       final hints = DecodeHints()..put(DecodeHintType.tryHarder);

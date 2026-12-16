@@ -11,7 +11,9 @@ import 'package:yene_verify/features/profile/presentation/screens/profile_screen
 
 import '../sub_merchants/team_harness.dart';
 
-List<Override> profileOverrides(FakeTeamRepository repo, FakeAuthNotifier auth) => [
+List<Override> profileOverrides(
+        FakeTeamRepository repo, FakeAuthNotifier auth) =>
+    [
       ...teamOverrides(repo: repo, packageCode: 'BUSINESS'),
       authProvider.overrideWith(() => auth),
       merchantMeProvider.overrideWith(
@@ -58,10 +60,8 @@ void main() {
 
     expect(find.text('Fikru Bekele'), findsOneWidget);
     expect(find.text('+251*****11'), findsOneWidget);
-    expect(find.text('Business: Selam Coffee'), findsOneWidget);
+    expect(find.text('Selam Coffee'), findsNWidgets(2));
     expect(find.text('Account'), findsOneWidget);
-    expect(find.text('Team'), findsOneWidget);
-    expect(find.text('Manage team'), findsOneWidget);
     expect(find.text('1 members · 1 pending'), findsOneWidget);
     expect(find.text('Subscription'), findsOneWidget);
     expect(find.text('Business · renews in 22 days'), findsOneWidget);

@@ -50,7 +50,9 @@ Color statusColor(AppColors colors, BillingStatus status) {
     BillingStatus.approved => colors.success,
     BillingStatus.pending => colors.textSecondary,
     BillingStatus.mismatch || BillingStatus.needsReview => colors.warning,
-    BillingStatus.duplicate || BillingStatus.fake || BillingStatus.rejected =>
+    BillingStatus.duplicate ||
+    BillingStatus.fake ||
+    BillingStatus.rejected =>
       colors.error,
   };
 }

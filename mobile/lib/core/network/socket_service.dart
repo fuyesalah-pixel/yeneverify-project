@@ -68,7 +68,8 @@ class SocketService {
       socket.onConnectError((_) {});
 
       socket.on('credits', (data) => _emitTopic(SocketTopic.credits, data));
-      socket.on('transactions', (data) => _emitTopic(SocketTopic.transactions, data));
+      socket.on(
+          'transactions', (data) => _emitTopic(SocketTopic.transactions, data));
       socket.on('verification:result', (data) {
         final map = _asMap(data);
         if (map.isNotEmpty) _verificationController.add(map);

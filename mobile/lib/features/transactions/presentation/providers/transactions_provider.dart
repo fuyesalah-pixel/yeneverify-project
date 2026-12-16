@@ -49,7 +49,8 @@ class TransactionsState {
       hasMore: hasMore ?? this.hasMore,
       query: query,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
-      loadMoreError: clearLoadMoreError ? null : (loadMoreError ?? this.loadMoreError),
+      loadMoreError:
+          clearLoadMoreError ? null : (loadMoreError ?? this.loadMoreError),
     );
   }
 }
@@ -80,7 +81,8 @@ class TransactionsNotifier extends AsyncNotifier<TransactionsState> {
       return;
     }
 
-    state = AsyncData(current.copyWith(isLoadingMore: true, clearLoadMoreError: true));
+    state = AsyncData(
+        current.copyWith(isLoadingMore: true, clearLoadMoreError: true));
 
     final result = await ref.read(verificationsApiProvider).list(
           page: current.page + 1,
@@ -88,7 +90,9 @@ class TransactionsNotifier extends AsyncNotifier<TransactionsState> {
           status: current.query.statusCsv,
           bankCode: current.query.bankCsv,
           from: current.query.range.from(DateTime.now()),
-          to: current.query.range == TransactionsRange.all ? null : DateTime.now(),
+          to: current.query.range == TransactionsRange.all
+              ? null
+              : DateTime.now(),
           search: current.query.search,
           sortBy: current.query.sortBy,
           sortOrder: current.query.sortOrder,

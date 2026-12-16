@@ -194,7 +194,8 @@ class _OwnerOnly extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.lock_outline_rounded, size: 40, color: colors.textSecondary),
+            Icon(Icons.lock_outline_rounded,
+                size: 40, color: colors.textSecondary),
             const SizedBox(height: AppSpacing.md),
             Text(
               l10n.billingOwnerOnly,

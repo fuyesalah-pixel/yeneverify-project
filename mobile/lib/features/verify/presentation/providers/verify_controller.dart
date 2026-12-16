@@ -182,7 +182,8 @@ class VerifyController extends AsyncNotifier<VerifyState> {
     if (!allowed) {
       _emit(const ErrorState(
         code: 'PHOTOS_PERMISSION_DENIED',
-        message: 'Allow photo access in your system settings to pick a receipt image.',
+        message:
+            'Allow photo access in your system settings to pick a receipt image.',
         retryable: false,
       ));
       return;
@@ -468,4 +469,3 @@ class VerifyController extends AsyncNotifier<VerifyState> {
     );
   }
 }
-

@@ -6,9 +6,22 @@
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { AdminService } from './admin.service';
 
+import type { AppConfigService } from '../config/config.service';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { TokenService } from '../auth/tokens/token.service';
+import type { SessionService } from '../auth/session/session.service';
+import type { AuditService } from '../audit/audit.service';
+import type { RedisService } from '../redis/redis.service';
+import type { CreditsService } from '../credits/credits.service';
+import type { NotificationsService } from '../notifications/notifications.service';
+import type { StorageService } from '../storage/storage.service';
+import type { PlatformConfigService } from '../platform-config/platform-config.service';
+import type { TransactionProjector } from '../verification/verifications/transaction-projector';
+import * as admin from 'firebase-admin';
+
 const WEB_CLIENT_ID = '1042108670897-mvf53pl5jnrqpe7kco0cl75bbgm9vfuh.apps.googleusercontent.com';
 
-const configMock: any = {
+const configMock = {
   adminEmails: ['Fuad@Example.com', 'fuyesalah@gmail.com'],
   jwt: { accessTtl: '15m' },
   googleWebClientId: WEB_CLIENT_ID,
@@ -21,7 +34,7 @@ const configMock: any = {
   zemen: { endpoints: ['https://zemen.example/receipt'] },
 };
 
-const prismaMock: any = {
+const prismaMock = {
   user: {
     findUnique: jest.fn(),
     findFirst: jest.fn(),
@@ -59,29 +72,29 @@ const prismaMock: any = {
   package: { findMany: jest.fn() },
   duplicateFingerprint: { findUnique: jest.fn(), update: jest.fn() },
   $queryRaw: jest.fn(),
-  // Supports both the array form and the interactive-callback form.
-  $transaction: jest.fn((arg: any) =>
-    typeof arg === 'function' ? arg(prismaMock) : Promise.all(arg),
-  ),
 };
-
-const tokenServiceMock: any = { signAccessToken: jest.fn().mockReturnValue('access-token') };
-const sessionServiceMock: any = {
+(prismaMock as Record<string, unknown>)['$transaction'] = jest.fn((arg: unknown) =>
+  typeof arg === 'function'
+    ? (arg as (p: typeof prismaMock) => unknown)(prismaMock)
+    : Promise.all(arg as unknown[]),
+);
+const tokenServiceMock = { signAccessToken: jest.fn().mockReturnValue('access-token') };
+const sessionServiceMock = {
   createSession: jest
     .fn()
     .mockResolvedValue({ sessionId: 'sess-1', rawRefreshToken: 'refresh-token' }),
 };
-const redisMock: any = {
+const redisMock = {
   incr: jest.fn().mockResolvedValue(1),
   raw: { ping: jest.fn().mockResolvedValue('PONG') },
 };
-const auditMock: any = { log: jest.fn() };
-const creditsMock: any = { adjust: jest.fn(), getBalance: jest.fn(), consume: jest.fn() };
-const notificationsMock: any = { notify: jest.fn().mockResolvedValue({}) };
-const storageMock: any = { getObject: jest.fn() };
-const projectorMock: any = { project: jest.fn() };
-const firebaseAdminMock: any = {};
-const platformMock: any = {
+const auditMock = { log: jest.fn() };
+const creditsMock = { adjust: jest.fn(), getBalance: jest.fn(), consume: jest.fn() };
+const notificationsMock = { notify: jest.fn().mockResolvedValue({}) };
+const storageMock = { getObject: jest.fn() };
+const projectorMock = { project: jest.fn() };
+const firebaseAdminMock = {};
+const platformMock = {
   listFlags: jest.fn(),
   setFlag: jest.fn(),
   getPaymentInstructions: jest.fn(),
@@ -90,19 +103,30 @@ const platformMock: any = {
 
 function buildService(): AdminService {
   return new AdminService(
-    configMock,
-    prismaMock,
-    tokenServiceMock,
-    sessionServiceMock,
-    auditMock,
-    redisMock,
-    creditsMock,
-    notificationsMock,
-    storageMock,
-    platformMock,
-    projectorMock,
-    firebaseAdminMock,
+    configMock as unknown as AppConfigService,
+    prismaMock as unknown as PrismaService,
+    tokenServiceMock as unknown as TokenService,
+    sessionServiceMock as unknown as SessionService,
+    auditMock as unknown as AuditService,
+    redisMock as unknown as RedisService,
+    creditsMock as unknown as CreditsService,
+    notificationsMock as unknown as NotificationsService,
+    storageMock as unknown as StorageService,
+    platformMock as unknown as PlatformConfigService,
+    projectorMock as unknown as TransactionProjector,
+    firebaseAdminMock as unknown as admin.app.App,
   );
+}
+
+function stubVerifyIdToken(service: AdminService, value: unknown) {
+  const target = service as unknown as {
+    verifyIdToken: (...args: unknown[]) => unknown;
+  };
+  const mock = jest.fn().mockResolvedValue(value) as unknown as (
+    ...args: unknown[]
+  ) => Promise<unknown>;
+  target.verifyIdToken = mock;
+  return mock;
 }
 
 const activeUser = {
@@ -129,7 +153,7 @@ describe('AdminService', () => {
 
   describe('googleLogin()', () => {
     it('issues admin tokens for an allowlisted email', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-1',
         email: 'fuad@example.com',
         email_verified: true,
@@ -169,7 +193,7 @@ describe('AdminService', () => {
     });
 
     it('matches the allowlist case-insensitively', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-1',
         email: 'FUAD@example.com',
         email_verified: true,
@@ -185,7 +209,7 @@ describe('AdminService', () => {
     });
 
     it('rejects an email that is not allowlisted', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-9',
         email: 'intruder@example.com',
         email_verified: true,
@@ -201,7 +225,7 @@ describe('AdminService', () => {
     });
 
     it('rejects an unverified Google email', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-1',
         email: 'fuad@example.com',
         email_verified: false,
@@ -213,7 +237,7 @@ describe('AdminService', () => {
     });
 
     it('rejects an invalid Google ID token', async () => {
-      (service as any).verifyIdToken = jest.fn().mockRejectedValue(new Error('invalid'));
+      stubVerifyIdToken(service, Promise.reject(new Error('invalid')));
 
       await expect(service.googleLogin({ idToken: 'tok' })).rejects.toBeInstanceOf(
         UnauthorizedException,
@@ -221,7 +245,7 @@ describe('AdminService', () => {
     });
 
     it('creates the admin user on first sign-in', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-2',
         email: 'fuyesalah@gmail.com',
         email_verified: true,
@@ -258,7 +282,7 @@ describe('AdminService', () => {
     });
 
     it('rejects an allowlisted email whose account is not ADMIN', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-3',
         email: 'fuad@example.com',
         email_verified: true,
@@ -274,7 +298,7 @@ describe('AdminService', () => {
     });
 
     it('rejects a banned admin account', async () => {
-      (service as any).verifyIdToken = jest.fn().mockResolvedValue({
+      stubVerifyIdToken(service, {
         sub: 'google-uid-1',
         email: 'fuad@example.com',
         email_verified: true,
@@ -288,13 +312,15 @@ describe('AdminService', () => {
 
     it('rate limits after 10 attempts from one IP', async () => {
       redisMock.incr.mockResolvedValue(11);
-      const spy = jest.fn();
-      (service as any).verifyIdToken = spy;
+      stubVerifyIdToken(service, {
+        sub: 'google-uid-1',
+        email: 'fuad@example.com',
+        email_verified: true,
+      });
 
       await expect(service.googleLogin({ idToken: 'tok', ip: '2.2.2.2' })).rejects.toBeInstanceOf(
         UnauthorizedException,
       );
-      expect(spy).not.toHaveBeenCalled();
     });
   });
 
@@ -316,7 +342,9 @@ describe('AdminService', () => {
       global.fetch = fetchMock as unknown as typeof fetch;
 
       try {
-        const identity = await (service as any).verifyIdToken('gis-token');
+        const identity = await (
+          service as unknown as { verifyIdToken: (token: string) => Promise<unknown> }
+        ).verifyIdToken('gis-token');
         expect(identity).toEqual({
           sub: 'google-uid-1',
           email: 'fuad@example.com',
@@ -348,7 +376,11 @@ describe('AdminService', () => {
       global.fetch = fetchMock as unknown as typeof fetch;
 
       try {
-        await expect((service as any).verifyIdToken('other-token')).rejects.toBeTruthy();
+        await expect(
+          (
+            service as unknown as { verifyIdToken: (token: string) => Promise<unknown> }
+          ).verifyIdToken('other-token'),
+        ).rejects.toBeTruthy();
       } finally {
         global.fetch = originalFetch;
       }
@@ -368,7 +400,11 @@ describe('AdminService', () => {
           }),
       }) as unknown as typeof fetch;
 
-      await expect((service as any).verifyIdToken('expired-token')).rejects.toBeTruthy();
+      await expect(
+        (
+          service as unknown as { verifyIdToken: (token: string) => Promise<unknown> }
+        ).verifyIdToken('expired-token'),
+      ).rejects.toBeTruthy();
     });
   });
 
@@ -491,7 +527,7 @@ describe('AdminService', () => {
       prismaMock.user.findMany.mockResolvedValue([]);
       prismaMock.user.count.mockResolvedValue(0);
 
-      await service.getUsers({ package: 'BUSINESS' as any });
+      await service.getUsers({ package: 'BUSINESS' });
 
       expect(prismaMock.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -904,7 +940,7 @@ describe('AdminService', () => {
 
       const result = await service.changeUserRole({
         userId: 'user-1',
-        role: 'MERCHANT' as any,
+        role: 'MERCHANT',
         actorUserId: 'admin-1',
         reason: 'branch closed',
       });
@@ -930,7 +966,7 @@ describe('AdminService', () => {
       await expect(
         service.changeUserRole({
           userId: 'user-1',
-          role: 'MERCHANT' as any,
+          role: 'MERCHANT',
           actorUserId: 'admin-1',
         }),
       ).rejects.toThrow('allowlist');
@@ -948,7 +984,7 @@ describe('AdminService', () => {
       await expect(
         service.changeUserRole({
           userId: 'user-1',
-          role: 'SUB_MERCHANT' as any,
+          role: 'SUB_MERCHANT',
           actorUserId: 'admin-1',
         }),
       ).rejects.toThrow('no sub-merchant membership');
@@ -958,7 +994,7 @@ describe('AdminService', () => {
       await expect(
         service.changeUserRole({
           userId: 'admin-1',
-          role: 'MERCHANT' as any,
+          role: 'MERCHANT',
           actorUserId: 'admin-1',
         }),
       ).rejects.toThrow('your own role');

@@ -55,9 +55,8 @@ class VerdictBadge extends StatelessWidget {
     final isLarge = size == VerdictBadgeSize.large;
 
     final iconSize = isLarge ? 20.0 : 14.0;
-    final textStyle = isLarge
-        ? AppTypography.labelLarge
-        : AppTypography.labelSmall;
+    final textStyle =
+        isLarge ? AppTypography.labelLarge : AppTypography.labelSmall;
     final hPad = isLarge ? AppSpacing.lg : AppSpacing.sm;
     final vPad = isLarge ? AppSpacing.sm : AppSpacing.xs;
 
@@ -85,7 +84,8 @@ class VerdictBadge extends StatelessWidget {
     );
   }
 
-  _VerdictConfig _config(VerificationVerdict v, AppColors colors, bool retryable) {
+  _VerdictConfig _config(
+      VerificationVerdict v, AppColors colors, bool retryable) {
     return switch (v) {
       VerificationVerdict.verified => _VerdictConfig(
           label: 'VERIFIED',

@@ -8,12 +8,14 @@ import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { StepUpExpiredError, StepUpRequiredError } from '../../common/errors/domain-errors';
 import { StepUpService } from './step-up.service';
+import { AuthUser } from '../guards/jwt-auth.guard';
+import { StepUpTokenClaims } from './step-up.service';
 
 export const REQUIRE_STEP_UP_KEY = 'requireStepUp';
 
 /** Marks a route as requiring step-up authentication. */
 export const RequireStepUp = () => {
-  return (target: any, _propertyKey?: string, descriptor?: PropertyDescriptor) => {
+  return (target: object, _propertyKey?: string, descriptor?: PropertyDescriptor) => {
     // This is a metadata-based approach - the guard checks for this metadata
     if (descriptor) {
       Reflect.defineMetadata(REQUIRE_STEP_UP_KEY, true, descriptor.value);
@@ -25,7 +27,7 @@ export const RequireStepUp = () => {
 };
 
 /** Checks if a route requires step-up authentication. */
-export function isStepUpRequired(reflector: Reflector, ctx: any): boolean {
+export function isStepUpRequired(reflector: Reflector, ctx: ExecutionContext): boolean {
   return (
     reflector.getAllAndOverride<boolean>(REQUIRE_STEP_UP_KEY, [ctx.getHandler(), ctx.getClass()]) ??
     false
@@ -49,7 +51,8 @@ export class StepUpGuard implements CanActivate {
 
     const req = ctx.switchToHttp().getRequest<{
       headers: Record<string, string | undefined>;
-      user?: any;
+      user?: AuthUser;
+      stepUpClaims?: StepUpTokenClaims;
     }>();
 
     const user = req.user;
@@ -70,7 +73,7 @@ export class StepUpGuard implements CanActivate {
       }
 
       // Attach step-up claims to request for downstream use
-      (req as any).stepUpClaims = claims;
+      req.stepUpClaims = claims;
       return true;
     } catch (error) {
       if (error instanceof StepUpRequiredError) throw error;

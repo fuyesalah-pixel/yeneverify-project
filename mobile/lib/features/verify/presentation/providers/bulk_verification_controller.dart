@@ -7,18 +7,20 @@
 // ============================================================
 
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/network/api_error.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/dio_client.dart';
 import '../../data/bulk_verifications_api.dart';
-import '../../data/receipts_api.dart';
 import '../../data/models/bulk_progress.dart';
 import '../../data/models/bulk_result.dart';
+import '../../data/receipts_api.dart';
+import '../../data/verify_repository.dart';
 
 /// Selected image file with metadata for bulk upload.
 class BulkImageSelection {
@@ -27,12 +29,17 @@ class BulkImageSelection {
     required this.file,
     required this.fileName,
     required this.sizeBytes,
+    required this.mimeType,
   });
 
   final String id;
   final XFile file;
   final String fileName;
   final int sizeBytes;
+
+  /// `image/jpeg`, `image/png` or `image/webp` — the backend rejects any
+  /// other type when the upload is completed.
+  final String mimeType;
 }
 
 sealed class BulkState {
@@ -109,6 +116,7 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
 
   @override
   Future<BulkState> build() async {
+    ref.onDispose(_cancelPolling);
     return const BulkIdle();
   }
 
@@ -151,19 +159,19 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
         if (gen != _generation) return;
 
         final selection = selections[i];
-        final progress = (i + 1) / selections.length;
-
+        // Show the item being uploaded before the request starts, then move
+        // the bar only after the upload + complete actually succeed.
         _emit(BulkUploading(
           selections: selections,
           uploadedReceiptIds: List.from(uploadedReceiptIds),
-          currentIndex: i,
-          progress: progress,
+          currentIndex: i + 1,
+          progress: i / selections.length,
         ));
 
         try {
           final presignResult = await _receipts.presign(
             fileName: selection.fileName,
-            mimeType: 'image/jpeg',
+            mimeType: selection.mimeType,
             sizeBytes: selection.sizeBytes,
             inputMethod: InputMethod.upload,
           );
@@ -179,10 +187,11 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
               return;
             case Success<dynamic>(:final data):
               final bytes = await selection.file.readAsBytes();
+              final digest = sha256.convert(bytes).toString();
               final uploadResult = await _receipts.upload(
                 presign: data,
                 bytes: bytes,
-                mimeType: 'image/jpeg',
+                mimeType: selection.mimeType,
               );
               if (gen != _generation) return;
 
@@ -198,7 +207,7 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
                   final completeResult = await _receipts.complete(
                     storageKey: data.storageKey,
                     inputMethod: InputMethod.upload,
-                    sha256: '',
+                    sha256: digest,
                   );
                   if (gen != _generation) return;
 
@@ -257,9 +266,21 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
 
   void _startPolling(String bulkId, int gen) {
     _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) async {
-      if (gen != _generation) return;
+    // Poll immediately so the first progress frame is not delayed by a full
+    // interval, then keep polling until the job completes or fails.
+    unawaited(_poll(bulkId, gen));
+    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) {
+      unawaited(_poll(bulkId, gen));
+    });
+  }
 
+  bool _pollInFlight = false;
+
+  Future<void> _poll(String bulkId, int gen) async {
+    if (gen != _generation || _pollInFlight) return;
+    _pollInFlight = true;
+
+    try {
       final progressResult = await _api.getProgress(bulkId);
       if (gen != _generation) return;
 
@@ -270,16 +291,17 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
             message: error.message ?? 'Failed to get progress.',
             retryable: true,
           ));
-          _pollTimer?.cancel();
-          return;
+          _cancelPolling();
         case Success<BulkProgress>(:final data):
           _emit(BulkPolling(bulkId: bulkId, progress: data));
           if (data.isComplete || data.isFailed) {
-            _pollTimer?.cancel();
-            _loadResults(bulkId, gen);
+            _cancelPolling();
+            await _loadResults(bulkId, gen);
           }
       }
-    });
+    } finally {
+      _pollInFlight = false;
+    }
   }
 
   Future<void> _loadResults(String bulkId, int gen) async {
@@ -306,9 +328,27 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
     };
   }
 
+  /// Downloads the PDF report and writes it to a temporary file.
+  ///
+  /// Returns the file path, or `null` when the request failed.
+  Future<String?> savePdf(String bulkId) async {
+    final bytes = await downloadPdf(bulkId);
+    if (bytes == null) return null;
+
+    try {
+      final dir = await Directory.systemTemp.createTemp('yene_bulk_');
+      final file = File('${dir.path}/bulk-report-$bulkId.pdf');
+      await file.writeAsBytes(bytes, flush: true);
+      return file.path;
+    } on FileSystemException {
+      return null;
+    }
+  }
+
   void _cancelPolling() {
     _pollTimer?.cancel();
     _pollTimer = null;
+    _pollInFlight = false;
   }
 
   void restart() {
@@ -316,20 +356,9 @@ class BulkVerificationController extends AsyncNotifier<BulkState> {
     _cancelPolling();
     _emit(const BulkIdle());
   }
-
-  @override
-  void dispose() {
-    _cancelPolling();
-    super.dispose();
-  }
 }
 
 /// Provider for the bulk verifications API.
-final bulkVerificationsApiProvider = Provider<BulkVerificationsApi>((ref) {
-  throw UnimplementedError('Inject Dio via main.dart provider override.');
-});
-
-/// Provider for the receipts API.
-final receiptsApiProvider = Provider<ReceiptsApi>((ref) {
-  throw UnimplementedError('Inject ReceiptsApi via main.dart provider override.');
-});
+final bulkVerificationsApiProvider = Provider<BulkVerificationsApi>(
+  (ref) => BulkVerificationsApi(ref.watch(dioProvider)),
+);

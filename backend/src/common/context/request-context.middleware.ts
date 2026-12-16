@@ -7,6 +7,7 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
 import type { Request, Response, NextFunction } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { requestContext, createRequestContext } from './request-context';
 
 /**
@@ -107,7 +108,7 @@ export class RequestContextMiddleware implements NestMiddleware {
    * Uses SET LOCAL so they're scoped to this transaction.
    */
   private async setRlsSessionVars(
-    tx: any,
+    tx: Prisma.TransactionClient,
     ctx: { userId: string; role: string; merchantId: string },
   ): Promise<void> {
     await tx.$executeRawUnsafe(

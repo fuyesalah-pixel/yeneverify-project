@@ -185,7 +185,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (!mounted) return;
     switch (result) {
       case Success<BillingSubmitted>(:final data):
-        context.pushReplacement(Routes.billingResultFor(data.billingVerificationId));
+        context.pushReplacement(
+            Routes.billingResultFor(data.billingVerificationId));
       case Failure<BillingSubmitted>(:final error):
         AppSnackbar.show(
           context,

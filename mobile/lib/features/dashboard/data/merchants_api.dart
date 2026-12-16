@@ -25,6 +25,21 @@ class MerchantsApi {
       return Failure(ApiError(message: e.toString()));
     }
   }
+
+  /// PATCH /merchants/me — update merchant profile fields.
+  Future<ApiResult<MerchantMe>> updateMe(Map<String, dynamic> data) async {
+    try {
+      final res =
+          await _dio.patch<Map<String, dynamic>>('/merchants/me', data: data);
+      final body = res.data ?? const <String, dynamic>{};
+      final payload = (body['data'] as Map<String, dynamic>?) ?? body;
+      return Success(MerchantMe.fromJson(payload));
+    } on DioException catch (e) {
+      return Failure(apiErrorFromDio(e));
+    } catch (e) {
+      return Failure(ApiError(message: e.toString()));
+    }
+  }
 }
 
 final merchantsApiProvider = Provider<MerchantsApi>(

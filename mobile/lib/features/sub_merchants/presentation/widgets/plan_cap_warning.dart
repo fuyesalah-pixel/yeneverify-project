@@ -46,7 +46,8 @@ class PlanCapWarning extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: AppTypography.bodySmall.copyWith(color: colors.textPrimary),
+              style:
+                  AppTypography.bodySmall.copyWith(color: colors.textPrimary),
             ),
           ),
           const SizedBox(width: AppSpacing.sm),

@@ -1,9 +1,8 @@
 // Tests for Google auth API and provider logic.
 import 'package:flutter_test/flutter_test.dart';
-
-import '../../../../core/network/api_error.dart';
-import '../../data/models/device_account.dart';
-import '../../domain/google_auth_provider.dart';
+import 'package:yene_verify/core/network/api_error.dart';
+import 'package:yene_verify/features/auth/data/models/device_account.dart';
+import 'package:yene_verify/features/auth/domain/google_auth_provider.dart';
 
 void main() {
   group('DeviceAccount', () {
@@ -15,7 +14,7 @@ void main() {
     });
 
     test('toJson round-trips', () {
-      final account = DeviceAccount(
+      const account = DeviceAccount(
         phoneLast4: '5678',
         googleEmail: 'test@example.com',
       );
@@ -27,7 +26,7 @@ void main() {
 
   group('GoogleAuthState copyWith', () {
     test('preserves fields when not overridden', () {
-      final initial = GoogleAuthState(
+      const initial = GoogleAuthState(
         status: GoogleAuthStatus.idle,
         deviceAccounts: [
           DeviceAccount(phoneLast4: '0000', googleEmail: 'a@b.com')
@@ -40,9 +39,9 @@ void main() {
     });
 
     test('clearError removes error', () {
-      final initial = GoogleAuthState(
+      const initial = GoogleAuthState(
         status: GoogleAuthStatus.error,
-        error: const ApiError(code: 'AUTH_GOOGLE_NO_TOKEN'),
+        error: ApiError(code: 'AUTH_GOOGLE_NO_TOKEN'),
       );
       final cleared = initial.copyWith(clearError: true);
       expect(cleared.error, isNull);

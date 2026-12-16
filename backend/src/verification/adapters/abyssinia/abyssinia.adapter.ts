@@ -1,21 +1,27 @@
 // ============================================================
 // Yene Verify — Bank of Abyssinia Adapter
 //
-// The first "supplementary field required" bank: the receipt
-// lookup needs the transaction reference AND the last 5 digits
-// of the destination account (supplementary.accountSuffix).
+// The customer-facing slip (https://cs.bankofabyssinia.com/slip/?trx=…)
+// is a client-rendered app; the receipt itself is served by its JSON
+// API:
+//
+//   GET https://cs.bankofabyssinia.com/api/onlineSlip/getDetails/
+//       ?id={REFERENCE}{LAST_5_DIGITS_OF_RECEIVING_ACCOUNT}
+//
+// So a lookup needs BOTH the transaction reference and the last 5
+// digits of the destination account (supplementary.accountSuffix).
 //
 // Order of operations, on purpose:
 //   1. Validate the suffix BEFORE any HTTP call — without it the
-//      endpoint cannot answer, so calling would be a wasted
-//      round-trip against an already-flaky cs. domain.
-//   2. Then the Dashen multi-endpoint pattern: try each
-//      configured endpoint in order (ABYSSINIA_ENDPOINTS), first
-//      definitive answer wins, transport-level failure keeps
-//      looking, all-transport-failure → retryable ERROR.
+//      endpoint cannot answer, so calling would be a wasted round-trip.
+//   2. Try each configured base URL in order, first definitive
+//      answer wins. A definitive "invalid reference" from the bank
+//      is FAKE; transport failures and ambiguous payloads are ERROR.
 //
-//   one endpoint DEFINITIVELY fails (no record / bad suffix) → FAKE
-//   all endpoints transport-failed or ambiguous              → ERROR
+// Proxy: like Telebirr, the slip host is aimed at Ethiopian clients.
+// ABYSSINIA_PROXY_URL routes just this adapter through an in-region
+// reverse proxy (point it at a base that forwards to the slip API).
+// Empty = direct.
 // ============================================================
 
 import { HttpService } from '@nestjs/axios';
@@ -26,15 +32,46 @@ import type { BankAdapter, VerifyInput, VerifyResult } from '../adapter.interfac
 import { AdapterBase } from '../adapter.base';
 import { REFERENCE_PATTERNS, normalizeReference } from '../../regex/reference-patterns';
 import { extractLabeledValue } from '../shared/label-extractor';
-import {
-  parseAbyssiniaReceipt,
-  type AbyssiniaNotFoundReason,
-  type AbyssiniaParsedReceipt,
-} from './abyssinia.parser';
+import { parseAbyssiniaSlip, type AbyssiniaParsedReceipt } from './abyssinia.parser';
 import { ERROR_CODES } from '../../../common/constants/error-codes';
 
 /** The suffix this bank requires before any lookup attempt. */
 export const ACCOUNT_SUFFIX_LENGTH = 5;
+
+/** The slip API the public /slip/ page itself calls. */
+export const ABYSSINIA_SLIP_API = 'https://cs.bankofabyssinia.com/api/onlineSlip/getDetails';
+
+/**
+ * Resolve the base URL the lookup is built from. The environment value
+ * may be a proxy root or the full getDetails endpoint; a pasted
+ * endpoint must not be doubled. Exported for tests.
+ */
+export function resolveAbyssiniaBaseUrl(
+  proxyUrl: string | undefined | null,
+  direct: string = ABYSSINIA_SLIP_API,
+): string {
+  const raw = String(proxyUrl ?? '')
+    .trim()
+    .replace(/\/+$/, '');
+  return raw || direct.replace(/\/+$/, '');
+}
+
+/** `${base}/?id={reference}${suffix}` — the bank's own slip shape. */
+export function buildAbyssiniaSlipUrl(base: string, reference: string, suffix: string): string {
+  return `${base.replace(/\/+$/, '')}/?id=${encodeURIComponent(`${reference}${suffix}`)}`;
+}
+
+/** A proxy may relay the JSON payload as text; accept both. */
+function payloadOf(data: unknown): unknown {
+  if (typeof data === 'string') {
+    try {
+      return JSON.parse(data) as unknown;
+    } catch {
+      return null;
+    }
+  }
+  return data;
+}
 
 @Injectable()
 export class AbyssiniaAdapter extends AdapterBase implements BankAdapter {
@@ -94,6 +131,16 @@ export class AbyssiniaAdapter extends AdapterBase implements BankAdapter {
     return { suffix };
   }
 
+  /** Proxy wins; otherwise configured endpoint overrides, then the default API. */
+  private bases(): string[] {
+    const proxy = resolveAbyssiniaBaseUrl(this.config.abyssinia.proxyUrl, '');
+    if (proxy) return [proxy];
+    const configured = this.config.abyssinia.endpoints;
+    return configured.length > 0
+      ? configured.map((base) => base.replace(/\/+$/, ''))
+      : [ABYSSINIA_SLIP_API];
+  }
+
   protected async doVerify(input: VerifyInput): Promise<VerifyResult> {
     const validated = this.suffixOf(input);
     if ('error' in validated) {
@@ -101,54 +148,44 @@ export class AbyssiniaAdapter extends AdapterBase implements BankAdapter {
     }
     const suffix = validated.suffix;
 
-    const endpoints = this.config.abyssinia.endpoints;
-    if (endpoints.length === 0) {
-      return {
-        status: 'ERROR',
-        errorCode: ERROR_CODES.BANK_ADAPTER_UNAVAILABLE,
-        errorMessage: 'No Abyssinia endpoints configured',
-        retryable: true,
-      };
-    }
-
     const errors: {
       url: string;
-      kind: 'not-found' | 'invalid-suffix' | 'transport';
+      kind: 'not-found' | 'transport';
       detail?: string;
     }[] = [];
-    for (const base of endpoints) {
-      const url = `${base.replace(/\/+$/, '')}/${encodeURIComponent(input.referenceNormalized)}/${suffix}`;
+
+    for (const base of this.bases()) {
+      const url = buildAbyssiniaSlipUrl(base, input.referenceNormalized, suffix);
       try {
         const response = await firstValueFrom(
-          this.httpClient.get<string>(url, {
+          this.httpClient.get<unknown>(url, {
             timeout: this.config.bankAdapters.timeoutMs,
-            responseType: 'text',
+            responseType: 'json',
             headers: {
               'User-Agent': this.config.bankAdapters.userAgent,
-              Accept: 'text/html',
+              Accept: 'application/json',
             },
-            // Body-qualified endpoints: the parser decides found/not-found,
-            // the HTTP status still classifies server failures.
+            // The bank answers 200 for both hit and miss; the payload decides.
             validateStatus: () => true,
           }),
         );
 
-        const parsed = parseAbyssiniaReceipt(response.data ?? '', suffix);
+        const parsed = parseAbyssiniaSlip(payloadOf(response.data));
         if (parsed.found) {
           return this.successOf(parsed, input, base);
         }
         if (parsed.notFound) {
-          // Definitive bank verdict from this endpoint — recorded first,
-          // later endpoints are only confirmation attempts.
-          errors.push({ url, kind: parsed.notFoundReason ?? 'not-found' });
+          // Definitive bank verdict: record and keep probing only for
+          // confirmation, but this reason wins even if another base fails.
+          errors.push({ url, kind: 'not-found' });
           continue;
         }
-        // Ambiguous page (gateway 500 HTML, empty shell, drifted shape):
+        // Ambiguous payload (gateway HTML, empty shell, drifted shape):
         // NOT a verdict — handle it like a transient failure.
         errors.push({
           url,
           kind: 'transport',
-          detail: `HTTP ${response.status} — ambiguous page`,
+          detail: `HTTP ${response.status} — ambiguous payload`,
         });
       } catch (err) {
         errors.push({
@@ -162,22 +199,15 @@ export class AbyssiniaAdapter extends AdapterBase implements BankAdapter {
     // Anti-DoS rule: one definitive failed lookup outweighs any number of
     // transport failures. Retrying a genuinely fake reference would let an
     // attacker multiply requests against the bank.
-    const firstReason = (reason: AbyssiniaNotFoundReason) =>
-      errors.find((entry) => entry.kind === reason);
-    const suffixReason = firstReason('invalid-suffix');
-    const notFoundReason = firstReason('not-found');
-    if (suffixReason || notFoundReason) {
+    const notFound = errors.find((entry) => entry.kind === 'not-found');
+    if (notFound) {
       return {
         status: 'FAKE',
         errorCode: ERROR_CODES.BANK_REFERENCE_NOT_FOUND,
-        errorMessage: suffixReason
-          ? 'The destination account suffix does not match this Abyssinia receipt'
-          : 'Abyssinia receipt lookup definitively failed on a reachable endpoint',
+        errorMessage: 'The bank confirms this reference and account suffix do not match a receipt.',
         retryable: false,
-        // Same FAKE status; the client renders a different message for a
-        // wrong reference versus wrong account digits (13E).
         metadata: {
-          reason: suffixReason ? 'invalid-suffix' : 'not-found',
+          reason: 'not-found',
           errors,
           reference: input.referenceNormalized,
         },
@@ -200,8 +230,6 @@ export class AbyssiniaAdapter extends AdapterBase implements BankAdapter {
   ): VerifyResult {
     const missing: string[] = [];
     if (parsed.amountMinor === null) missing.push('amount');
-    if (!parsed.senderName) missing.push('sender');
-    if (!parsed.receiverName) missing.push('receiver');
     if (!parsed.paidAt) missing.push('date');
     if (missing.length > 0) {
       return {
@@ -218,21 +246,20 @@ export class AbyssiniaAdapter extends AdapterBase implements BankAdapter {
       bankReference: parsed.reference || input.referenceNormalized,
       amountMinor: parsed.amountMinor!,
       currency: 'ETB',
+      // The slip names the payer only; the receiving account is the one
+      // identified by the suffix, and the bank does not print its holder.
       senderName: parsed.senderName,
       receiverName: parsed.receiverName,
       paidAt: parsed.paidAt!,
-      metadata: { source: 'abyssinia-html', endpoint },
+      metadata: { source: 'abyssinia-slip-json', endpoint },
     };
   }
 
   async health(): Promise<boolean> {
-    const endpoints = this.config.abyssinia.endpoints;
-    if (endpoints.length === 0) {
-      return false;
-    }
+    const base = this.bases()[0];
     try {
       await firstValueFrom(
-        this.httpClient.head(`${endpoints[0].replace(/\/+$/, '')}/`, {
+        this.httpClient.head(`${base}/`, {
           timeout: 3000,
           // Any HTTP response proves reachability; codes are irrelevant.
           validateStatus: () => true,

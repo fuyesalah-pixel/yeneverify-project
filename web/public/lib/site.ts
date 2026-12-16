@@ -20,7 +20,7 @@ export const site = {
     appStoreUrl: null as string | null,
     earlyAccess: true,
     apk: {
-      url: '/downloads/yene-verify-1.0.0.apk',
+      url: '/downloads/yene-verify-1.0.0-universal.apk',
       abi: 'Universal (all Android devices)',
       sizeLabel: '103 MB',
     },

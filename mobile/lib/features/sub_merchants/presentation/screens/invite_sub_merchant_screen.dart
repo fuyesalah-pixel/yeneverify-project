@@ -1,4 +1,4 @@
-// Step 24 — invite a team member by phone.
+// Step 24 — invite a team member by email.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,50 +30,49 @@ class InviteSubMerchantScreen extends ConsumerStatefulWidget {
 class _InviteSubMerchantScreenState
     extends ConsumerState<InviteSubMerchantScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _name = TextEditingController();
   final _branch = TextEditingController();
   bool _submitting = false;
-  String? _phoneError;
+  String? _emailError;
 
   @override
   void initState() {
     super.initState();
-    _phone.addListener(_onPhoneChanged);
+    _email.addListener(_onEmailChanged);
   }
 
   @override
   void dispose() {
-    _phone
-      ..removeListener(_onPhoneChanged)
+    _email
+      ..removeListener(_onEmailChanged)
       ..dispose();
     _name.dispose();
     _branch.dispose();
     super.dispose();
   }
 
-  void _onPhoneChanged() {
-    if (_phoneError != null) setState(() => _phoneError = null);
+  void _onEmailChanged() {
+    if (_emailError != null) setState(() => _emailError = null);
     setState(() {});
   }
 
-  bool get _canSubmit =>
-      !_submitting && normalizeEthiopianPhone(_phone.text) != null;
+  bool get _canSubmit => !_submitting && normalizeEmail(_email.text) != null;
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final phone = normalizeEthiopianPhone(_phone.text);
-    if (phone == null) {
-      setState(() => _phoneError = l10n.teamPhoneInvalid);
+    final email = normalizeEmail(_email.text);
+    if (email == null) {
+      setState(() => _emailError = l10n.teamEmailInvalid);
       return;
     }
 
     setState(() => _submitting = true);
     final result = await ref.read(subMerchantsProvider.notifier).invite(
           InviteRequest(
-            phone: phone,
+            email: email,
             name: _name.text,
             branchLabel: _branch.text,
           ),
@@ -83,15 +82,14 @@ class _InviteSubMerchantScreenState
 
     switch (result) {
       case Success<InviteResponse>(:final data):
-        await _showSuccess(data, phone);
+        await _showSuccess(data, email);
       case Failure<InviteResponse>(:final error):
         await _showError(error);
     }
   }
 
-  Future<void> _showSuccess(InviteResponse response, String phone) async {
+  Future<void> _showSuccess(InviteResponse response, String email) async {
     final l10n = AppLocalizations.of(context);
-    final masked = maskEthiopianPhone(phone);
 
     await AppBottomSheet.show<void>(
       context,
@@ -109,7 +107,7 @@ class _InviteSubMerchantScreenState
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              l10n.teamInviteSent(masked),
+              l10n.teamInviteSent(email),
               textAlign: TextAlign.center,
               style: AppTypography.bodyMedium.copyWith(
                 color: context.colors.textPrimary,
@@ -173,7 +171,7 @@ class _InviteSubMerchantScreenState
           variant: AppSnackbarVariant.warning,
         );
       case 'VALIDATION_FAILED':
-        setState(() => _phoneError = l10n.teamPhoneInvalid);
+        setState(() => _emailError = l10n.teamEmailInvalid);
       default:
         AppSnackbar.show(
           context,
@@ -212,16 +210,17 @@ class _InviteSubMerchantScreenState
             ),
             const SizedBox(height: AppSpacing.xl),
             AppTextField(
-              label: l10n.teamPhoneLabel,
-              hint: l10n.teamPhoneHint,
-              controller: _phone,
-              keyboardType: TextInputType.phone,
+              label: l10n.teamEmailLabel,
+              hint: l10n.teamEmailHint,
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              textCapitalization: TextCapitalization.none,
+              autofillHints: const [AutofillHints.email],
               textInputAction: TextInputAction.next,
-              errorText: _phoneError,
-              validator: (value) =>
-                  normalizeEthiopianPhone(value ?? '') == null
-                      ? l10n.teamPhoneInvalid
-                      : null,
+              errorText: _emailError,
+              validator: (value) => normalizeEmail(value ?? '') == null
+                  ? l10n.teamEmailInvalid
+                  : null,
             ),
             const SizedBox(height: AppSpacing.lg),
             AppTextField(

@@ -310,7 +310,8 @@ void main() {
     );
   });
 
-  testWidgets('polling shows the verifying skeleton and the expectation caption',
+  testWidgets(
+      'polling shows the verifying skeleton and the expectation caption',
       (tester) async {
     await tester.pumpWidget(
       _app(

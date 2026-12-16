@@ -74,7 +74,8 @@ class AppCard extends StatelessWidget {
     };
 
     final shadows = switch (variant) {
-      AppCardVariant.default_ => isDark ? AppShadows.none : AppShadows.elevation1,
+      AppCardVariant.default_ =>
+        isDark ? AppShadows.none : AppShadows.elevation1,
       _ => AppShadows.none,
     };
 
@@ -82,9 +83,8 @@ class AppCard extends StatelessWidget {
       AppCardVariant.outlined => Border.all(
           color: borderColor ?? colors.border,
         ),
-      AppCardVariant.default_ => isDark
-          ? Border.all(color: borderColor ?? colors.border)
-          : null,
+      AppCardVariant.default_ =>
+        isDark ? Border.all(color: borderColor ?? colors.border) : null,
       AppCardVariant.tinted => null,
     };
 

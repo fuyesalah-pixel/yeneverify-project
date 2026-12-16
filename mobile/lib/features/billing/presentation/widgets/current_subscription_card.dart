@@ -66,11 +66,11 @@ class CurrentSubscriptionCard extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            days == null
-                ? l10n.billingUnlimited
-                : l10n.billingExpiresIn(days),
+            days == null ? l10n.billingUnlimited : l10n.billingExpiresIn(days),
             style: AppTypography.bodyMedium.copyWith(
-              color: days != null && days <= 7 ? colors.warning : colors.textSecondary,
+              color: days != null && days <= 7
+                  ? colors.warning
+                  : colors.textSecondary,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),

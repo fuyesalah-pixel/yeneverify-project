@@ -54,8 +54,10 @@ void main() {
   group('phone helpers', () {
     test('normalizes +251, 251 and 09 forms to E.164', () {
       expect(normalizeEthiopianPhone('+251922333444'), '+251922333444');
+      expect(normalizeEthiopianPhone('+251722333444'), '+251722333444');
       expect(normalizeEthiopianPhone('251922333444'), '+251922333444');
       expect(normalizeEthiopianPhone('0922333444'), '+251922333444');
+      expect(normalizeEthiopianPhone('0722333444'), '+251722333444');
       expect(normalizeEthiopianPhone('09 22 33 34 44'), '+251922333444');
     });
 
@@ -63,6 +65,8 @@ void main() {
       expect(normalizeEthiopianPhone('12345'), isNull);
       expect(normalizeEthiopianPhone('+251122333444'), isNull);
       expect(normalizeEthiopianPhone(''), isNull);
+      expect(normalizeEthiopianPhone('+251822333444'), isNull);
+      expect(normalizeEthiopianPhone('0822333444'), isNull);
     });
 
     test('masks the middle of the number', () {

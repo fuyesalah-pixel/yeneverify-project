@@ -28,8 +28,7 @@ class AuthInterceptor extends Interceptor {
   final InMemoryTokenStore _tokens;
   final _refreshLock = Lock();
 
-  bool _isPublicAuthPath(String path) =>
-      _publicAuthPaths.any(path.startsWith);
+  bool _isPublicAuthPath(String path) => _publicAuthPaths.any(path.startsWith);
 
   bool _isRefreshCall(RequestOptions options) =>
       options.path.startsWith('/auth/refresh');

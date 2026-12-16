@@ -40,7 +40,8 @@ class DeviceIdentity {
   Map<String, dynamic> toBody() => toJson();
 
   @override
-  String toString() => 'DeviceIdentity(platform: $platform)'; // no fingerprint in logs
+  String toString() =>
+      'DeviceIdentity(platform: $platform)'; // no fingerprint in logs
 }
 
 enum DevicePlatform { android, ios }

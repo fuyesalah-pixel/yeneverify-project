@@ -6,17 +6,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:yene_verify/l10n/app_localizations.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/fintech/amount_text.dart';
 import '../../../../core/widgets/fintech/stat_card.dart';
 import '../../../../core/widgets/fintech/trend_chip.dart';
-import '../../../../core/widgets/layout/app_card.dart';
 import '../../../../core/widgets/layout/app_empty_state.dart';
 import '../../../../core/widgets/layout/app_error_state.dart';
 import '../../../auth/domain/auth_notifier.dart';
@@ -24,6 +25,7 @@ import '../../data/models/analytics_trend.dart';
 import '../providers/dashboard_provider.dart';
 import '../widgets/dashboard_header.dart';
 import '../widgets/dashboard_skeleton.dart';
+import '../widgets/floating_assistant_card.dart';
 import '../widgets/quick_actions_section.dart';
 import '../widgets/recent_activity_section.dart';
 
@@ -65,8 +67,7 @@ class DashboardScreen extends ConsumerWidget {
     try {
       await ref.read(dashboardProvider.future);
     } catch (_) {
-      // The error state is rendered from the provider; a failed pull is not
-      // an unhandled exception.
+      // Provider renders the error state; failed pull is not an unhandled error.
     }
   }
 }
@@ -81,6 +82,7 @@ class _DashboardBody extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final range = ref.watch(dashboardRangeProvider);
+    final locale = Localizations.localeOf(context).toString();
 
     return SafeArea(
       child: ListView(
@@ -94,11 +96,12 @@ class _DashboardBody extends ConsumerWidget {
         children: [
           DashboardHeader(
             greeting: _greeting(context, ref, l10n),
+            subtitle: DateFormat('EEEE, d MMMM', locale).format(DateTime.now()),
             unreadCount: data.unreadCount,
             notificationsTooltip: l10n.dashboardNotifications,
             onNotifications: () => context.push(Routes.notifications),
           ),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
           if (data.partial) ...[
             _StaleBanner(
               message: l10n.dashboardStaleBanner,
@@ -107,7 +110,15 @@ class _DashboardBody extends ConsumerWidget {
             const SizedBox(height: AppSpacing.md),
           ],
           _HeroCard(data: data),
-          const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.xl),
+          _SectionLabel(
+            label: l10n.dashboardThisMonth,
+            trailing: _RangeButton(
+              label: _rangeLabel(l10n, range),
+              onTap: () => _showRangeSheet(context, ref, range),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
               Expanded(
@@ -118,7 +129,12 @@ class _DashboardBody extends ConsumerWidget {
                     percent: data.trend?.amountPct,
                   ),
                   value: data.summary == null
-                      ? const Text('—', style: AppTypography.headingSmall)
+                      ? Text(
+                          '—',
+                          style: AppTypography.headingSmall.copyWith(
+                            color: colors.textPrimary,
+                          ),
+                        )
                       : AmountText(
                           amountMinor: data.summary!.amountValue,
                           size: AmountTextSize.heading,
@@ -143,32 +159,19 @@ class _DashboardBody extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: _RangeButton(
-              label: _rangeLabel(l10n, range),
-              onTap: () => _showRangeSheet(context, ref, range),
-            ),
-          ),
           const SizedBox(height: AppSpacing.xl),
           QuickActionsSection(
             verifyTitle: l10n.dashboardQuickVerifyTitle,
             verifyBody: l10n.dashboardQuickVerifyBody,
             transactionsTitle: l10n.dashboardQuickHistoryTitle,
             transactionsBody: l10n.dashboardQuickHistoryBody,
+            bulkTitle: l10n.dashboardQuickBulkTitle,
             onVerify: () => context.go(Routes.verify),
             onTransactions: () => context.go(Routes.history),
+            onBulk: () => context.go(Routes.bulkSelection),
           ),
           const SizedBox(height: AppSpacing.lg),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => context.go(Routes.bulkSelection),
-              icon: const Icon(Icons.layers_outlined),
-              label: Text(l10n.dashboardQuickBulkTitle),
-            ),
-          ),
+          const FloatingAssistantCard(),
           const SizedBox(height: AppSpacing.xl),
           if (data.recent.isEmpty)
             AppEmptyState(
@@ -227,19 +230,22 @@ class _DashboardBody extends ConsumerWidget {
     final selected = await showModalBottomSheet<DashboardRange>(
       context: context,
       backgroundColor: colors.surface,
+      isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final range in DashboardRange.values)
-              ListTile(
-                title: Text(_rangeLabel(l10n, range)),
-                trailing: range == current
-                    ? Icon(Icons.check_rounded, color: colors.primaryAction)
-                    : null,
-                onTap: () => Navigator.of(sheetContext).pop(range),
-              ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final range in DashboardRange.values)
+                ListTile(
+                  title: Text(_rangeLabel(l10n, range)),
+                  trailing: range == current
+                      ? Icon(Icons.check_rounded, color: colors.primaryAction)
+                      : null,
+                  onTap: () => Navigator.of(sheetContext).pop(range),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -261,58 +267,181 @@ class _HeroCard extends StatelessWidget {
     final businessName = data.merchant.businessName.trim();
     final packageCode = data.packageCode;
 
-    return AppCard(
-      padding: const EdgeInsets.all(AppSpacing.xxl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: AppRadii.radiusLg,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colors.primaryAction, colors.primaryActionPressed],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.primaryAction.withValues(alpha: 0.25),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
         children: [
-          Text(
-            businessName.isEmpty
-                ? l10n.dashboardBusinessFallback
-                : businessName,
-            style: AppTypography.headingMedium.copyWith(
-              color: colors.textPrimary,
+          Positioned(
+            right: -20,
+            top: -20,
+            child: Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.onPrimary.withValues(alpha: 0.08),
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Icon(
-                Icons.bolt_rounded,
-                size: 18,
-                color: data.lowBalance ? colors.warning : colors.primaryAction,
+          Positioned(
+            right: 40,
+            bottom: -30,
+            child: Container(
+              width: 110,
+              height: 110,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.onPrimary.withValues(alpha: 0.06),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Text(
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.xxl),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            businessName.isEmpty
+                                ? l10n.dashboardBusinessFallback
+                                : businessName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.headingMedium.copyWith(
+                              color: colors.onPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.verified_user_outlined,
+                                size: 14,
+                                color: colors.onPrimary.withValues(alpha: 0.85),
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Text(
+                                'Yene Verify',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color:
+                                      colors.onPrimary.withValues(alpha: 0.85),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (packageCode.isNotEmpty)
+                      _PlanChip(
+                        label: packageCode,
+                        foreground: colors.onPrimary,
+                        background: colors.onPrimary.withValues(alpha: 0.16),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xl),
+                Text(
                   data.unlimited
                       ? l10n.dashboardUnlimited
                       : l10n.dashboardCreditsLeft(data.creditsValue),
-                  style: AppTypography.bodyMedium.copyWith(
-                    color:
-                        data.lowBalance ? colors.warning : colors.textSecondary,
+                  style: AppTypography.headingLarge.copyWith(
+                    color: colors.onPrimary,
+                    fontSize: 28,
+                    height: 1.2,
                   ),
                 ),
-              ),
-              if (packageCode.isNotEmpty)
-                _PlanChip(label: packageCode, accent: colors.primaryAction),
-            ],
-          ),
-          if (data.lowBalance) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => context.push(Routes.billing),
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.warning,
-                  padding: EdgeInsets.zero,
-                  visualDensity: VisualDensity.compact,
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  data.unlimited
+                      ? ''
+                      : (data.lowBalance
+                          ? l10n.dashboardTopUp
+                          : l10n.dashboardThisMonth),
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.onPrimary.withValues(alpha: 0.84),
+                  ),
                 ),
-                child: Text(l10n.dashboardTopUp),
-              ),
+                const SizedBox(height: AppSpacing.lg),
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: AppSpacing.xs,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.onPrimary.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(AppSpacing.sm),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            data.lowBalance
+                                ? Icons.warning_amber_rounded
+                                : Icons.bolt_rounded,
+                            size: 16,
+                            color: colors.onPrimary,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Text(
+                            data.unlimited
+                                ? l10n.dashboardUnlimited
+                                : (data.lowBalance
+                                    ? l10n.dashboardTopUp
+                                    : l10n.dashboardThisMonth),
+                            style: AppTypography.labelSmall.copyWith(
+                              color: colors.onPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    if (!data.unlimited)
+                      TextButton.icon(
+                        onPressed: () => context.push(Routes.billing),
+                        style: TextButton.styleFrom(
+                          foregroundColor: colors.onPrimary,
+                          backgroundColor:
+                              colors.onPrimary.withValues(alpha: 0.14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadii.radiusMd,
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: Text(l10n.dashboardTopUp),
+                      ),
+                  ],
+                ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
@@ -320,26 +449,60 @@ class _HeroCard extends StatelessWidget {
 }
 
 class _PlanChip extends StatelessWidget {
-  const _PlanChip({required this.label, required this.accent});
+  const _PlanChip({
+    required this.label,
+    required this.foreground,
+    required this.background,
+  });
 
   final String label;
-  final Color accent;
+  final Color foreground;
+  final Color background;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.sm,
-        vertical: AppSpacing.micro,
+        vertical: AppSpacing.xs,
       ),
       decoration: BoxDecoration(
-        color: accent.withValues(alpha: 0.12),
+        color: background,
         borderRadius: BorderRadius.circular(AppSpacing.sm),
+        border: Border.all(color: foreground.withValues(alpha: 0.18)),
       ),
       child: Text(
         label,
-        style: AppTypography.labelSmall.copyWith(color: accent),
+        style: AppTypography.labelSmall.copyWith(
+          color: foreground,
+          fontWeight: FontWeight.w600,
+        ),
       ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.label, this.trailing});
+
+  final String label;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: AppTypography.headingSmall.copyWith(
+              color: colors.textPrimary,
+            ),
+          ),
+        ),
+        if (trailing != null) trailing!,
+      ],
     );
   }
 }
@@ -353,15 +516,36 @@ class _RangeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return TextButton.icon(
-      onPressed: onTap,
-      icon: Icon(Icons.calendar_today_outlined,
-          size: 16, color: colors.textSecondary),
-      label: Text(label),
-      style: TextButton.styleFrom(
-        foregroundColor: colors.textSecondary,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-        visualDensity: VisualDensity.compact,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppRadii.radiusSm,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: AppRadii.radiusSm,
+          border: Border.all(color: colors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.calendar_today_outlined,
+                size: 14, color: colors.textSecondary),
+            const SizedBox(width: AppSpacing.xs),
+            Text(
+              label,
+              style: AppTypography.labelSmall.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Icon(Icons.keyboard_arrow_down_rounded,
+                size: 16, color: colors.textSecondary),
+          ],
+        ),
       ),
     );
   }
@@ -387,6 +571,7 @@ class _StaleBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors.warning.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(AppSpacing.md),
+          border: Border.all(color: colors.warning.withValues(alpha: 0.2)),
         ),
         child: Row(
           children: [
@@ -400,6 +585,7 @@ class _StaleBanner extends StatelessWidget {
                 ),
               ),
             ),
+            Icon(Icons.refresh_rounded, size: 18, color: colors.warning),
           ],
         ),
       ),

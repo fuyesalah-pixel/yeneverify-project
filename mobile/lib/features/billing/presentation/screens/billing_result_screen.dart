@@ -134,7 +134,8 @@ class _ResultBody extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final status = detail.status;
-    final packages = ref.watch(packagesProvider).valueOrNull ?? const <Package>[];
+    final packages =
+        ref.watch(packagesProvider).valueOrNull ?? const <Package>[];
     final subscription = ref.watch(subscriptionMeProvider).valueOrNull;
 
     Package? package;
@@ -317,7 +318,8 @@ class _Hero extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: accent.withValues(alpha: 0.10),
-            border: Border.all(color: accent.withValues(alpha: 0.24), width: 1.5),
+            border:
+                Border.all(color: accent.withValues(alpha: 0.24), width: 1.5),
           ),
           alignment: Alignment.center,
           child: Icon(icon, size: 40, color: accent),

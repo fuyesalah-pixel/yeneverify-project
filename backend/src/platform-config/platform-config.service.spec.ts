@@ -1,6 +1,8 @@
 import { PlatformConfigService, PAYMENT_SETTINGS_KEY } from './platform-config.service';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { AppConfigService } from '../config/config.service';
 
-const prismaMock: any = {
+const prismaMock = {
   featureFlag: {
     findMany: jest.fn(),
     findUnique: jest.fn(),
@@ -11,8 +13,7 @@ const prismaMock: any = {
     upsert: jest.fn(),
   },
 };
-
-const configMock: any = {
+const configMock = {
   features: {
     manualReviewEnabled: true,
     billingVerificationEnabled: false,
@@ -27,7 +28,10 @@ const configMock: any = {
 };
 
 function buildService(): PlatformConfigService {
-  return new PlatformConfigService(prismaMock, configMock);
+  return new PlatformConfigService(
+    prismaMock as unknown as PrismaService,
+    configMock as unknown as AppConfigService,
+  );
 }
 
 describe('PlatformConfigService', () => {

@@ -4,7 +4,8 @@
 // methods instead of writing `authProvider.notifier.state` directly.
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint, kDebugMode, kReleaseMode;
+import 'package:flutter/foundation.dart'
+    show debugPrint, kDebugMode, kReleaseMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_error.dart';
@@ -75,7 +76,8 @@ class AuthState {
       AuthState(
         status: status ?? this.status,
         user: clearUser ? null : (user ?? this.user),
-        accessToken: clearAccessToken ? null : (accessToken ?? this.accessToken),
+        accessToken:
+            clearAccessToken ? null : (accessToken ?? this.accessToken),
         deviceFingerprint: deviceFingerprint ?? this.deviceFingerprint,
         biometricEnabled: biometricEnabled ?? this.biometricEnabled,
         errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
@@ -98,8 +100,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     ref.read(tokenGatewayProvider).onSessionExpired = () {
       Future.microtask(() async {
         await repo.clearAuthData();
-        final fp =
-            state.valueOrNull?.deviceFingerprint ?? await repo.getOrCreateFingerprint();
+        final fp = state.valueOrNull?.deviceFingerprint ??
+            await repo.getOrCreateFingerprint();
         state = AsyncValue.data(
           AuthState(status: AuthStatus.unauthenticated, deviceFingerprint: fp),
         );
@@ -135,6 +137,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
 
   Future<AuthState> _doCheckStartupState() async {
     final fingerprint = await repo.getOrCreateFingerprint();
+    await repo.migratePinLock();
     final hasSession = await repo.hasStoredSession();
     if (!hasSession) {
       return AuthState(
@@ -158,8 +161,13 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
         );
       case Success<AuthStateResult>(:final data):
         // Session restored via silent refresh. Determine PIN routing below.
+        // The backend's pin_set_at is authoritative; the local mirrors are
+        // only a fallback for an older /auth/me payload.
         final pinSkipped = await repo.readPinSkipped();
-        final hasPin = await repo.hasPin();
+        // Ask for a PIN only when this device actually holds one AND the
+        // server still reports it. A server-side PIN left over from another
+        // install must not lock a user who never set one here.
+        final hasPin = !data.user.needsPinSetup && await repo.hasPin();
         final common = AuthState(
           deviceFingerprint: fingerprint,
           user: data.user,
@@ -167,11 +175,11 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
           biometricEnabled: await repo.biometricEnabled(),
           lastLoginPhone: data.user.phone,
         );
-        if (pinSkipped) {
+        // No PIN on the account (or setup was deliberately skipped) means
+        // there is nothing to unlock: go straight to the dashboard. Never
+        // send a returning user back into PIN setup.
+        if (pinSkipped || !hasPin) {
           return common.copyWith(status: AuthStatus.unlocked);
-        }
-        if (!hasPin) {
-          return common.copyWith(status: AuthStatus.pinSetup);
         }
         return common.copyWith(status: AuthStatus.locked);
     }
@@ -205,7 +213,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     return AuthState(
       status: AuthStatus.unauthenticated,
       deviceFingerprint: fingerprint,
-      errorMessage: 'Startup check ${reason == 'timeout' ? 'timed out' : 'failed'}. Please log in again.',
+      errorMessage:
+          'Startup check ${reason == 'timeout' ? 'timed out' : 'failed'}. Please log in again.',
     );
   }
 
@@ -220,8 +229,57 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       case Failure<void>(:final error):
         return error;
       case Success<void>():
+        // Setting a PIN is an explicit opt-in to the device lock, so it also
+        // clears the "skipped" marker written during Google onboarding.
+        await repo.setPinSkipped(false);
+        // The PIN now exists on the server: reflect it locally so routing and
+        // the Change PIN screen stop treating this account as PIN-less.
+        final current = state.valueOrNull;
+        if (current?.user != null) {
+          state = AsyncValue.data(
+            current!.copyWith(
+              user: current.user!.copyWith(needsPinSetup: false),
+            ),
+          );
+        }
         return null;
     }
+  }
+
+  /// Change PIN via step-up: verifies current PIN, then updates to new PIN.
+  Future<ApiError?> changePin({
+    required String currentPin,
+    required String newPin,
+  }) async {
+    final error = await repo.changePin(currentPin: currentPin, newPin: newPin);
+    if (error == null) {
+      // A PIN now exists and is deliberately used on this device.
+      await repo.setPinSkipped(false);
+    }
+    return error;
+  }
+
+  /// Forgot PIN: proves Google account + phone ownership, sets the new PIN
+  /// and signs every session out. The caller returns to the login screen.
+  Future<ApiError?> resetPinWithGoogle({
+    required String googleIdToken,
+    required String phone,
+    required String newPin,
+  }) async {
+    final error = await repo.resetPinWithGoogle(
+      googleIdToken: googleIdToken,
+      phone: phone,
+      newPin: newPin,
+    );
+    if (error == null) {
+      await repo.clearAuthData();
+      final fingerprint = await repo.getOrCreateFingerprint();
+      state = AsyncValue.data(
+        AuthState(
+            status: AuthStatus.unauthenticated, deviceFingerprint: fingerprint),
+      );
+    }
+    return error;
   }
 
   /// Called after the optional biometric-enrollment step (enabled OR skipped).
@@ -235,8 +293,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     state = AsyncValue.data(
       current.copyWith(
         status: AuthStatus.unlocked,
-        needsOnboarding:
-            onboarding?.needsOnboarding ?? current.needsOnboarding,
+        needsOnboarding: onboarding?.needsOnboarding ?? current.needsOnboarding,
         onboardingStep: onboarding?.step ?? current.onboardingStep,
         pendingInvite: onboarding?.pendingInvite,
         clearPendingInvite: onboarding?.pendingInvite == null,
@@ -293,13 +350,14 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
     return _applyUnlockResult(result);
   }
 
-  Future<ApiError?> _applyUnlockResult(ApiResult<AuthStateResult> result) async {
+  Future<ApiError?> _applyUnlockResult(
+      ApiResult<AuthStateResult> result) async {
     switch (result) {
       case Failure<AuthStateResult>(:final error):
         return error;
       case Success<AuthStateResult>(:final data):
-        final fingerprint =
-            state.valueOrNull?.deviceFingerprint ?? await repo.getOrCreateFingerprint();
+        final fingerprint = state.valueOrNull?.deviceFingerprint ??
+            await repo.getOrCreateFingerprint();
         final onboarding = await _loadOnboardingStatus();
         state = AsyncValue.data(
           AuthState(
@@ -349,10 +407,11 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
       // Best-effort network call; always clear local state.
     }
     await repo.clearAuthData();
-    final fingerprint =
-        state.valueOrNull?.deviceFingerprint ?? await repo.getOrCreateFingerprint();
+    final fingerprint = state.valueOrNull?.deviceFingerprint ??
+        await repo.getOrCreateFingerprint();
     state = AsyncValue.data(
-      AuthState(status: AuthStatus.unauthenticated, deviceFingerprint: fingerprint),
+      AuthState(
+          status: AuthStatus.unauthenticated, deviceFingerprint: fingerprint),
     );
   }
 
@@ -365,17 +424,20 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   /// Sets the auth state to unlocked with a Google-auth session (tokens +
   /// user from POST /auth/google/onboard or /auth/google/signin). Google
   /// identity is the source of truth — there is no phone verification step.
-  /// If the user needs PIN setup, status is `pinSetup` so the router sends
-  /// them to the PIN setup screen; otherwise `unlocked` → dashboard.
+  ///
+  /// PIN setup is deliberately not forced here: a first-time Google user goes
+  /// straight into onboarding/dashboard, and can add a device PIN later from
+  /// Settings. [markPinSkipped] persists that choice for cold-start routing.
   Future<void> setGoogleSession({
     required User user,
     required AuthTokens tokens,
+    bool markPinSkipped = false,
   }) async {
+    if (markPinSkipped) await repo.setPinSkipped(true);
     final current = state.valueOrNull;
-    final needsPin = user.needsPinSetup;
     state = AsyncValue.data(
       AuthState(
-        status: needsPin ? AuthStatus.pinSetup : AuthStatus.unlocked,
+        status: AuthStatus.unlocked,
         user: user,
         accessToken: tokens.accessToken,
         deviceFingerprint: current?.deviceFingerprint,
@@ -383,7 +445,7 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
         lastLoginPhone: user.phone,
       ),
     );
-    if (!needsPin) await refreshOnboardingStatus();
+    await refreshOnboardingStatus();
   }
 
   /// Skips PIN setup — marks the PIN as skipped in storage and transitions to
@@ -416,7 +478,8 @@ class AuthNotifier extends AsyncNotifier<AuthState> {
   }
 }
 
-final authProvider = AsyncNotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
+final authProvider =
+    AsyncNotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
 
 /// Convenience provider exposing just the status, for ref.listen.
 final authStatusProvider = Provider<AuthStatus>((ref) {

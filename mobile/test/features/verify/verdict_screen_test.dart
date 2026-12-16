@@ -38,7 +38,8 @@ Future<void> _pumpScreen(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        verificationsApiProvider.overrideWithValue(_FakeVerificationsApi(result)),
+        verificationsApiProvider
+            .overrideWithValue(_FakeVerificationsApi(result)),
       ],
       child: MaterialApp(
         theme: ThemeData(

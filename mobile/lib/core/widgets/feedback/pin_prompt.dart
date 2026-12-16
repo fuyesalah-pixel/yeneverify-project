@@ -60,7 +60,8 @@ class _PinPromptDialogState extends State<_PinPromptDialog> {
         children: [
           Text(
             widget.body,
-            style: AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
+            style:
+                AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),

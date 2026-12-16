@@ -9,7 +9,8 @@ import 'package:yene_verify/features/sub_merchants/presentation/providers/sub_me
 
 import 'team_harness.dart';
 
-ProviderContainer containerFor(FakeTeamRepository repo, {String package = 'BUSINESS'}) {
+ProviderContainer containerFor(FakeTeamRepository repo,
+    {String package = 'BUSINESS'}) {
   final container = ProviderContainer(
     overrides: teamOverrides(repo: repo, packageCode: package),
   );
@@ -18,7 +19,8 @@ ProviderContainer containerFor(FakeTeamRepository repo, {String package = 'BUSIN
 }
 
 void main() {
-  test('splits active members from pending invites and exposes the cap', () async {
+  test('splits active members from pending invites and exposes the cap',
+      () async {
     final repo = FakeTeamRepository(
       page: teamPage([
         member('m1', 'Hanna Tesfaye', branch: 'Bole'),
@@ -30,7 +32,8 @@ void main() {
 
     final state = await container.read(subMerchantsProvider.future);
 
-    expect(state.members.map((e) => e.name), ['Hanna Tesfaye', 'Bereket Alemu']);
+    expect(
+        state.members.map((e) => e.name), ['Hanna Tesfaye', 'Bereket Alemu']);
     expect(state.invites.map((e) => e.id), ['i1']);
     expect(state.packageCode, 'BUSINESS');
     expect(state.usedSeats, 3);
@@ -74,11 +77,11 @@ void main() {
     await container.read(subMerchantsProvider.future);
 
     final result = await container.read(subMerchantsProvider.notifier).invite(
-          const InviteRequest(phone: '+251922333444', branchLabel: 'Test'),
+          const InviteRequest(email: 'member@example.com', branchLabel: 'Test'),
         );
 
     expect(result, isA<Success<InviteResponse>>());
-    expect(repo.lastInvite?.phone, '+251922333444');
+    expect(repo.lastInvite?.email, 'member@example.com');
     expect(repo.listCalls, 2);
   });
 
@@ -93,7 +96,7 @@ void main() {
     await container.read(subMerchantsProvider.future);
 
     final result = await container.read(subMerchantsProvider.notifier).invite(
-          const InviteRequest(phone: '+251922333444'),
+          const InviteRequest(email: 'member@example.com'),
         );
 
     expect(result, isA<Failure<InviteResponse>>());

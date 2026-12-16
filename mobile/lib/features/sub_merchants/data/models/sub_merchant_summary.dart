@@ -27,7 +27,8 @@ class SubMerchantSummary {
   final DateTime? invitedAt;
   final DateTime? joinedAt;
 
-  bool get isInvite => kind == SubMerchantKind.invite || status == SubMerchantStatus.invited;
+  bool get isInvite =>
+      kind == SubMerchantKind.invite || status == SubMerchantStatus.invited;
 
   bool get isActive => status == SubMerchantStatus.active;
 
@@ -78,7 +79,8 @@ class SubMerchantPage {
       items: rawItems is List
           ? rawItems
               .whereType<Map>()
-              .map((e) => SubMerchantSummary.fromJson(Map<String, dynamic>.from(e)))
+              .map((e) =>
+                  SubMerchantSummary.fromJson(Map<String, dynamic>.from(e)))
               .toList(growable: false)
           : const [],
       page: (json['page'] as num?)?.toInt() ??
@@ -108,7 +110,11 @@ enum SubMerchantStatus {
       'INVITED' || 'PENDING' => SubMerchantStatus.invited,
       'ACTIVE' || 'ACCEPTED' => SubMerchantStatus.active,
       'SUSPENDED' => SubMerchantStatus.suspended,
-      'REMOVED' || 'REVOKED' || 'DECLINED' || 'EXPIRED' => SubMerchantStatus.removed,
+      'REMOVED' ||
+      'REVOKED' ||
+      'DECLINED' ||
+      'EXPIRED' =>
+        SubMerchantStatus.removed,
       _ => SubMerchantStatus.unknown,
     };
   }

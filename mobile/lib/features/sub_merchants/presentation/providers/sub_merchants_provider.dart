@@ -58,7 +58,8 @@ class SubMerchantsNotifier extends AsyncNotifier<SubMerchantsState> {
   /// Sends an invite. On success the list is refreshed so the pending
   /// invite shows up immediately.
   Future<ApiResult<InviteResponse>> invite(InviteRequest request) async {
-    final result = await ref.read(subMerchantsRepositoryProvider).invite(request);
+    final result =
+        await ref.read(subMerchantsRepositoryProvider).invite(request);
     if (result is Success<InviteResponse>) {
       await refresh();
     }

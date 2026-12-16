@@ -19,7 +19,7 @@
  * // For SUB_MERCHANT: adds verifiedByUserId: ctx.user.id
  * ```
  */
-export function applySubMerchantScope<T extends Record<string, any>>(
+export function applySubMerchantScope<T extends Record<string, unknown>>(
   where: T,
   ctx: { user?: { role: string; id: string } },
   userIdField: string = 'verifiedByUserId',
@@ -37,7 +37,7 @@ export function applySubMerchantScope<T extends Record<string, any>>(
 /**
  * Apply sub-merchant scoping for receipts (uses uploadedByUserId).
  */
-export function applySubMerchantReceiptScope<T extends Record<string, any>>(
+export function applySubMerchantReceiptScope<T extends Record<string, unknown>>(
   where: T,
   ctx: { user?: { role: string; id: string } },
 ): T {
@@ -47,7 +47,7 @@ export function applySubMerchantReceiptScope<T extends Record<string, any>>(
 /**
  * Apply sub-merchant scoping for verifications (uses verifiedByUserId).
  */
-export function applySubMerchantVerificationScope<T extends Record<string, any>>(
+export function applySubMerchantVerificationScope<T extends Record<string, unknown>>(
   where: T,
   ctx: { user?: { role: string; id: string } },
 ): T {
@@ -57,7 +57,7 @@ export function applySubMerchantVerificationScope<T extends Record<string, any>>
 /**
  * Apply sub-merchant scoping for transactions (uses verifiedByUserId).
  */
-export function applySubMerchantTransactionScope<T extends Record<string, any>>(
+export function applySubMerchantTransactionScope<T extends Record<string, unknown>>(
   where: T,
   ctx: { user?: { role: string; id: string } },
 ): T {
@@ -67,7 +67,7 @@ export function applySubMerchantTransactionScope<T extends Record<string, any>>(
 /**
  * Apply sub-merchant scoping for notifications (uses userId).
  */
-export function applySubMerchantNotificationScope<T extends Record<string, any>>(
+export function applySubMerchantNotificationScope<T extends Record<string, unknown>>(
   where: T,
   ctx: { user?: { role: string; id: string } },
 ): T {
@@ -77,7 +77,7 @@ export function applySubMerchantNotificationScope<T extends Record<string, any>>
 /**
  * Apply sub-merchant scoping for exports (uses requestedByUserId).
  */
-export function applySubMerchantExportScope<T extends Record<string, any>>(
+export function applySubMerchantExportScope<T extends Record<string, unknown>>(
   where: T,
   ctx: { user?: { role: string; id: string } },
 ): T {

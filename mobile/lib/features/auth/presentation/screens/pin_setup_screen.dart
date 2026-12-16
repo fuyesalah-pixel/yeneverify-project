@@ -61,7 +61,8 @@ class PinSetupScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 l10n.pinSetupSubtitle,
-                style: AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
+                style: AppTypography.bodyMedium
+                    .copyWith(color: colors.textSecondary),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.xxl),
@@ -108,6 +109,7 @@ class PinSetupScreen extends ConsumerWidget {
   /// dashboard. The user can set a PIN later from Settings.
   void _skipPin(BuildContext context, WidgetRef ref) async {
     await ref.read(authProvider.notifier).skipPinSetup();
+    if (!context.mounted) return;
     context.go(Routes.dashboard);
   }
 }

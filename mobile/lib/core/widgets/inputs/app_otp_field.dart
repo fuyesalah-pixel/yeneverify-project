@@ -70,7 +70,8 @@ class _AppOtpFieldState extends State<AppOtpField>
       TweenSequenceItem(tween: Tween(begin: 8, end: -8), weight: 2),
       TweenSequenceItem(tween: Tween(begin: -8, end: 8), weight: 2),
       TweenSequenceItem(tween: Tween(begin: 8, end: 0), weight: 1),
-    ]).animate(CurvedAnimation(parent: _shakeController, curve: Curves.easeOut));
+    ]).animate(
+        CurvedAnimation(parent: _shakeController, curve: Curves.easeOut));
   }
 
   @override
@@ -93,8 +94,7 @@ class _AppOtpFieldState extends State<AppOtpField>
     super.dispose();
   }
 
-  String get _currentCode =>
-      _controllers.map((c) => c.text).join();
+  String get _currentCode => _controllers.map((c) => c.text).join();
 
   void _onChanged(int index, String value) {
     if (value.length > 1) {
@@ -103,9 +103,8 @@ class _AppOtpFieldState extends State<AppOtpField>
       for (int i = 0; i < widget.length && i < digits.length; i++) {
         _controllers[i].text = digits[i];
       }
-      final nextIndex = digits.length < widget.length
-          ? digits.length
-          : widget.length - 1;
+      final nextIndex =
+          digits.length < widget.length ? digits.length : widget.length - 1;
       _focusNodes[nextIndex].requestFocus();
     } else if (value.isNotEmpty) {
       _controllers[index].text = value;

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yene_verify/features/sub_merchants/data/models/invite_request.dart';
 import 'package:yene_verify/features/sub_merchants/data/models/invite_response.dart';
 import 'package:yene_verify/features/sub_merchants/data/models/sub_merchant_detail.dart';
 import 'package:yene_verify/features/sub_merchants/data/models/sub_merchant_summary.dart';
@@ -41,7 +42,12 @@ void main() {
   test('accepts the nested {data, meta} envelope too', () {
     final page = SubMerchantPage.fromJson({
       'data': [
-        {'id': 'sm-9', 'status': 'ACTIVE', 'name': 'Bereket', 'phone': '+251*****99'},
+        {
+          'id': 'sm-9',
+          'status': 'ACTIVE',
+          'name': 'Bereket',
+          'phone': '+251*****99'
+        },
       ],
       'meta': {'page': 2, 'pageSize': 20, 'total': 21},
     });
@@ -94,6 +100,16 @@ void main() {
     expect(detail.verificationCount, 14);
     expect(detail.lastVerificationAt?.toUtc().day, 3);
     expect(detail.isInvite, isFalse);
+  });
+
+  test('invite request sends the email and drops blank optional fields', () {
+    final json = const InviteRequest(
+      email: 'member@example.com',
+      name: '  ',
+      branchLabel: 'Bole',
+    ).toJson();
+
+    expect(json, {'email': 'member@example.com', 'branchLabel': 'Bole'});
   });
 
   test('invite response tolerates the resend-only payload', () {

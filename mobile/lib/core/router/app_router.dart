@@ -27,7 +27,6 @@ import '../../features/profile/presentation/screens/notifications_screen.dart';
 import '../../features/profile/presentation/screens/help_center_screen.dart';
 import '../../features/profile/presentation/screens/contact_support_screen.dart';
 import '../../features/insights/presentation/screens/insights_screen.dart';
-import '../../features/shell/presentation/screens/shell_placeholder_screen.dart';
 import '../../features/sub_merchants/presentation/screens/invite_sub_merchant_screen.dart';
 import '../../features/sub_merchants/presentation/screens/sub_merchant_detail_screen.dart';
 import '../../features/sub_merchants/presentation/screens/sub_merchants_screen.dart';
@@ -197,44 +196,44 @@ final appRouter = GoRouter(
         ),
         StatefulShellBranch(
           routes: [
-              GoRoute(
-                  path: Routes.profile,
-                  builder: (_, __) => const ProfileScreen(),
-                  routes: [
-                    GoRoute(
-                      path: 'verification-accounts',
-                      builder: (_, __) => const VerificationAccountsScreen(),
-                    ),
-                    GoRoute(
-                      path: 'business',
-                      builder: (_, __) => const EditBusinessScreen(),
-                    ),
-                    GoRoute(
-                      path: 'change-pin',
-                      builder: (_, __) => const ChangePinScreen(),
-                    ),
-                    GoRoute(
-                      path: 'forgot-pin',
-                      builder: (_, __) => const ForgotPinScreen(),
-                    ),
-                    GoRoute(
-                      path: 'notifications',
-                      builder: (_, __) => const NotificationsScreen(),
-                    ),
-                    GoRoute(
-                      path: 'help',
-                      builder: (_, __) => const HelpCenterScreen(),
-                    ),
-                    GoRoute(
-                      path: 'support',
-                      builder: (_, __) => const ContactSupportScreen(),
-                    ),
-                    GoRoute(
-                      path: 'settings',
-                      builder: (_, __) => const SettingsScreen(),
-                    ),
-                    GoRoute(
-                      path: 'sub-merchants',
+            GoRoute(
+              path: Routes.profile,
+              builder: (_, __) => const ProfileScreen(),
+              routes: [
+                GoRoute(
+                  path: 'verification-accounts',
+                  builder: (_, __) => const VerificationAccountsScreen(),
+                ),
+                GoRoute(
+                  path: 'business',
+                  builder: (_, __) => const EditBusinessScreen(),
+                ),
+                GoRoute(
+                  path: 'change-pin',
+                  builder: (_, __) => const ChangePinScreen(),
+                ),
+                GoRoute(
+                  path: 'forgot-pin',
+                  builder: (_, __) => const ForgotPinScreen(),
+                ),
+                GoRoute(
+                  path: 'notifications',
+                  builder: (_, __) => const NotificationsScreen(),
+                ),
+                GoRoute(
+                  path: 'help',
+                  builder: (_, __) => const HelpCenterScreen(),
+                ),
+                GoRoute(
+                  path: 'support',
+                  builder: (_, __) => const ContactSupportScreen(),
+                ),
+                GoRoute(
+                  path: 'settings',
+                  builder: (_, __) => const SettingsScreen(),
+                ),
+                GoRoute(
+                  path: 'sub-merchants',
                   builder: (_, __) => const SubMerchantsScreen(),
                   routes: [
                     // Literal before ':id' so /invite never parses as an id.

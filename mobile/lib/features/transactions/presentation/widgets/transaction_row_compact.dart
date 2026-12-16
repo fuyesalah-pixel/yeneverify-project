@@ -70,9 +70,11 @@ class TransactionRowCompact extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTypography.bodySmall.copyWith(
-                      color: hasSender ? colors.textPrimary : colors.textSecondary,
+                      color:
+                          hasSender ? colors.textPrimary : colors.textSecondary,
                       // References are monospaced; a person's name is not.
-                      fontFamily: hasSender ? null : AppTypography.mono.fontFamily,
+                      fontFamily:
+                          hasSender ? null : AppTypography.mono.fontFamily,
                     ),
                   ),
                 ),

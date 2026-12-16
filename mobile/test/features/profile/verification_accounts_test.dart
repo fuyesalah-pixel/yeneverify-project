@@ -29,6 +29,9 @@ class _FakeAuthRepository extends AuthRepository {
   String? lastPin;
 
   @override
+  Future<bool> hasPin() async => true;
+
+  @override
   Future<ApiResult<StepUpResponse>> verifyPin({required String pin}) async {
     lastPin = pin;
     return const Success(
@@ -149,9 +152,8 @@ void main() {
         findsOneWidget,
       );
 
-      final fields = tester
-          .widgetList<TextFormField>(find.byType(TextFormField))
-          .toList();
+      final fields =
+          tester.widgetList<TextFormField>(find.byType(TextFormField)).toList();
       expect(fields[0].controller?.text, '1000123456789');
       expect(fields[1].controller?.text, '0123456789');
       expect(fields[2].controller?.text, '');

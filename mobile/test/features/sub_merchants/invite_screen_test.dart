@@ -9,8 +9,7 @@ import 'package:yene_verify/features/sub_merchants/presentation/screens/invite_s
 import 'team_harness.dart';
 
 void main() {
-  testWidgets('send is disabled until the phone is a valid Ethiopian number',
-      (tester) async {
+  testWidgets('send is disabled until the email is valid', (tester) async {
     final repo = FakeTeamRepository(page: teamPage([]));
     await pumpTeam(
       tester,
@@ -24,13 +23,20 @@ void main() {
 
     expect(sendButton().onPressed, isNull);
 
-    await tester.enterText(find.byType(TextFormField).first, '0922333444');
+    await tester.enterText(find.byType(TextFormField).first, 'not-an-email');
+    await tester.pump();
+
+    expect(sendButton().onPressed, isNull);
+
+    await tester.enterText(
+        find.byType(TextFormField).first, 'Owner@Example.com');
     await tester.pump();
 
     expect(sendButton().onPressed, isNotNull);
   });
 
-  testWidgets('a valid form sends the normalized phone and shows the success sheet',
+  testWidgets(
+      'a valid form sends the normalized email and shows the success sheet',
       (tester) async {
     final repo = FakeTeamRepository(page: teamPage([]));
     await pumpTeam(
@@ -39,7 +45,8 @@ void main() {
       overrides: teamOverrides(repo: repo),
     );
 
-    await tester.enterText(find.byType(TextFormField).at(0), '0922333444');
+    await tester.enterText(
+        find.byType(TextFormField).at(0), '  Member@Example.com ');
     await tester.enterText(find.byType(TextFormField).at(1), 'Test Sub');
     await tester.enterText(find.byType(TextFormField).at(2), 'Test Branch');
     await tester.pump();
@@ -47,11 +54,11 @@ void main() {
     await tester.tap(find.text('Send invite'));
     await tester.pumpAndSettle();
 
-    expect(repo.lastInvite?.phone, '+251922333444');
+    expect(repo.lastInvite?.email, 'member@example.com');
     expect(repo.lastInvite?.name, 'Test Sub');
     expect(repo.lastInvite?.branchLabel, 'Test Branch');
     expect(find.text('Invite sent'), findsOneWidget);
-    expect(find.text('Invite sent to +251*****44'), findsOneWidget);
+    expect(find.text('Invite sent to member@example.com'), findsOneWidget);
     expect(find.text('Share invite link'), findsOneWidget);
   });
 
@@ -68,7 +75,8 @@ void main() {
       overrides: teamOverrides(repo: repo, packageCode: 'FREE'),
     );
 
-    await tester.enterText(find.byType(TextFormField).first, '+251922333444');
+    await tester.enterText(
+        find.byType(TextFormField).first, 'member@example.com');
     await tester.pump();
     await tester.tap(find.text('Send invite'));
     await tester.pumpAndSettle();

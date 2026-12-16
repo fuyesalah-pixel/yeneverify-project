@@ -54,9 +54,10 @@ void main() {
       late VerifyRepository repo;
 
       setUpAll(() async {
-        final phone = '+2519${DateTime.now().microsecondsSinceEpoch % 100000000}'
-            .padRight(13, '0')
-            .substring(0, 13);
+        final phone =
+            '+2519${DateTime.now().microsecondsSinceEpoch % 100000000}'
+                .padRight(13, '0')
+                .substring(0, 13);
 
         final token = await _login(phone);
         api = Dio(
@@ -71,7 +72,10 @@ void main() {
         // are tenant-scoped, so onboard first.
         await api.post(
           '/onboarding/merchant',
-          data: {'businessName': 'Live Verify Smoke ${DateTime.now().millisecondsSinceEpoch}'},
+          data: {
+            'businessName':
+                'Live Verify Smoke ${DateTime.now().millisecondsSinceEpoch}'
+          },
         );
 
         repo = VerifyRepository(
@@ -80,7 +84,8 @@ void main() {
         );
       });
 
-      test('upload → complete → submit → poll reaches a terminal status', () async {
+      test('upload → complete → submit → poll reaches a terminal status',
+          () async {
         final bytes = base64Decode(_onePixelJpegBase64);
         final image = PreparedImage(
           bytes: bytes,

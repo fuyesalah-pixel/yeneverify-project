@@ -110,7 +110,8 @@ class SubMerchantDetailScreen extends ConsumerWidget {
     AppSnackbar.show(
       context,
       message: error == null ? l10n.teamBranchSaved : l10n.genericError,
-      variant: error == null ? AppSnackbarVariant.success : AppSnackbarVariant.error,
+      variant:
+          error == null ? AppSnackbarVariant.success : AppSnackbarVariant.error,
     );
   }
 }
@@ -206,9 +207,7 @@ class _DetailBody extends ConsumerWidget {
         AppButton(
           label: detail.isInvite ? l10n.teamResend : l10n.teamChangeBranch,
           variant: AppButtonVariant.secondary,
-          icon: detail.isInvite
-              ? Icons.send_outlined
-              : Icons.edit_outlined,
+          icon: detail.isInvite ? Icons.send_outlined : Icons.edit_outlined,
           onPressed: () async {
             if (detail.isInvite) {
               final error = await ref
@@ -217,8 +216,9 @@ class _DetailBody extends ConsumerWidget {
               if (!context.mounted) return;
               AppSnackbar.show(
                 context,
-                message:
-                    error == null ? l10n.teamResendSuccess : l10n.teamResendFailed,
+                message: error == null
+                    ? l10n.teamResendSuccess
+                    : l10n.teamResendFailed,
                 variant: error == null
                     ? AppSnackbarVariant.success
                     : AppSnackbarVariant.error,
@@ -251,7 +251,8 @@ class _DetailBody extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l10n.teamBranchLabel),
-        content: AppTextField(controller: controller, autofocus: true, maxLength: 50),
+        content: AppTextField(
+            controller: controller, autofocus: true, maxLength: 50),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
@@ -274,7 +275,8 @@ class _DetailBody extends ConsumerWidget {
     AppSnackbar.show(
       context,
       message: error == null ? l10n.teamBranchSaved : l10n.genericError,
-      variant: error == null ? AppSnackbarVariant.success : AppSnackbarVariant.error,
+      variant:
+          error == null ? AppSnackbarVariant.success : AppSnackbarVariant.error,
     );
   }
 
@@ -292,7 +294,8 @@ class _DetailBody extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
-    final error = await ref.read(subMerchantsProvider.notifier).remove(detail.id);
+    final error =
+        await ref.read(subMerchantsProvider.notifier).remove(detail.id);
     if (!context.mounted) return;
     if (error == null && context.mounted) {
       AppSnackbar.show(
@@ -333,7 +336,8 @@ class _InfoRow extends StatelessWidget {
         Expanded(
           child: Text(
             label,
-            style: AppTypography.bodySmall.copyWith(color: colors.textSecondary),
+            style:
+                AppTypography.bodySmall.copyWith(color: colors.textSecondary),
           ),
         ),
         const SizedBox(width: AppSpacing.sm),

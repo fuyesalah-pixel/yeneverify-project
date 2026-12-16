@@ -23,7 +23,8 @@ class BiometricEnrollScreen extends ConsumerStatefulWidget {
   const BiometricEnrollScreen({super.key});
 
   @override
-  ConsumerState<BiometricEnrollScreen> createState() => _BiometricEnrollScreenState();
+  ConsumerState<BiometricEnrollScreen> createState() =>
+      _BiometricEnrollScreenState();
 }
 
 class _BiometricEnrollScreenState extends ConsumerState<BiometricEnrollScreen> {
@@ -105,7 +106,8 @@ class _BiometricEnrollScreenState extends ConsumerState<BiometricEnrollScreen> {
               const SizedBox(height: AppSpacing.sm),
               Text(
                 l10n.biometricSubtitle,
-                style: AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
+                style: AppTypography.bodyMedium
+                    .copyWith(color: colors.textSecondary),
                 textAlign: TextAlign.center,
               ),
               const Spacer(),
@@ -120,7 +122,9 @@ class _BiometricEnrollScreenState extends ConsumerState<BiometricEnrollScreen> {
               if (_busy)
                 const Center(child: CircularProgressIndicator())
               else ...[
-                AppButton(label: l10n.biometricEnable, onPressed: () => _enable(pin: pin)),
+                AppButton(
+                    label: l10n.biometricEnable,
+                    onPressed: () => _enable(pin: pin)),
                 const SizedBox(height: AppSpacing.sm),
                 AppButton(
                   label: l10n.biometricSkip,

@@ -2,11 +2,7 @@
 // Yene Verify — Confusable-reference recovery unit tests
 // ============================================================
 
-import type {
-  BankAdapter,
-  VerifyInput,
-  VerifyResult,
-} from '../adapters/adapter.interface';
+import type { BankAdapter, VerifyInput, VerifyResult } from '../adapters/adapter.interface';
 import {
   DEFAULT_MAX_REFERENCE_VARIANTS,
   buildReferenceVariants,
@@ -66,12 +62,20 @@ describe('referenceVariantPositions', () => {
   it('finds both directions of every ambiguous pair', () => {
     expect(referenceVariantPositions('O0I1S5Z2')).toEqual([
       { index: 0, original: 'O', replacement: '0' },
+      // A zero has two plausible readings: the letter O or a J.
       { index: 1, original: '0', replacement: 'O' },
+      { index: 1, original: '0', replacement: 'J' },
       { index: 2, original: 'I', replacement: '1' },
       { index: 3, original: '1', replacement: 'I' },
       { index: 4, original: 'S', replacement: '5' },
       { index: 5, original: '5', replacement: 'S' },
     ]);
+  });
+
+  it('offers the J reading that fixes a real Abyssinia OCR misread', () => {
+    const positions = referenceVariantPositions('FT263243J0PW');
+    expect(positions).toContainEqual({ index: 9, original: '0', replacement: 'J' });
+    expect(buildReferenceVariants('FT263243J0PW')).toContain('FT263243JJPW');
   });
 
   it('returns nothing for a reference without confusable characters', () => {
@@ -87,10 +91,11 @@ describe('buildReferenceVariants', () => {
       'DK735RTO0P',
       'DK73SRT00P',
       'DK73SRTOOP',
+      'DK73SRTOJP',
       'DK735RT00P',
       'DK735RTOOP',
       'DK73SRT0OP',
-      'DK735RT0OP',
+      'DK735RTOJP',
     ]);
   });
 
@@ -153,9 +158,13 @@ describe('recoverWithReferenceVariants', () => {
 
     expect(recovery.matchedVariant).toBeNull();
     expect(recovery.result.status).toBe('FAKE');
-    expect(recovery.triedVariants).toHaveLength(7);
+    expect(recovery.triedVariants).toHaveLength(DEFAULT_MAX_REFERENCE_VARIANTS);
     expect(recovery.result.metadata).toMatchObject({
-      referenceVariants: { matched: false, tried: 7, errors: 0 },
+      referenceVariants: {
+        matched: false,
+        tried: DEFAULT_MAX_REFERENCE_VARIANTS,
+        errors: 0,
+      },
     });
   });
 
@@ -208,6 +217,22 @@ describe('recoverWithReferenceVariants', () => {
       ).triedVariants,
     ).toEqual([]);
     expect(adapter.calls).toEqual([]);
+  });
+
+  it('recovers a J/0 OCR misread for an Abyssinia reference', async () => {
+    const adapter = stubAdapter(
+      (reference) => (reference === 'FT263243JJPW' ? verified(reference) : fake()),
+      'ABYSSINIA',
+    );
+
+    const recovery = await recoverWithReferenceVariants({
+      adapter,
+      input: { ...INPUT, reference: 'FT263243J0PW', referenceNormalized: 'FT263243J0PW' },
+      result: fake(),
+    });
+
+    expect(recovery.matchedVariant).toBe('FT263243JJPW');
+    expect(recovery.result.status).toBe('VERIFIED');
   });
 
   it('honours an explicit attempt budget', async () => {

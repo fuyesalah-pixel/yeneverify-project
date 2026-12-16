@@ -149,7 +149,8 @@ void main() {
       expect(result?.rawValue, 'https://mbreciept.cbe.com.et/AbC123XyZ');
     });
 
-    test('returns null for a long base64 QR payload with no bank reference', () {
+    test('returns null for a long base64 QR payload with no bank reference',
+        () {
       final base64Blob = base64Encode(
         List<int>.generate(256, (i) => (i * 31 + 7) % 256),
       );

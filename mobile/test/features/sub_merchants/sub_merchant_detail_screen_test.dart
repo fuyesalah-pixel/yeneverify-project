@@ -12,9 +12,8 @@ SubMerchantDetail detailFor(
   bool invite = false,
 }) =>
     SubMerchantDetail(
-      summary: invite
-          ? pendingInvite(id)
-          : member(id, name, branch: 'Bole Branch'),
+      summary:
+          invite ? pendingInvite(id) : member(id, name, branch: 'Bole Branch'),
       verificationCount: verificationCount,
       lastVerificationAt: verificationCount > 0 ? DateTime(2026, 11, 3) : null,
     );
@@ -105,7 +104,8 @@ void main() {
       ],
     );
 
-    expect(find.text('Invite pending — they have not joined yet'), findsOneWidget);
+    expect(
+        find.text('Invite pending — they have not joined yet'), findsOneWidget);
     expect(find.text('Resend'), findsOneWidget);
 
     await tester.tap(find.text('Resend'));

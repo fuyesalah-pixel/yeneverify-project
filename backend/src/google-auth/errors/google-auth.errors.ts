@@ -65,8 +65,18 @@ export class DeviceLimitPairsError extends AppError {
 export class PhoneAlreadyPairedError extends AppError {
   constructor() {
     super(
-      ERROR_CODES.AUTH_PHONE_ALREADY_PAIRED,
-      'This phone number is already paired to another account.',
+      ERROR_CODES.AUTH_PHONE_ALREADY_LINKED,
+      'This phone number is already connected to another account.',
+      409,
+    );
+  }
+}
+
+export class EmailAlreadyLinkedError extends AppError {
+  constructor() {
+    super(
+      ERROR_CODES.AUTH_EMAIL_ALREADY_LINKED,
+      'This Google email is already connected to a phone.',
       409,
     );
   }

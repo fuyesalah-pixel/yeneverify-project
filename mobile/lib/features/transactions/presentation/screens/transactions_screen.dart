@@ -73,7 +73,9 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         _searchController.clear();
         _debounce?.cancel();
         final query = ref.read(transactionsQueryProvider);
-        ref.read(transactionsProvider.notifier).updateQuery(query.copyWith(clearSearch: true));
+        ref
+            .read(transactionsProvider.notifier)
+            .updateQuery(query.copyWith(clearSearch: true));
       }
     });
   }
@@ -106,7 +108,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 controller: _searchController,
                 autofocus: true,
                 onChanged: _onSearchChanged,
-                style: AppTypography.bodyMedium.copyWith(color: colors.textPrimary),
+                style: AppTypography.bodyMedium
+                    .copyWith(color: colors.textPrimary),
                 decoration: InputDecoration(
                   border: InputBorder.none,
                   hintText: l10n.transactionsSearchHint,
@@ -143,7 +146,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             selected: query.statuses,
             onToggle: (status) =>
                 ref.read(transactionsProvider.notifier).toggleStatus(status),
-            onClear: () => ref.read(transactionsProvider.notifier).clearFilters(),
+            onClear: () =>
+                ref.read(transactionsProvider.notifier).clearFilters(),
           ),
           const SizedBox(height: AppSpacing.sm),
           Expanded(

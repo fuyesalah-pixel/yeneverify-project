@@ -27,7 +27,8 @@ void main() {
     return file;
   }
 
-  test('compresses at q80, hashes the compressed bytes, returns dims', () async {
+  test('compresses at q80, hashes the compressed bytes, returns dims',
+      () async {
     final file = await writeImage([1, 2, 3, 4]);
     const compressed = [9, 9, 9, 9, 9];
     final qualities = <int>[];
@@ -57,7 +58,8 @@ void main() {
     expect(prepared.height, 900);
   });
 
-  test('falls back to q60 — recompressing the ORIGINAL bytes — when q80 is too big',
+  test(
+      'falls back to q60 — recompressing the ORIGINAL bytes — when q80 is too big',
       () async {
     final original = List<int>.generate(64, (i) => i);
     final file = await writeImage(original);

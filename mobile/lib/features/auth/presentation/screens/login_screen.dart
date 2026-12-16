@@ -52,97 +52,97 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 600, maxWidth: 520),
               child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                BrandLogo(
-                  height: 92,
-                  semanticLabel: l10n.loginTitle,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  l10n.loginSubtitle,
-                  style: AppTypography.bodyLarge
-                      .copyWith(color: colors.textSecondary),
-                ),
-
-                // ── Device accounts (paired Google accounts) ─────────────
-                if (googleAuth.deviceAccounts.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xl),
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  BrandLogo(
+                    height: 92,
+                    semanticLabel: l10n.loginTitle,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
                   Text(
-                    l10n.devicesTitle,
-                    style: AppTypography.headingSmall.copyWith(
-                      color: colors.textPrimary,
+                    l10n.loginSubtitle,
+                    style: AppTypography.bodyLarge
+                        .copyWith(color: colors.textSecondary),
+                  ),
+
+                  // ── Device accounts (paired Google accounts) ─────────────
+                  if (googleAuth.deviceAccounts.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.xl),
+                    Text(
+                      l10n.devicesTitle,
+                      style: AppTypography.headingSmall.copyWith(
+                        color: colors.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      for (final account in googleAuth.deviceAccounts)
-                        Tooltip(
-                          message: account.googleEmail,
-                          child: ActionChip(
-                            avatar: const Icon(
-                              Icons.account_circle_rounded,
-                              size: 18,
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final account in googleAuth.deviceAccounts)
+                          Tooltip(
+                            message: account.googleEmail,
+                            child: ActionChip(
+                              avatar: const Icon(
+                                Icons.account_circle_rounded,
+                                size: 18,
+                              ),
+                              label: Text(
+                                  l10n.devicePhoneSuffix(account.phoneLast4)),
+                              onPressed: () {
+                                // Selecting a paired device account signs in with
+                                // Google directly (no phone needed).
+                                ref
+                                    .read(googleAuthProvider.notifier)
+                                    .signInWithGoogle();
+                              },
                             ),
-                            label:
-                                Text(l10n.devicePhoneSuffix(account.phoneLast4)),
-                            onPressed: () {
-                              // Selecting a paired device account signs in with
-                              // Google directly (no phone needed).
-                              ref
-                                  .read(googleAuthProvider.notifier)
-                                  .signInWithGoogle();
-                            },
                           ),
+                      ],
+                    ),
+                  ],
+
+                  const SizedBox(height: AppSpacing.xl),
+
+                  // ── Google Sign-In (only login method) ───────────────────
+                  _GoogleSignInSection(
+                    onSignIn: _handleGoogleSignIn,
+                    status: googleAuth.status,
+                    error: googleAuth.error,
+                    l10n: l10n,
+                  ),
+
+                  const SizedBox(height: AppSpacing.xxl),
+
+                  // Dev-only footer.
+                  if (kDebugMode) ...[
+                    Text(
+                      'Dev: ${AppEnv.apiBaseUrl}',
+                      style: AppTypography.bodySmall
+                          .copyWith(color: colors.textDisabled),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        TextButton(
+                          onPressed: () => devSkipAuth(ref),
+                          child: const Text('Dev: skip auth'),
                         ),
-                    ],
-                  ),
+                        TextButton(
+                          onPressed: () => devResetAuth(ref),
+                          child: const Text('Dev: reset auth'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-
-                const SizedBox(height: AppSpacing.xl),
-
-                // ── Google Sign-In (only login method) ───────────────────
-                _GoogleSignInSection(
-                  onSignIn: _handleGoogleSignIn,
-                  status: googleAuth.status,
-                  error: googleAuth.error,
-                  l10n: l10n,
-                ),
-
-                const SizedBox(height: AppSpacing.xxl),
-
-                // Dev-only footer.
-                if (kDebugMode) ...[
-                  Text(
-                    'Dev: ${AppEnv.apiBaseUrl}',
-                    style: AppTypography.bodySmall
-                        .copyWith(color: colors.textDisabled),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      TextButton(
-                        onPressed: () => devSkipAuth(ref),
-                        child: const Text('Dev: skip auth'),
-                      ),
-                      TextButton(
-                        onPressed: () => devResetAuth(ref),
-                        child: const Text('Dev: reset auth'),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

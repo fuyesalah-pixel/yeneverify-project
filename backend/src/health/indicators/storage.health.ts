@@ -1,25 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { HealthIndicator, HealthIndicatorResult, HealthCheckError } from '@nestjs/terminus';
 import { StorageService } from '../../storage/storage.service';
-import { AppConfigService } from '../../config';
 
 @Injectable()
 export class StorageHealthIndicator extends HealthIndicator {
-  constructor(
-    private readonly storage: StorageService,
-    private readonly config: AppConfigService,
-  ) {
+  constructor(private readonly storage: StorageService) {
     super();
   }
 
   async isHealthy(key = 'storage'): Promise<HealthIndicatorResult> {
-    // In dev, skip storage check unless explicitly enabled
-    if (this.config.runtime.isDev) {
-      return this.getStatus(key, true, { note: 'skipped in dev' });
-    }
+    // Always probe the active driver. The previous dev shortcut reported a
+    // false "up" for an unconfigured bucket, which is exactly what made the
+    // admin health page look healthy while uploads were failing.
+    const driver = this.storage.activeDriverName();
     const ok = await this.storage.isHealthy();
-    const result = this.getStatus(key, ok);
-    if (!ok) throw new HealthCheckError('Storage (R2/Minio) is unreachable', result);
+    const result = this.getStatus(key, ok, {
+      driver,
+      message: ok
+        ? `storage: ${driver} reachable`
+        : `storage: ${driver} unreachable`,
+    });
+    if (!ok) throw new HealthCheckError('Storage (R2/Minio/local) is unreachable', result);
     return result;
   }
 }

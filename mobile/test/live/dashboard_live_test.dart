@@ -44,7 +44,8 @@ void main() {
       test('merchants/me parses the real profile row', () async {
         final result = await MerchantsApi(api).getMe();
         // ignore: avoid_print
-        print('LIVE merchants: err=${result.errorOrNull} name=${result.dataOrNull?.businessName} '
+        print(
+            'LIVE merchants: err=${result.errorOrNull} name=${result.dataOrNull?.businessName} '
             'credits=${result.dataOrNull?.creditsBalance} '
             'plan=${result.dataOrNull?.currentPackageCode} '
             'counts=${result.dataOrNull?.verificationCount}');
@@ -76,14 +77,16 @@ void main() {
             'credits=${subscription.dataOrNull?.creditsBalance} '
             'low=${subscription.dataOrNull?.lowBalance} | unread=${unread.dataOrNull}');
 
-        expect(subscription.isSuccess, isTrue, reason: '${subscription.errorOrNull}');
+        expect(subscription.isSuccess, isTrue,
+            reason: '${subscription.errorOrNull}');
         expect(unread.isSuccess, isTrue, reason: '${unread.errorOrNull}');
       });
 
       test('verifications list page parses with meta', () async {
         final page = await VerificationsApi(api).list(pageSize: 5);
         // ignore: avoid_print
-        print('LIVE list: err=${page.errorOrNull} items=${page.dataOrNull?.items.length} '
+        print(
+            'LIVE list: err=${page.errorOrNull} items=${page.dataOrNull?.items.length} '
             'total=${page.dataOrNull?.total} pages=${page.dataOrNull?.totalPages}');
 
         expect(page.isSuccess, isTrue, reason: '${page.errorOrNull}');
@@ -141,7 +144,8 @@ Future<String?> _latestOtp(String phone, {int fromByte = 0}) async {
     );
     final text = raw.replaceAll(RegExp(r'\x1B\[[0-9;]*[A-Za-z]'), '');
     String? found;
-    for (final m in RegExp(r'''code['"]?\s*[:=]\s*['"]?(\d{6})''').allMatches(text)) {
+    for (final m
+        in RegExp(r'''code['"]?\s*[:=]\s*['"]?(\d{6})''').allMatches(text)) {
       final start = m.start - 400;
       final window = text.substring(start < 0 ? 0 : start, m.start);
       if (window.contains(mask)) found = m.group(1);

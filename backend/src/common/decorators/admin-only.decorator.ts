@@ -3,7 +3,7 @@
 // Restricts a route to ADMIN role only.
 // ============================================================
 
-import { SetMetadata } from '@nestjs/common';
+import { SetMetadata, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
 export const ADMIN_ONLY_KEY = 'adminOnly';
@@ -14,7 +14,7 @@ export const AdminOnly = () => {
 };
 
 /** Checks if a route is marked as admin-only. */
-export function isAdminOnlyRoute(reflector: Reflector, ctx: any): boolean {
+export function isAdminOnlyRoute(reflector: Reflector, ctx: ExecutionContext): boolean {
   return (
     reflector.getAllAndOverride<boolean>(ADMIN_ONLY_KEY, [ctx.getHandler(), ctx.getClass()]) ??
     false

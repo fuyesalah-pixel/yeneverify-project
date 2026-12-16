@@ -7,10 +7,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:yene_verify/l10n/app_localizations.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -116,6 +118,20 @@ class _AccountsFormState extends ConsumerState<_AccountsForm> {
     final l10n = AppLocalizations.of(context);
     if (!_formValid || _saving) return;
 
+    // If PIN was skipped (never created), require PIN setup before allowing
+    // step-up protected actions like saving verification accounts.
+    final hasPin = await ref.read(authRepositoryProvider).hasPin();
+    if (!mounted) return;
+    if (!hasPin) {
+      AppSnackbar.show(
+        context,
+        message: l10n.verificationAccountsPinRequired,
+        variant: AppSnackbarVariant.warning,
+      );
+      context.push(Routes.pinSetup);
+      return;
+    }
+
     final pin = await PinPrompt.show(
       context,
       title: l10n.verificationAccountsStepUpTitle,
@@ -189,8 +205,7 @@ class _AccountsFormState extends ConsumerState<_AccountsForm> {
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           maxLength: 16,
-          errorText:
-              _cbeValid ? null : l10n.verificationAccountsInvalidLength,
+          errorText: _cbeValid ? null : l10n.verificationAccountsInvalidLength,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: AppSpacing.lg),

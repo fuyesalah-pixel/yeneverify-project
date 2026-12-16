@@ -16,6 +16,7 @@ import '../../../../core/widgets/layout/app_list_tile.dart';
 import '../../../auth/data/models/device_account.dart';
 import '../../../auth/domain/auth_notifier.dart';
 import '../../../auth/domain/google_auth_provider.dart';
+
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -67,7 +68,8 @@ class SettingsScreen extends ConsumerWidget {
                     trailing: IconButton(
                       icon: const Icon(Icons.remove_circle_outline, size: 20),
                       color: colors.error,
-                      onPressed: () => _confirmRemoveDevice(context, ref, account),
+                      onPressed: () =>
+                          _confirmRemoveDevice(context, ref, account),
                     ),
                   ),
                 ),
@@ -96,7 +98,8 @@ class SettingsScreen extends ConsumerWidget {
                     trailing: IconButton(
                       icon: const Icon(Icons.remove_circle_outline, size: 20),
                       color: colors.error,
-                      onPressed: () => _confirmRemoveDevice(context, ref, account),
+                      onPressed: () =>
+                          _confirmRemoveDevice(context, ref, account),
                     ),
                   ),
                 ),

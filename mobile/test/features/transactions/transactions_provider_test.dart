@@ -19,7 +19,8 @@ VerificationSummary row(String id) => VerificationSummary(
       createdAt: DateTime(2026, 11, 1),
     );
 
-VerificationPage page(List<String> ids, {required int page, required int totalPages}) {
+VerificationPage page(List<String> ids,
+    {required int page, required int totalPages}) {
   return VerificationPage(
     items: ids.map(row).toList(),
     page: page,
@@ -69,7 +70,9 @@ ProviderContainer containerFor(FakeListApi api) {
 
 void main() {
   test('page 1 exposes hasMore when the backend has a second page', () async {
-    final api = FakeListApi({1: Success(page(['a', 'b'], page: 1, totalPages: 2))});
+    final api = FakeListApi({
+      1: Success(page(['a', 'b'], page: 1, totalPages: 2))
+    });
     final container = containerFor(api);
 
     final state = await container.read(transactionsProvider.future);
@@ -97,7 +100,9 @@ void main() {
   });
 
   test('a failed loadMore keeps the rows and stops paginating', () async {
-    final api = FakeListApi({1: Success(page(['a', 'b'], page: 1, totalPages: 2))});
+    final api = FakeListApi({
+      1: Success(page(['a', 'b'], page: 1, totalPages: 2))
+    });
     final container = containerFor(api);
     await container.read(transactionsProvider.future);
 
@@ -110,7 +115,9 @@ void main() {
   });
 
   test('a status filter reaches the API as CSV and resets to page 1', () async {
-    final api = FakeListApi({1: Success(page(['a'], page: 1, totalPages: 1))});
+    final api = FakeListApi({
+      1: Success(page(['a'], page: 1, totalPages: 1))
+    });
     final container = containerFor(api);
     await container.read(transactionsProvider.future);
 
@@ -124,7 +131,9 @@ void main() {
   });
 
   test('clearing filters returns to the default query', () async {
-    final api = FakeListApi({1: Success(page(['a'], page: 1, totalPages: 1))});
+    final api = FakeListApi({
+      1: Success(page(['a'], page: 1, totalPages: 1))
+    });
     final container = containerFor(api);
     await container.read(transactionsProvider.future);
 

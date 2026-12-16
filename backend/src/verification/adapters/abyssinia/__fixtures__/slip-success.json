@@ -1,0 +1,30 @@
+{
+  "header": {
+    "audit": { "T24_time": 126, "responseParse_time": 4, "requestParse_time": 7 },
+    "page_start": 1,
+    "page_token": "202612037917541276.01,99",
+    "total_size": 1,
+    "page_size": 99,
+    "status": "success"
+  },
+  "body": [
+    {
+      "Source Account Name": "ABEBE KEBEDE",
+      "VAT (15%)": "0.15",
+      "Transferred Amount in word": "TWO HUNDRED AND ONE ETB AND TWENTY CENTS ONLY",
+      "Address": "AA, ETHIOPIA",
+      "Transaction Type": "ATM Cash Withdrawal",
+      "Vat Sequence Number": "0000000263521574",
+      "Source Account": "1******90",
+      "Tel.": "+251966****38",
+      "Payer's Name": "ABEBE KEBEDE",
+      "Narrative": "ATM transaction",
+      "Transferred Amount": "200.00",
+      "currency": "ETB",
+      "Transaction Reference": "FT263243JJPW",
+      "Transaction Date": "20/11/26 18:14",
+      "Total Amount including VAT": "201.20",
+      "Service Charge": "1"
+    }
+  ]
+}

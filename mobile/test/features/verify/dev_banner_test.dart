@@ -46,7 +46,8 @@ OcrDiagnostics _diagnostics({
       ],
     );
 
-Widget _app({OcrDiagnostics? diagnostics, bool visible = true}) => ProviderScope(
+Widget _app({OcrDiagnostics? diagnostics, bool visible = true}) =>
+    ProviderScope(
       overrides: [
         ocrDiagnosticsProvider.overrideWith((ref) async => diagnostics),
       ],
@@ -94,8 +95,7 @@ void main() {
     );
   });
 
-  testWidgets('tapping the banner opens the diagnostics sheet',
-      (tester) async {
+  testWidgets('tapping the banner opens the diagnostics sheet', (tester) async {
     await tester.pumpWidget(_app(diagnostics: _diagnostics()));
     await tester.pumpAndSettle();
 
@@ -138,8 +138,7 @@ void main() {
     expect(find.textContaining('not probed'), findsOneWidget);
   });
 
-  testWidgets('an unreachable backend is reported, not thrown',
-      (tester) async {
+  testWidgets('an unreachable backend is reported, not thrown', (tester) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 

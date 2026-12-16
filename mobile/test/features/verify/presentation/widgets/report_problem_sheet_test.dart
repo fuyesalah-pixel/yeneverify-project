@@ -70,7 +70,8 @@ void main() {
     await tester.tap(find.text('Submit report'));
     await tester.pump();
 
-    expect(find.text('Tell us what is wrong before submitting.'), findsOneWidget);
+    expect(
+        find.text('Tell us what is wrong before submitting.'), findsOneWidget);
     expect(api.reason, isNull);
   });
 
@@ -98,7 +99,8 @@ void main() {
     await tester.tap(find.text('Submit report'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Something went wrong. Please try again.'), findsOneWidget);
+    expect(
+        find.text('Something went wrong. Please try again.'), findsOneWidget);
     expect(find.text('Submit report'), findsOneWidget);
   });
 }

@@ -3,8 +3,6 @@ import { INestApplication, VersioningType } from '@nestjs/common';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import request from 'supertest';
 import { createHash } from 'crypto';
-import { promises as fs } from 'fs';
-import { resolve } from 'path';
 import { io, type Socket } from 'socket.io-client';
 import { AppModule } from '../src/app.module';
 import { AppConfigService } from '../src/config/config.service';

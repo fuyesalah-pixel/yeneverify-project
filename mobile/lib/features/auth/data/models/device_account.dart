@@ -20,5 +20,6 @@ class DeviceAccount {
       };
 
   @override
-  String toString() => 'DeviceAccount(phoneLast4: $phoneLast4, googleEmail: $googleEmail)';
+  String toString() =>
+      'DeviceAccount(phoneLast4: $phoneLast4, googleEmail: $googleEmail)';
 }

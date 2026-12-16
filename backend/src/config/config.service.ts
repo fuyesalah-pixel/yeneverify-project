@@ -322,12 +322,18 @@ export class AppConfigService {
     } as const;
   }
 
-  /** Headless-browser settings for JS-rendered bank pages (Telebirr). */
+  /**
+   * Telebirr settings. `headlessEnabled` is kept under its historical
+   * name as the adapter's on/off switch; the receipt page is fetched
+   * over plain HTTPS now. `proxyUrl` routes just Telebirr through an
+   * Ethiopian egress (the host answers Ethiopian IPs only).
+   */
   get telebirr() {
     return {
       headlessEnabled: this.value('TELEBIRR_HEADLESS_ENABLED'),
       browserPoolSize: this.value('BROWSER_POOL_SIZE'),
       maxConcurrent: this.value('TELEBIRR_MAX_CONCURRENT'),
+      proxyUrl: this.value('TELEBIRR_PROXY_URL'),
     } as const;
   }
 
@@ -350,8 +356,16 @@ export class AppConfigService {
     return { endpoints: this.csvEndpoints('DASHEN_ENDPOINTS') } as const;
   }
 
+  /**
+   * Abyssinia's slip API. `proxyUrl` routes just this adapter through an
+   * in-region reverse proxy (the slip host is aimed at Ethiopian clients);
+   * `endpoints` are optional direct overrides tried before the built-in API.
+   */
   get abyssinia() {
-    return { endpoints: this.csvEndpoints('ABYSSINIA_ENDPOINTS') } as const;
+    return {
+      endpoints: this.csvEndpoints('ABYSSINIA_ENDPOINTS'),
+      proxyUrl: this.value('ABYSSINIA_PROXY_URL'),
+    } as const;
   }
 
   /**

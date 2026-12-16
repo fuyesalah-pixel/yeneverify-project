@@ -4,14 +4,29 @@
 
 import { z } from 'zod';
 
-export const InviteSubMerchantDtoSchema = z.object({
-  phone: z
-    .string()
-    .min(1, 'Phone is required')
-    .regex(/^\+251[0-9]{9}$/, 'Phone must be a valid Ethiopian number (+251 format)'),
-  name: z.string().max(100).optional(),
-  branchLabel: z.string().max(50).optional(),
-});
+// A team member is identified by their login email (the address they sign
+// in with, e.g. their Google account). Phone stays accepted for older app
+// builds but is optional.
+export const InviteSubMerchantDtoSchema = z
+  .object({
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email('Email must be valid')
+      .max(254)
+      .optional(),
+    phone: z
+      .string()
+      .regex(/^\+251[0-9]{9}$/, 'Phone must be a valid Ethiopian number (+251 format)')
+      .optional(),
+    name: z.string().max(100).optional(),
+    branchLabel: z.string().max(50).optional(),
+  })
+  .refine((value) => Boolean(value.email || value.phone), {
+    message: 'Email is required',
+    path: ['email'],
+  });
 
 export type InviteSubMerchantDto = z.infer<typeof InviteSubMerchantDtoSchema>;
 

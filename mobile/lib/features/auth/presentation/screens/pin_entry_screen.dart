@@ -31,7 +31,8 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> {
   void initState() {
     super.initState();
     // Auto-attempt biometric unlock once when the screen opens.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeBiometricUnlock());
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _maybeBiometricUnlock());
   }
 
   Future<void> _maybeBiometricUnlock({bool manual = false}) async {
@@ -48,18 +49,17 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> {
       if (mounted) setState(() => _bioError = l10n.biometricFailed);
       return;
     }
-    final error =
-        await ref.read(authProvider.notifier).unlockWithBiometric();
+    final error = await ref.read(authProvider.notifier).unlockWithBiometric();
     if (!mounted) return;
     setState(() {
       _bioError = error?.userFacingMessage(l10n);
     });
   }
 
-  Future<void> _forgotPin() async {
-    // A forgotten PIN means signing in again with Google.
-    await ref.read(authProvider.notifier).logout();
-    if (mounted) context.go(Routes.login);
+  void _forgotPin() {
+    // Recover without signing out: prove ownership with Google + phone, then
+    // set a new PIN. The backend revokes sessions on success.
+    context.push(Routes.forgotPin);
   }
 
   @override
@@ -108,7 +108,8 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> {
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   displayName,
-                  style: AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
+                  style: AppTypography.bodyMedium
+                      .copyWith(color: colors.textSecondary),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -139,7 +140,8 @@ class _PinEntryScreenState extends ConsumerState<PinEntryScreen> {
                 onPressed: _forgotPin,
                 child: Text(
                   l10n.pinEntryForgot,
-                  style: AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
+                  style: AppTypography.bodyMedium
+                      .copyWith(color: colors.textSecondary),
                 ),
               ),
               if (auth?.biometricEnabled == true && !flow.isLockedOut) ...[

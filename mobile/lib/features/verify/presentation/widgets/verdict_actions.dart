@@ -37,8 +37,7 @@ class VerdictActions extends StatelessWidget {
   /// Mirrors VerificationResult.retryable; only meaningful for ERROR.
   final bool retryable;
 
-  bool get _isRetryableError =>
-      status == VerificationStatus.error && retryable;
+  bool get _isRetryableError => status == VerificationStatus.error && retryable;
 
   @override
   Widget build(BuildContext context) {

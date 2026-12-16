@@ -37,6 +37,15 @@ class PlanCap {
   }
 }
 
+/// Trims and lowercases an email typed into the invite form. Null when it is
+/// not a plausible address (the backend is still the authority).
+String? normalizeEmail(String raw) {
+  final cleaned = raw.trim().toLowerCase();
+  if (cleaned.isEmpty || cleaned.length > 254) return null;
+  final valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(cleaned);
+  return valid ? cleaned : null;
+}
+
 /// Local masking for phone numbers the client typed itself (the API masks
 /// every phone it returns). +251922333444 → +251*****44.
 String maskEthiopianPhone(String phone) {
@@ -46,14 +55,14 @@ String maskEthiopianPhone(String phone) {
   return phone;
 }
 
-/// Accepts +2519XXXXXXXX, 2519XXXXXXXX or 09XXXXXXXX and returns the
+/// Accepts +251[79]XXXXXXXX, 251[79]XXXXXXXX or 0[79]XXXXXXXX and returns the
 /// E.164 form the invite endpoint requires. Null when the number is not a
-/// valid Ethiopian mobile.
+/// valid Ethiopian mobile (+251[79]XXXXXXXX).
 String? normalizeEthiopianPhone(String raw) {
   final cleaned = raw.replaceAll(RegExp(r'[\s\-()]'), '');
-  if (RegExp(r'^\+2519\d{8}$').hasMatch(cleaned)) return cleaned;
-  if (RegExp(r'^2519\d{8}$').hasMatch(cleaned)) return '+$cleaned';
-  if (RegExp(r'^09\d{8}$').hasMatch(cleaned)) {
+  if (RegExp(r'^\+251[79]\d{8}$').hasMatch(cleaned)) return cleaned;
+  if (RegExp(r'^251[79]\d{8}$').hasMatch(cleaned)) return '+$cleaned';
+  if (RegExp(r'^0[79]\d{8}$').hasMatch(cleaned)) {
     return '+251${cleaned.substring(1)}';
   }
   return null;

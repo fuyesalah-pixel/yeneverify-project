@@ -13,7 +13,8 @@ import { TesseractProvider } from './providers/tesseract.provider';
 @Module({
   providers: [OcrService, MockProvider, GoogleVisionProvider, TesseractProvider],
   // MockProvider is exported so health/diagnostics can report the fixture
-  // count without touching the OCR pipeline.
-  exports: [OcrService, MockProvider],
+  // count without touching the OCR pipeline. GoogleVisionProvider is
+  // exported so the readiness probe can check its credentials.
+  exports: [OcrService, MockProvider, GoogleVisionProvider],
 })
 export class OcrModule {}

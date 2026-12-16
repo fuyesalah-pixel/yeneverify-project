@@ -124,9 +124,8 @@ class _ReportProblemSheetState extends ConsumerState<ReportProblemSheet> {
             AppButton(
               label: l10n.verdictCancelButton,
               variant: AppButtonVariant.ghost,
-              onPressed: _submitting
-                  ? null
-                  : () => Navigator.of(context).pop(false),
+              onPressed:
+                  _submitting ? null : () => Navigator.of(context).pop(false),
             ),
           ],
         ),

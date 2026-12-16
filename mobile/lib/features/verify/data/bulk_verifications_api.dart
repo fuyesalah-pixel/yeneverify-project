@@ -27,9 +27,12 @@ class BulkVerificationsApi {
       'receiptIds': receiptIds,
       'source': source,
     };
-    if (billingPackageCode != null) data['billingPackageCode'] = billingPackageCode;
-    if (billingExpectedAmountMinor != null)
+    if (billingPackageCode != null) {
+      data['billingPackageCode'] = billingPackageCode;
+    }
+    if (billingExpectedAmountMinor != null) {
       data['billingExpectedAmountMinor'] = billingExpectedAmountMinor;
+    }
 
     return _request<BulkSubmitted>(
       '/verifications/bulk',
@@ -77,8 +80,8 @@ class BulkVerificationsApi {
     }
   }
 
-  Future<ApiResult<T>> _request<T>({
-    required String path,
+  Future<ApiResult<T>> _request<T>(
+    String path, {
     required String method,
     required T Function(Map<String, dynamic>) fromJson,
     Map<String, dynamic>? data,
@@ -122,7 +125,8 @@ class BulkSubmitted {
       bulkId: json['bulkId'] as String,
       total: (json['total'] as num).toInt(),
       status: json['status'] as String,
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ?? DateTime.now(),
+      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          DateTime.now(),
       credits: BulkSubmittedCredits.fromJson(
         Map<String, dynamic>.from(rawCredits as Map),
       ),

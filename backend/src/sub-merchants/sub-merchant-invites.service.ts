@@ -75,7 +75,7 @@ export class SubMerchantInvitesService {
   async invite(
     merchantId: string,
     invitedByUserId: string,
-    dto: { phone: string; name?: string; branchLabel?: string },
+    dto: { email?: string; phone?: string; name?: string; branchLabel?: string },
   ): Promise<{
     inviteId: string;
     expiresAt: Date;
@@ -85,13 +85,25 @@ export class SubMerchantInvitesService {
   }> {
     await this.checkLimit(merchantId);
 
-    // The invitee must already have a Yene Verify account.
-    const invitee = await this.prisma.user.findUnique({
-      where: { phone: dto.phone },
-      select: { id: true, fullName: true, role: true },
-    });
+    // The invitee must already have a Yene Verify account. They are looked
+    // up by login email; phone stays supported for older clients.
+    const email = dto.email?.trim().toLowerCase();
+    if (!email && !dto.phone) {
+      throw new InvalidInviteError({ reason: 'email_required' });
+    }
+    const invitee = email
+      ? await this.prisma.user.findFirst({
+          where: { googleEmail: { equals: email, mode: 'insensitive' } },
+          select: { id: true, fullName: true, role: true },
+        })
+      : await this.prisma.user.findUnique({
+          where: { phone: dto.phone! },
+          select: { id: true, fullName: true, role: true },
+        });
     if (!invitee) {
-      throw new InvalidInviteError({ reason: 'no_account_for_phone' });
+      throw new InvalidInviteError({
+        reason: email ? 'no_account_for_email' : 'no_account_for_phone',
+      });
     }
     if (invitee.role === 'ADMIN') {
       throw new InvalidInviteError({ reason: 'admin_cannot_be_invited' });
@@ -151,7 +163,12 @@ export class SubMerchantInvitesService {
       action: 'sub_merchant.invited',
       targetType: 'sub_merchant',
       targetId: sub.id,
-      metadata: { merchantId, inviteePhone: this.maskPhone(dto.phone) },
+      metadata: {
+        merchantId,
+        ...(email
+          ? { inviteeEmail: this.maskEmail(email) }
+          : { inviteePhone: this.maskPhone(dto.phone) }),
+      },
     });
 
     return {
@@ -443,6 +460,14 @@ export class SubMerchantInvitesService {
 
   private inviteExpiry(): Date {
     return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  }
+
+  private maskEmail(email: string | null | undefined): string {
+    if (!email) return '';
+    const at = email.lastIndexOf('@');
+    if (at <= 0) return email;
+    const local = email.slice(0, at);
+    return `${local.slice(0, 1)}***${email.slice(at)}`;
   }
 
   private maskPhone(phone: string | null | undefined): string {

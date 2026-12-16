@@ -24,6 +24,13 @@ resolves, connect times out). Before launch, pick one:
 
 Determines whether Telebirr verification can work in production at all.
 
+Status: option (b) is implemented — the adapter fetches the receipt page
+over plain HTTPS and honours `TELEBIRR_PROXY_URL` as an in-region proxy.
+The receipt parser was also rewritten for the real bilingual layout
+(invoice table + Amharic labels), and detection no longer depends on the
+word "telebirr" appearing in OCR. Remaining: point the proxy at an
+Ethiopian egress.
+
 ## 3. Dashen auth API fallback (future phase)
 
 The multi-endpoint HTTP adapter (13D.4) is the MVP "partial-verification"

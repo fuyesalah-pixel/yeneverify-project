@@ -166,15 +166,15 @@ class _InviteListState extends ConsumerState<_InviteList> {
   Future<void> _resend(SubMerchantSummary invite) async {
     final l10n = AppLocalizations.of(context);
     setState(() => _busyId = invite.id);
-    final error = await ref
-        .read(subMerchantsProvider.notifier)
-        .resendInvite(invite.id);
+    final error =
+        await ref.read(subMerchantsProvider.notifier).resendInvite(invite.id);
     if (!mounted) return;
     setState(() => _busyId = null);
     AppSnackbar.show(
       context,
       message: error == null ? l10n.teamResendSuccess : l10n.teamResendFailed,
-      variant: error == null ? AppSnackbarVariant.success : AppSnackbarVariant.error,
+      variant:
+          error == null ? AppSnackbarVariant.success : AppSnackbarVariant.error,
     );
   }
 
@@ -191,13 +191,15 @@ class _InviteListState extends ConsumerState<_InviteList> {
     if (confirmed != true || !mounted) return;
 
     setState(() => _busyId = invite.id);
-    final error = await ref.read(subMerchantsProvider.notifier).remove(invite.id);
+    final error =
+        await ref.read(subMerchantsProvider.notifier).remove(invite.id);
     if (!mounted) return;
     setState(() => _busyId = null);
     AppSnackbar.show(
       context,
       message: error == null ? l10n.teamRemoveSuccess : l10n.teamRemoveFailed,
-      variant: error == null ? AppSnackbarVariant.success : AppSnackbarVariant.error,
+      variant:
+          error == null ? AppSnackbarVariant.success : AppSnackbarVariant.error,
     );
   }
 

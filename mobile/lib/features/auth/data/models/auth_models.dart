@@ -63,12 +63,14 @@ class User {
     // subMerchantProfile — WITHOUT the DTO-computed needsPinSetup /
     // needsOnboarding. Onboarding routing comes ONLY from /onboarding/status
     // (see AuthNotifier); /auth/me is identity + real PIN state.
-    final isRawShape = json['needsPinSetup'] == null && json.containsKey('pinHash');
+    final isRawShape =
+        json['needsPinSetup'] == null && json.containsKey('pinHash');
     if (!isRawShape) {
       return User(
         id: json['id'] as String,
         phone: json['phone'] as String?,
-        fullName: (json['fullName'] as String?) ?? (json['name'] as String?) ?? '',
+        fullName:
+            (json['fullName'] as String?) ?? (json['name'] as String?) ?? '',
         role: (json['role'] as String?) ?? 'MERCHANT',
         status: (json['status'] as String?) ?? 'ACTIVE',
         preferredLanguage: json['preferredLanguage'] as String?,
@@ -79,7 +81,8 @@ class User {
     return User(
       id: json['id'] as String,
       phone: json['phone'] as String?,
-      fullName: (json['fullName'] as String?) ?? (json['name'] as String?) ?? '',
+      fullName:
+          (json['fullName'] as String?) ?? (json['name'] as String?) ?? '',
       role: (json['role'] as String?) ?? 'MERCHANT',
       status: (json['status'] as String?) ?? 'ACTIVE',
       preferredLanguage: json['preferredLanguage'] as String?,
@@ -102,7 +105,8 @@ class User {
   }) =>
       User(
         id: id ?? this.id,
-        phone: identical(phone, _copyWithSentinel) ? this.phone : phone as String?,
+        phone:
+            identical(phone, _copyWithSentinel) ? this.phone : phone as String?,
         fullName: fullName ?? this.fullName,
         role: role ?? this.role,
         status: status ?? this.status,

@@ -168,7 +168,9 @@ class AppButton extends StatelessWidget {
     return switch (variant) {
       AppButtonVariant.primary => colors.onPrimary,
       AppButtonVariant.danger => colors.onPrimary,
-      AppButtonVariant.secondary || AppButtonVariant.ghost => colors.primaryAction,
+      AppButtonVariant.secondary ||
+      AppButtonVariant.ghost =>
+        colors.primaryAction,
     };
   }
 }

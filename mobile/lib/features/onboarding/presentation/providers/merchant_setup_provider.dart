@@ -27,6 +27,8 @@ class MerchantSetupState {
     this.abyssiniaFull = '',
     this.awashEnabled = false,
     this.awashFull = '',
+    this.step = 0,
+    this.selectedPackageCode = 'FREE',
     this.error,
     this.businessNameError,
     this.merchant,
@@ -46,16 +48,27 @@ class MerchantSetupState {
   final String abyssiniaFull;
   final bool awashEnabled;
   final String awashFull;
+
+  /// 0 = business, 1 = bank accounts, 2 = plan.
+  final int step;
+
+  /// Package chosen on the final step. FREE is always available and is the
+  /// safe default when the paid catalog is still loading or offline.
+  final String selectedPackageCode;
+
   final ApiError? error;
   final BusinessNameError? businessNameError;
   final CreateMerchantResponse? merchant;
 
   bool get isBusinessNameValid => validateBusinessName(businessName) == null;
+  bool get isFreePlan => selectedPackageCode.toUpperCase() == 'FREE';
+  bool get isPlanValid => selectedPackageCode.trim().isNotEmpty;
 
   bool get isCbeValid =>
       !cbeEnabled || RegExp(r'^\d{10,16}$').hasMatch(cbeFull.trim());
   bool get isAbyssiniaValid =>
-      !abyssiniaEnabled || RegExp(r'^\d{10,16}$').hasMatch(abyssiniaFull.trim());
+      !abyssiniaEnabled ||
+      RegExp(r'^\d{10,16}$').hasMatch(abyssiniaFull.trim());
   bool get isAwashValid =>
       !awashEnabled || RegExp(r'^\d{10,16}$').hasMatch(awashFull.trim());
 
@@ -85,6 +98,8 @@ class MerchantSetupState {
     String? abyssiniaFull,
     bool? awashEnabled,
     String? awashFull,
+    int? step,
+    String? selectedPackageCode,
     ApiError? error,
     BusinessNameError? businessNameError,
     CreateMerchantResponse? merchant,
@@ -108,6 +123,8 @@ class MerchantSetupState {
       abyssiniaFull: abyssiniaFull ?? this.abyssiniaFull,
       awashEnabled: awashEnabled ?? this.awashEnabled,
       awashFull: awashFull ?? this.awashFull,
+      step: step ?? this.step,
+      selectedPackageCode: selectedPackageCode ?? this.selectedPackageCode,
       error: clearError ? null : (error ?? this.error),
       businessNameError: clearBusinessNameError
           ? null
@@ -160,6 +177,33 @@ class MerchantSetupNotifier
     final current = _current;
     if (current == null) return;
     _update(current.copyWith(city: value));
+  }
+
+  void goToStep(int step) {
+    final current = _current;
+    if (current == null) return;
+    _update(current.copyWith(step: step.clamp(0, 2)));
+  }
+
+  void nextStep() {
+    final current = _current;
+    if (current == null) return;
+    goToStep(current.step + 1);
+  }
+
+  void previousStep() {
+    final current = _current;
+    if (current == null) return;
+    goToStep(current.step - 1);
+  }
+
+  void setSelectedPackageCode(String code) {
+    final current = _current;
+    if (current == null || code.trim().isEmpty) return;
+    _update(current.copyWith(
+      selectedPackageCode: code.trim(),
+      clearError: true,
+    ));
   }
 
   void toggleDetails() {

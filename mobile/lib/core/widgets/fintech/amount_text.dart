@@ -67,7 +67,7 @@ class AmountText extends StatelessWidget {
     final style = switch (size) {
       AmountTextSize.display => AppTypography.displayMedium,
       AmountTextSize.heading => AppTypography.headingSmall,
-      AmountTextSize.body    => AppTypography.bodyLarge,
+      AmountTextSize.body => AppTypography.bodyLarge,
       AmountTextSize.caption => AppTypography.bodySmall,
     };
 

@@ -76,8 +76,7 @@ class CheckoutNotifier extends FamilyAsyncNotifier<CheckoutState, String> {
     }
   }
 
-  CheckoutState get _current =>
-      state.valueOrNull ?? const CheckoutState();
+  CheckoutState get _current => state.valueOrNull ?? const CheckoutState();
 
   /// Compresses the chosen screenshot and moves to the upload step.
   Future<ApiError?> chooseImage(File file) async {
@@ -139,14 +138,13 @@ class CheckoutNotifier extends FamilyAsyncNotifier<CheckoutState, String> {
       uploadProgress: 0,
     ));
 
-    final uploaded =
-        await ref.read(billingReceiptUploaderProvider).upload(
-              prepared,
-              inputMethod: inputMethod,
-              onProgress: (progress) {
-                state = AsyncData(_current.copyWith(uploadProgress: progress));
-              },
-            );
+    final uploaded = await ref.read(billingReceiptUploaderProvider).upload(
+      prepared,
+      inputMethod: inputMethod,
+      onProgress: (progress) {
+        state = AsyncData(_current.copyWith(uploadProgress: progress));
+      },
+    );
 
     switch (uploaded) {
       case Failure<String>(:final error):

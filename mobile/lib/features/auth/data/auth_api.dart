@@ -43,6 +43,39 @@ class AuthApi {
     );
   }
 
+  /// POST /auth/pin/change — Bearer + X-Step-Up-Token required.
+  Future<ApiResult<void>> changePin({
+    required String currentPin,
+    required String newPin,
+    required String stepUpToken,
+  }) async {
+    return _post<void>(
+      '$_prefix/pin/change',
+      data: {'currentPin': currentPin, 'newPin': newPin},
+      options: Options(headers: {'X-Step-Up-Token': stepUpToken}),
+      fromJson: (_) {},
+    );
+  }
+
+  /// POST /auth/pin/reset-google — forgot-PIN recovery. Verifies that the
+  /// Google ID token and the phone number belong to the same user, then sets
+  /// the new PIN and revokes all sessions.
+  Future<ApiResult<void>> resetPinWithGoogle({
+    required String googleIdToken,
+    required String phone,
+    required String newPin,
+  }) async {
+    return _post<void>(
+      '$_prefix/pin/reset-google',
+      data: {
+        'googleIdToken': googleIdToken,
+        'phone': phone,
+        'newPin': newPin,
+      },
+      fromJson: (_) {},
+    );
+  }
+
   /// POST /auth/unlock — body: { refreshToken, device: { fingerprint, platform }
   /// , unlockMethod: 'BIOMETRIC' | 'PIN' }. Replaces /auth/refresh on app open
   /// (per controller docs). Returns FLAT tokens only.
@@ -88,7 +121,8 @@ class AuthApi {
   }
 
   Future<ApiResult<OnboardingStatus>> onboardingStatus() async {
-    return _get<OnboardingStatus>('/onboarding/status', fromJson: OnboardingStatus.fromJson);
+    return _get<OnboardingStatus>('/onboarding/status',
+        fromJson: OnboardingStatus.fromJson);
   }
 
   // -- internal ------------------------------------------------------------
@@ -125,6 +159,8 @@ class AuthApi {
 enum UnlockMethod { biometric, pin }
 
 extension UnlockMethodValue on UnlockMethod {
-  String get value =>
-      switch (this) { UnlockMethod.biometric => 'BIOMETRIC', UnlockMethod.pin => 'PIN' };
+  String get value => switch (this) {
+        UnlockMethod.biometric => 'BIOMETRIC',
+        UnlockMethod.pin => 'PIN'
+      };
 }

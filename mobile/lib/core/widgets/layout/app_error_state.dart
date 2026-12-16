@@ -75,9 +75,7 @@ class AppErrorState extends StatelessWidget {
                 color: colors.error,
               ),
             ),
-
             SizedBox(height: compact ? AppSpacing.lg : AppSpacing.xl),
-
             Text(
               message,
               style: AppTypography.bodyLarge.copyWith(
@@ -85,7 +83,6 @@ class AppErrorState extends StatelessWidget {
               ),
               textAlign: TextAlign.center,
             ),
-
             if (onRetry != null) ...[
               SizedBox(height: compact ? AppSpacing.lg : AppSpacing.xxl),
               AppButton(

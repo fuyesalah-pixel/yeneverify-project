@@ -20,6 +20,10 @@ abstract final class SecureStorageKeys {
   static const lastUnlockAt = 'yv_last_unlock_at';
   static const lastRefreshAt = 'yv_last_refresh_at';
   static const pinSkipped = 'yv_pin_skipped';
+
+  /// Schema marker for the device-PIN lock. Version 1 means "only lock when
+  /// the PIN was set on this install" (older builds inherited the server PIN).
+  static const pinLockVersion = 'yv_pin_lock_version';
 }
 
 class SecureStorage {

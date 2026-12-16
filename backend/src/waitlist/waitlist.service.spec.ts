@@ -1,22 +1,30 @@
 // ============================================================
-// Yene Verify â€” Waitlist Service Unit Tests
+// Yene Verify — Waitlist Service Unit Tests
 // Isolated service logic: rate limiting, idempotency, creation.
 // ============================================================
 
 import { ERROR_CODES } from '../common/constants/error-codes';
 import { WaitlistService } from './waitlist.service';
+import { WaitlistRepository } from './waitlist.repository';
+import type { WaitlistEmailRow } from './waitlist.repository';
+import { RedisService } from '../redis/redis.service';
 
-const repoMock: any = {
+const repoMock = {
   findByEmail: jest.fn(),
   create: jest.fn(),
 };
-const redisMock: any = {
+const redisMock = {
   incr: jest.fn(),
 };
 
 function buildService() {
-  return new WaitlistService(repoMock, redisMock);
+  return new WaitlistService(
+    repoMock as unknown as WaitlistRepository,
+    redisMock as unknown as RedisService,
+  );
 }
+
+const pendingRow = { id: 'wl-1', email: 'merchant@example.com' } as unknown as WaitlistEmailRow;
 
 describe('WaitlistService', () => {
   let service: WaitlistService;
@@ -26,7 +34,7 @@ describe('WaitlistService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     repoMock.findByEmail.mockResolvedValue(null);
-    repoMock.create.mockResolvedValue({ id: 'wl-1', email: baseDto.email });
+    repoMock.create.mockResolvedValue(pendingRow);
     redisMock.incr.mockResolvedValue(1);
     service = buildService();
   });
@@ -45,7 +53,7 @@ describe('WaitlistService', () => {
   });
 
   it('returns created=false (200) for a duplicate email without creating again', async () => {
-    repoMock.findByEmail.mockResolvedValue({ id: 'wl-1', email: baseDto.email });
+    repoMock.findByEmail.mockResolvedValue(pendingRow);
 
     const out = await service.subscribe(baseDto);
 

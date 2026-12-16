@@ -81,7 +81,8 @@ class _FakeReceiptsApi extends ReceiptsApi {
   }) async {
     completeCalls++;
     return Success(
-      ReceiptResponse(receiptId: 'receipt-1', storageKey: storageKey, sizeBytes: 4),
+      ReceiptResponse(
+          receiptId: 'receipt-1', storageKey: storageKey, sizeBytes: 4),
     );
   }
 }
@@ -225,7 +226,8 @@ void main() {
     final receipts = _FakeReceiptsApi();
     final api = _FakeVerificationsApi();
     final ocr = _FakeOcr(
-      const OnDeviceOcrResult(text: 'CBE FT26195DBK5W81465291', confidence: 0.9),
+      const OnDeviceOcrResult(
+          text: 'CBE FT26195DBK5W81465291', confidence: 0.9),
     );
 
     await tester.pumpWidget(_app(

@@ -7,6 +7,7 @@ import { OcrHealthIndicator } from './indicators/ocr.health';
 import { PrismaHealthIndicator } from './indicators/prisma.health';
 import { RedisHealthIndicator } from './indicators/redis.health';
 import { StorageHealthIndicator } from './indicators/storage.health';
+import { FcmHealthIndicator, VisionHealthIndicator } from './indicators/external.health';
 
 @ApiTags('Health')
 @Controller('health')
@@ -17,6 +18,8 @@ export class HealthController {
     private readonly redisIndicator: RedisHealthIndicator,
     private readonly storageIndicator: StorageHealthIndicator,
     private readonly ocrIndicator: OcrHealthIndicator,
+    private readonly visionIndicator: VisionHealthIndicator,
+    private readonly fcmIndicator: FcmHealthIndicator,
     private readonly diagnostics: OcrDiagnosticsService,
   ) {}
 
@@ -54,6 +57,8 @@ export class HealthController {
       () => this.redisIndicator.isHealthy('redis'),
       () => this.storageIndicator.isHealthy('storage'),
       () => this.ocrIndicator.isHealthy('ocr'),
+      () => this.visionIndicator.isHealthy('vision'),
+      () => this.fcmIndicator.isHealthy('fcm'),
     ]);
   }
 

@@ -30,7 +30,8 @@ enum InputMethod {
 }
 
 class ReceiptsApi {
-  ReceiptsApi(this._dio, {Dio? uploadDio}) : _uploadDio = uploadDio ?? bareDio();
+  ReceiptsApi(this._dio, {Dio? uploadDio})
+      : _uploadDio = uploadDio ?? bareDio();
 
   final Dio _dio;
   final Dio _uploadDio;
@@ -83,7 +84,9 @@ class ReceiptsApi {
           _reachableUploadUrl(presign.uploadUrl),
           data: form,
           options: Options(
-            headers: hasContentType ? headers : {...headers, 'Content-Type': mimeType},
+            headers: hasContentType
+                ? headers
+                : {...headers, 'Content-Type': mimeType},
           ),
           onSendProgress: _progressReporter(onProgress),
         );

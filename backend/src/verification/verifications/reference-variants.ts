@@ -4,7 +4,10 @@
 // OCR regularly confuses characters that look alike in the fonts
 // banks print on receipts:
 //
-//   0 ↔ O     1 ↔ I     5 ↔ S     2 ↔ Z
+//   0 ↔ O     1 ↔ I     5 ↔ S     2 ↔ Z     J ↔ 0
+//
+// J→0 came from a real Abyssinia slip: Tesseract read the second J of
+// FT263243JJPW as a zero (FT263243J0PW) in the receipt's typeface.
 //
 // A single misread character makes the bank answer "not found" for
 // a receipt that really exists, so a definitive FAKE is only final
@@ -22,7 +25,12 @@
 // ============================================================
 
 import { ERROR_CODES } from '../../common/constants/error-codes';
-import type { BankAdapter, VerifyInput, VerifyResult, VerifyResultFailure } from '../adapters/adapter.interface';
+import type {
+  BankAdapter,
+  VerifyInput,
+  VerifyResult,
+  VerifyResultFailure,
+} from '../adapters/adapter.interface';
 
 /** Look-alike pairs, both directions. */
 const CONFUSABLE_PAIRS: ReadonlyArray<readonly [string, string]> = [
@@ -30,10 +38,11 @@ const CONFUSABLE_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['1', 'I'],
   ['5', 'S'],
   ['2', 'Z'],
+  ['J', '0'],
 ];
 
 /** Banks whose references mix letters and digits enough to be worth retrying. */
-export const VARIANT_MATCH_BANKS: ReadonlySet<string> = new Set(['CBE', 'TELEBIRR']);
+export const VARIANT_MATCH_BANKS: ReadonlySet<string> = new Set(['CBE', 'TELEBIRR', 'ABYSSINIA']);
 
 /** Total variants tried per reference (bank requests are not free). */
 export const DEFAULT_MAX_REFERENCE_VARIANTS = 8;
@@ -47,12 +56,14 @@ export interface ReferencePosition {
   replacement: string;
 }
 
-function alternativeFor(char: string): string | null {
+/** Every plausible substitution for one character (0 → O and 0 → J). */
+function alternativesFor(char: string): string[] {
+  const alternatives: string[] = [];
   for (const [left, right] of CONFUSABLE_PAIRS) {
-    if (char === left) return right;
-    if (char === right) return left;
+    if (char === left && !alternatives.includes(right)) alternatives.push(right);
+    if (char === right && !alternatives.includes(left)) alternatives.push(left);
   }
-  return null;
+  return alternatives;
 }
 
 /** Ambiguous characters in the reference, left to right, capped. */
@@ -60,10 +71,15 @@ export function referenceVariantPositions(reference: string): ReferencePosition[
   const positions: ReferencePosition[] = [];
   const chars = String(reference ?? '').toUpperCase();
 
+  const covered = new Set<number>();
   for (let index = 0; index < chars.length; index += 1) {
-    const replacement = alternativeFor(chars[index]);
-    if (replacement) positions.push({ index, original: chars[index], replacement });
-    if (positions.length >= MAX_AMBIGUOUS_POSITIONS) break;
+    for (const replacement of alternativesFor(chars[index])) {
+      if (!covered.has(index)) {
+        if (covered.size >= MAX_AMBIGUOUS_POSITIONS) return positions;
+        covered.add(index);
+      }
+      positions.push({ index, original: chars[index], replacement });
+    }
   }
 
   return positions;

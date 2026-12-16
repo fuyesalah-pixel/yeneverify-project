@@ -28,8 +28,7 @@ ProviderContainer containerWith({
 void main() {
   test('initiate loads the session into the instructions stage', () async {
     final api = FakeBillingApi(session: sessionFor('BUSINESS'));
-    final container =
-        containerWith(api: api, uploader: FakeUploader());
+    final container = containerWith(api: api, uploader: FakeUploader());
 
     final state = await container.read(checkoutProvider('BUSINESS').future);
 
@@ -48,8 +47,7 @@ void main() {
         httpStatus: 400,
       ),
     );
-    final container =
-        containerWith(api: api, uploader: FakeUploader());
+    final container = containerWith(api: api, uploader: FakeUploader());
 
     await expectLater(
       container.read(checkoutProvider('BUSINESS').future),
@@ -59,8 +57,7 @@ void main() {
 
   test('I have paid moves to the upload stage', () async {
     final api = FakeBillingApi(session: sessionFor('BUSINESS'));
-    final container =
-        containerWith(api: api, uploader: FakeUploader());
+    final container = containerWith(api: api, uploader: FakeUploader());
     await container.read(checkoutProvider('BUSINESS').future);
 
     container.read(checkoutProvider('BUSINESS').notifier).showUploadStep();

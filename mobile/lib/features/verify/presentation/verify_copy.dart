@@ -34,7 +34,8 @@ String verifyErrorMessage(AppLocalizations l10n, String code) {
   }
 }
 
-String verificationStatusLabel(AppLocalizations l10n, VerificationStatus status) {
+String verificationStatusLabel(
+    AppLocalizations l10n, VerificationStatus status) {
   switch (status) {
     case VerificationStatus.pending:
       return l10n.statusPending;

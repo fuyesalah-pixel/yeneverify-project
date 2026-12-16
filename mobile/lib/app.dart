@@ -7,6 +7,7 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
 import 'features/auth/domain/auth_notifier.dart';
+import 'features/dashboard/presentation/widgets/floating_assistant_action_binder.dart';
 
 /// Root application widget.
 /// Wires together the theme, router, and localization, plus an auth gate that
@@ -32,8 +33,9 @@ class YeneVerifyApp extends ConsumerWidget {
         Locale('en'),
         Locale('am'),
       ],
-      builder: (context, child) =>
-          AuthGate(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => FloatingAssistantActionBinder(
+        child: AuthGate(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

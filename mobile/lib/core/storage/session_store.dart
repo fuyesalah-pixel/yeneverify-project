@@ -26,8 +26,7 @@ class SessionStore {
   // ── Refresh token ──────────────────────────────────────────────────────
 
   Future<String?> readRefreshToken() async {
-    _refreshTokenSync ??=
-        await _storage.read(SecureStorageKeys.refreshToken);
+    _refreshTokenSync ??= await _storage.read(SecureStorageKeys.refreshToken);
     return _refreshTokenSync;
   }
 
@@ -52,8 +51,7 @@ class SessionStore {
   Future<void> setFingerprint(String fingerprint) =>
       _storage.write(SecureStorageKeys.deviceFingerprint, fingerprint);
 
-  Future<String?> readDeviceId() =>
-      _storage.read(SecureStorageKeys.deviceId);
+  Future<String?> readDeviceId() => _storage.read(SecureStorageKeys.deviceId);
 
   Future<void> setDeviceId(String id) =>
       _storage.write(SecureStorageKeys.deviceId, id);
@@ -65,8 +63,7 @@ class SessionStore {
   Future<void> setUserId(String id) =>
       _storage.write(SecureStorageKeys.userId, id);
 
-  Future<String?> readUserPhone() =>
-      _storage.read(SecureStorageKeys.userPhone);
+  Future<String?> readUserPhone() => _storage.read(SecureStorageKeys.userPhone);
 
   Future<void> setUserPhone(String? phone) async {
     if (phone == null || phone.isEmpty) {

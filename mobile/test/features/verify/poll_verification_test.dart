@@ -26,7 +26,8 @@ void main() {
     });
 
     test('is 1 s from 2 s to 5 s', () {
-      expect(pollIntervalFor(const Duration(seconds: 2)), const Duration(seconds: 1));
+      expect(pollIntervalFor(const Duration(seconds: 2)),
+          const Duration(seconds: 1));
       expect(
         pollIntervalFor(const Duration(milliseconds: 4999)),
         const Duration(seconds: 1),
@@ -34,7 +35,8 @@ void main() {
     });
 
     test('is 2 s from 5 s to 15 s', () {
-      expect(pollIntervalFor(const Duration(seconds: 5)), const Duration(seconds: 2));
+      expect(pollIntervalFor(const Duration(seconds: 5)),
+          const Duration(seconds: 2));
       expect(
         pollIntervalFor(const Duration(milliseconds: 14999)),
         const Duration(seconds: 2),
@@ -42,7 +44,8 @@ void main() {
     });
 
     test('is 3 s from 15 s to 30 s', () {
-      expect(pollIntervalFor(const Duration(seconds: 15)), const Duration(seconds: 3));
+      expect(pollIntervalFor(const Duration(seconds: 15)),
+          const Duration(seconds: 3));
       expect(
         pollIntervalFor(const Duration(milliseconds: 29999)),
         const Duration(seconds: 3),
@@ -50,7 +53,8 @@ void main() {
     });
 
     test('is 5 s from 30 s to 60 s', () {
-      expect(pollIntervalFor(const Duration(seconds: 30)), const Duration(seconds: 5));
+      expect(pollIntervalFor(const Duration(seconds: 30)),
+          const Duration(seconds: 5));
       expect(
         pollIntervalFor(const Duration(milliseconds: 59999)),
         const Duration(seconds: 5),
@@ -58,8 +62,10 @@ void main() {
     });
 
     test('is 10 s from 60 s onward', () {
-      expect(pollIntervalFor(const Duration(seconds: 60)), const Duration(seconds: 10));
-      expect(pollIntervalFor(const Duration(minutes: 4)), const Duration(seconds: 10));
+      expect(pollIntervalFor(const Duration(seconds: 60)),
+          const Duration(seconds: 10));
+      expect(pollIntervalFor(const Duration(minutes: 4)),
+          const Duration(seconds: 10));
     });
   });
 
@@ -76,7 +82,8 @@ void main() {
     ).run('v-1');
 
     expect(outcome, isA<PollFinished>());
-    expect((outcome as PollFinished).result.status, VerificationStatus.verified);
+    expect(
+        (outcome as PollFinished).result.status, VerificationStatus.verified);
     expect(fetches, 1);
     expect(waits, isEmpty);
   });
@@ -127,7 +134,8 @@ void main() {
     ).run('v-1');
 
     expect(outcome, isA<PollFinished>());
-    expect((outcome as PollFinished).result.status, VerificationStatus.verified);
+    expect(
+        (outcome as PollFinished).result.status, VerificationStatus.verified);
     expect(pendingCalls, isEmpty, reason: '45 s is still the active phase');
     // The UI saw the 30-60 s window and kept the calm caption.
     expect(ticks.any((d) => d >= const Duration(seconds: 30)), isTrue);
@@ -154,7 +162,8 @@ void main() {
     ).run('v-1');
 
     expect(outcome, isA<PollFinished>());
-    expect((outcome as PollFinished).result.status, VerificationStatus.verified);
+    expect(
+        (outcome as PollFinished).result.status, VerificationStatus.verified);
     expect(pendingCalls, [const Duration(seconds: 60)]);
     // Everything after the threshold uses the slow 10 s cadence.
     expect(
@@ -191,7 +200,8 @@ void main() {
     expect(pendingCalls, [const Duration(seconds: 60)]);
   });
 
-  test('retries network failures 3 times with backoff, then gives up', () async {
+  test('retries network failures 3 times with backoff, then gives up',
+      () async {
     final waits = <Duration>[];
     var fetches = 0;
 

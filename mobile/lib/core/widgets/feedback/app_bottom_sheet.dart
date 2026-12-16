@@ -78,8 +78,7 @@ class _AppBottomSheetWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final maxHeight =
-        MediaQuery.of(context).size.height * maxHeightFraction;
+    final maxHeight = MediaQuery.of(context).size.height * maxHeightFraction;
 
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),

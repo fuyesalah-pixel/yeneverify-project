@@ -72,7 +72,7 @@ export class SubMerchantsController {
     @CurrentUser() user: AuthedUser,
     @CurrentTenant() tenant: TenantScope | undefined,
     @Body(new ZodValidationPipe(InviteSubMerchantDtoSchema))
-    dto: { phone: string; name?: string; branchLabel?: string },
+    dto: { email?: string; phone?: string; name?: string; branchLabel?: string },
   ) {
     const merchantId = this.requireMerchantId(tenant);
     return this.invitesService.invite(merchantId, user.id, dto);

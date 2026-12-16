@@ -34,27 +34,28 @@ class _StubRepo extends AuthRepository {
   Future<String> Function() getOrCreateFingerprintImpl = () async => 'fp-1';
   Future<bool> Function() hasStoredSessionImpl = () async => false;
   Future<bool> Function() hasPinImpl = () async => false;
-  Future<ApiResult<AuthStateResult>> Function() refreshImpl = () async =>
-      const Success(
-        AuthStateResult(
-          user: User(
-            id: 'user-1',
-            phone: '+251911000000',
-            fullName: 'Test User',
-            role: 'MERCHANT',
-            status: 'ACTIVE',
-            needsPinSetup: false,
-            needsOnboarding: false,
-          ),
-          tokens: AuthTokens(
-            accessToken: 'access-token',
-            refreshToken: 'refresh-token',
-            expiresIn: 3600,
-          ),
-        ),
-      );
+  Future<ApiResult<AuthStateResult>> Function() refreshImpl =
+      () async => const Success(
+            AuthStateResult(
+              user: User(
+                id: 'user-1',
+                phone: '+251911000000',
+                fullName: 'Test User',
+                role: 'MERCHANT',
+                status: 'ACTIVE',
+                needsPinSetup: false,
+                needsOnboarding: false,
+              ),
+              tokens: AuthTokens(
+                accessToken: 'access-token',
+                refreshToken: 'refresh-token',
+                expiresIn: 3600,
+              ),
+            ),
+          );
 
   Future<bool> Function() readPinSkippedImpl = () async => false;
+  Future<void> Function() migratePinLockImpl = () async {};
   Future<void> Function() touchRefreshImpl = () async {};
 
   @override
@@ -74,6 +75,9 @@ class _StubRepo extends AuthRepository {
 
   @override
   Future<bool> readPinSkipped() => readPinSkippedImpl();
+
+  @override
+  Future<void> migratePinLock() => migratePinLockImpl();
 
   @override
   Future<void> touchRefresh() => touchRefreshImpl();
@@ -133,8 +137,8 @@ void main() {
 
     testWidgets('a throwing repository falls back to unauthenticated',
         (tester) async {
-      repo.getOrCreateFingerprintImpl = () async =>
-          throw StateError('secure storage blew up');
+      repo.getOrCreateFingerprintImpl =
+          () async => throw StateError('secure storage blew up');
 
       final state = await resolveStartup(tester);
 
@@ -154,14 +158,14 @@ void main() {
       expect(state.errorMessage, isNull);
     });
 
-    testWidgets('a stored session without a PIN lands on pinSetup',
+    testWidgets('a stored session without a PIN lands on unlocked',
         (tester) async {
       repo.hasStoredSessionImpl = () async => true;
       repo.hasPinImpl = () async => false;
 
       final state = await resolveStartup(tester);
 
-      expect(state.status, AuthStatus.pinSetup);
+      expect(state.status, AuthStatus.unlocked);
     });
 
     testWidgets('no stored session lands on unauthenticated', (tester) async {

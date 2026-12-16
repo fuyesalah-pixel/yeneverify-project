@@ -72,7 +72,8 @@ class _AppPinFieldState extends State<AppPinField>
       TweenSequenceItem(tween: Tween(begin: 10, end: -10), weight: 2),
       TweenSequenceItem(tween: Tween(begin: -10, end: 10), weight: 2),
       TweenSequenceItem(tween: Tween(begin: 10, end: 0), weight: 1),
-    ]).animate(CurvedAnimation(parent: _shakeController, curve: Curves.easeOut));
+    ]).animate(
+        CurvedAnimation(parent: _shakeController, curve: Curves.easeOut));
 
     _controller.addListener(() {
       setState(() {});

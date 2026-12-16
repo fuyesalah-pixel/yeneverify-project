@@ -96,7 +96,8 @@ class FakeTeamRepository extends SubMerchantsRepository {
   String? lastBranchTarget;
 
   @override
-  Future<ApiResult<SubMerchantPage>> list({int page = 1, int pageSize = 50}) async {
+  Future<ApiResult<SubMerchantPage>> list(
+      {int page = 1, int pageSize = 50}) async {
     listCalls++;
     return Success(this.page);
   }

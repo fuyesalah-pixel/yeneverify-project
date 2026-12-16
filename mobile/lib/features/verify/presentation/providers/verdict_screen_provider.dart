@@ -10,15 +10,17 @@ import '../../data/verify_repository.dart';
 /// screen, so the screen never trusts a [VerificationResult] passed through
 /// `extra` — it always refetches, which also means the receipt row and the
 /// duplicate reference are guaranteed to match the stored row.
-final verdictScreenProvider =
-    AsyncNotifierProvider.family<VerdictScreenNotifier, VerificationResult, String>(
+final verdictScreenProvider = AsyncNotifierProvider.family<
+    VerdictScreenNotifier, VerificationResult, String>(
   VerdictScreenNotifier.new,
 );
 
-class VerdictScreenNotifier extends FamilyAsyncNotifier<VerificationResult, String> {
+class VerdictScreenNotifier
+    extends FamilyAsyncNotifier<VerificationResult, String> {
   @override
   Future<VerificationResult> build(String verificationId) async {
-    final result = await ref.watch(verificationsApiProvider).getById(verificationId);
+    final result =
+        await ref.watch(verificationsApiProvider).getById(verificationId);
     return switch (result) {
       Success(:final data) => data,
       Failure(:final error) => throw error,

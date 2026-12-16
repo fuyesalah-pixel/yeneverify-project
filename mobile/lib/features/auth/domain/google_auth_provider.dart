@@ -355,4 +355,5 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
 }
 
 final googleAuthProvider =
-    NotifierProvider<GoogleAuthNotifier, GoogleAuthState>(GoogleAuthNotifier.new);
+    NotifierProvider<GoogleAuthNotifier, GoogleAuthState>(
+        GoogleAuthNotifier.new);

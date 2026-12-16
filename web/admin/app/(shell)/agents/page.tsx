@@ -77,7 +77,7 @@ export default async function AgentsPage({
               </thead>
               <tbody className="divide-y divide-line">
                 {result.data.items.length === 0 ? (
-                  <EmptyRow colSpan={7} label="No agents found." />
+                  <EmptyRow colSpan={7}>No agents found.</EmptyRow>
                 ) : (
                   result.data.items.map((a) => (
                     <tr key={a.id} className="hover:bg-brand-mist/40">
@@ -91,7 +91,7 @@ export default async function AgentsPage({
                       <td className={TABLE_CELL}>{a.phone || '—'}</td>
                       <td className={TABLE_CELL}>{a.email || '—'}</td>
                       <td className={TABLE_CELL}>
-                        <Badge tone={a.isActive ? 'green' : 'neutral'}>{a.isActive ? 'Yes' : 'No'}</Badge>
+                        <Badge tone={a.isActive ? 'green' : 'slate'}>{a.isActive ? 'Yes' : 'No'}</Badge>
                       </td>
                       <td className={TABLE_CELL}>{a.referredCount}</td>
                       <td className={TABLE_CELL}>{formatRelative(a.createdAt)}</td>
@@ -104,9 +104,12 @@ export default async function AgentsPage({
           {result.data.pagination.totalPages > 1 && (
             <div className="mt-4">
               <Pagination
+                basePath="/agents"
+                params={search ? { search } : {}}
                 page={result.data.pagination.page}
+                pageSize={result.data.pagination.pageSize}
+                total={result.data.pagination.total}
                 totalPages={result.data.pagination.totalPages}
-                searchParams={{ search }}
               />
             </div>
           )}

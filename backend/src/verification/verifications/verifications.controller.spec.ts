@@ -18,6 +18,9 @@ import { ROLES_KEY } from '../../common/decorators/roles.decorator';
 import { TenantIsolationError } from '../../common/errors/domain-errors';
 import { AllExceptionsFilter } from '../../common/filters/all-exceptions.filter';
 import type { AuthUser } from '../../common/types/auth-user.type';
+import type { CreateVerificationDto } from './dto/create-verification.dto';
+import type { ListVerificationsQuery } from './dto/list-verifications.query';
+import type { RequestReviewDto } from './dto/request-review.dto';
 
 const baseUser: AuthUser = {
   id: 'user-1',
@@ -57,10 +60,19 @@ const detailResponse = {
   completedAt: '2026-10-01T00:00:02.000Z',
 };
 
-describe('VerificationsController (unit)', () => {
-  let service: { submit: any; list: any; findByIdForUser: any; retry: any; requestReview: any };
+type ServiceMock = {
+  submit: jest.Mock;
+  list: jest.Mock;
+  findByIdForUser: jest.Mock;
+  retry: jest.Mock;
+  requestReview: jest.Mock;
+};
 
+let service: ServiceMock;
+
+describe('VerificationsController (unit)', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
     service = {
       submit: jest.fn(async () => submitResponse),
       list: jest.fn(),
@@ -71,8 +83,8 @@ describe('VerificationsController (unit)', () => {
   });
 
   it('submit passes user + merchantId + parsed dto and returns 202-shaped result', async () => {
-    const controller = new VerificationsController(service as never);
-    const dto = { receiptId: 'receipt-1', source: 'TRANSACTION' } as never;
+    const controller = new VerificationsController(service as unknown as VerificationsService);
+    const dto: CreateVerificationDto = { receiptId: 'receipt-1', source: 'TRANSACTION' };
 
     const res = await controller.submit(baseUser, { merchantId: 'merchant-1' }, dto);
 
@@ -85,24 +97,24 @@ describe('VerificationsController (unit)', () => {
   });
 
   it('submit without a merchant on the token → TenantIsolationError', async () => {
-    const controller = new VerificationsController(service as never);
+    const controller = new VerificationsController(service as unknown as VerificationsService);
 
     await expect(
       controller.submit({ ...baseUser, merchantId: undefined }, undefined, {
         receiptId: 'receipt-1',
-      } as never),
+      } as CreateVerificationDto),
     ).rejects.toBeInstanceOf(TenantIsolationError);
     expect(service.submit).not.toHaveBeenCalled();
   });
 
   it('list passes query through unmodified', async () => {
-    const controller = new VerificationsController(service as never);
-    const query = {
+    const controller = new VerificationsController(service as unknown as VerificationsService);
+    const query: ListVerificationsQuery = {
       page: 2,
       pageSize: 10,
-      sortBy: 'createdAt' as const,
-      sortOrder: 'asc' as const,
-    } as never;
+      sortBy: 'createdAt',
+      sortOrder: 'asc',
+    };
 
     await controller.list(baseUser, { merchantId: 'merchant-1' }, query);
 
@@ -114,7 +126,7 @@ describe('VerificationsController (unit)', () => {
   });
 
   it('getById routes to findByIdForUser with the requested id', async () => {
-    const controller = new VerificationsController(service as never);
+    const controller = new VerificationsController(service as unknown as VerificationsService);
 
     const res = await controller.getById(baseUser, { merchantId: 'merchant-1' }, 'verif-9');
 
@@ -127,8 +139,11 @@ describe('VerificationsController (unit)', () => {
   });
 
   it('retry passes the verification id through', async () => {
-    const controller = new VerificationsController(service as never);
-    (service.retry as any).mockResolvedValue({ verificationId: 'verif-9', status: 'PENDING' });
+    const controller = new VerificationsController(service as unknown as VerificationsService);
+    service.retry.mockResolvedValue({
+      verificationId: 'verif-9',
+      status: 'PENDING',
+    });
 
     const res = await controller.retry(baseUser, { merchantId: 'merchant-1' }, 'verif-9');
 
@@ -141,9 +156,9 @@ describe('VerificationsController (unit)', () => {
   });
 
   it('requestReview passes dto.reason to the service', async () => {
-    const controller = new VerificationsController(service as never);
-    const dto = { reason: 'invoice dispute' } as never;
-    (service.requestReview as any).mockResolvedValue({
+    const controller = new VerificationsController(service as unknown as VerificationsService);
+    const dto: RequestReviewDto = { reason: 'invoice dispute' };
+    service.requestReview.mockResolvedValue({
       verificationId: 'verif-9',
       reviewId: 'review-1',
       status: 'NEEDS_REVIEW',
@@ -209,6 +224,7 @@ describe('VerificationsController (unit)', () => {
 
     // POST /verifications → 202
     const RECEIPT_UUID = '018f8c1a-0000-7000-8000-0000000e2e11';
+    service.submit.mockResolvedValue(submitResponse);
     await request(app.getHttpServer())
       .post('/api/v1/verifications')
       .send({ receiptId: RECEIPT_UUID })
@@ -217,7 +233,7 @@ describe('VerificationsController (unit)', () => {
         expect(res.body.status).toBe('PENDING');
         expect(res.body.verificationId).toBe('verif-1');
       });
-    expect((service.submit as any).mock.calls[0][0].dto).toEqual({
+    expect((service.submit.mock.calls[0][0] as { dto: CreateVerificationDto }).dto).toEqual({
       receiptId: RECEIPT_UUID,
       source: 'TRANSACTION',
     });
@@ -231,11 +247,14 @@ describe('VerificationsController (unit)', () => {
       .expect(422);
 
     // POST /verifications/:id/retry → 202
-    (service.retry as any).mockResolvedValue({ verificationId: 'verif-1', status: 'PENDING' });
+    service.retry.mockResolvedValue({
+      verificationId: 'verif-1',
+      status: 'PENDING',
+    });
     await request(app.getHttpServer()).post('/api/v1/verifications/verif-1/retry').expect(202);
 
     // POST /verifications/:id/request-review → 200
-    (service.requestReview as any).mockResolvedValue({
+    service.requestReview.mockResolvedValue({
       verificationId: 'verif-1',
       reviewId: 'review-1',
       status: 'NEEDS_REVIEW',
@@ -249,12 +268,12 @@ describe('VerificationsController (unit)', () => {
       });
 
     // GET list (supplied query parsed and forwarded)
-    (service.list as any).mockResolvedValue({
+    service.list.mockResolvedValue({
       data: [],
       meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 },
     });
     await request(app.getHttpServer()).get('/api/v1/verifications?page=2&pageSize=10').expect(200);
-    expect((service.list as any).mock.calls[0][0].query).toEqual(
+    expect((service.list.mock.calls[0][0] as { query: ListVerificationsQuery }).query).toEqual(
       expect.objectContaining({ page: 2, pageSize: 10, sortBy: 'createdAt', sortOrder: 'desc' }),
     );
 

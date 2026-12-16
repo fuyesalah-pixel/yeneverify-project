@@ -32,6 +32,7 @@ class AppEnv {
     'APP_ENV',
     defaultValue: 'development',
   );
+
   /// API root for the versioned backend (`/api/v1`). The app only ever
   /// calls endpoints beneath this path.
   static const String apiBaseUrl = String.fromEnvironment(

@@ -127,7 +127,8 @@ class FakeSocketService extends SocketService {
   }
 
   @override
-  Stream<Map<String, dynamic>> get verificationResults => _verificationCtrl.stream;
+  Stream<Map<String, dynamic>> get verificationResults =>
+      _verificationCtrl.stream;
 
   @override
   Stream<Map<String, dynamic>> verificationResult(String verificationId) {

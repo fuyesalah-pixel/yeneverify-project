@@ -1190,6 +1190,168 @@ abstract class AppLocalizations {
   /// **'Complete more verifications to unlock insights.'**
   String get noInsightsBody;
 
+  /// No description provided for @insightsTabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get insightsTabOverview;
+
+  /// No description provided for @insightsTabTrends.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends'**
+  String get insightsTabTrends;
+
+  /// No description provided for @insightsTabProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get insightsTabProducts;
+
+  /// No description provided for @insightsTabTips.
+  ///
+  /// In en, this message translates to:
+  /// **'Tips'**
+  String get insightsTabTips;
+
+  /// No description provided for @insightsMerchantOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Insights are for business owners'**
+  String get insightsMerchantOnlyTitle;
+
+  /// No description provided for @insightsMerchantOnlyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the business owner account to see sales analytics.'**
+  String get insightsMerchantOnlyBody;
+
+  /// No description provided for @insightsVerifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifications'**
+  String get insightsVerifications;
+
+  /// No description provided for @insightsTotalAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total amount'**
+  String get insightsTotalAmount;
+
+  /// No description provided for @insightsAvgTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg / tx'**
+  String get insightsAvgTransaction;
+
+  /// No description provided for @insightsSenders.
+  ///
+  /// In en, this message translates to:
+  /// **'Senders'**
+  String get insightsSenders;
+
+  /// No description provided for @insightsCurrentPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'This period'**
+  String get insightsCurrentPeriod;
+
+  /// No description provided for @insightsPreviousPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous period'**
+  String get insightsPreviousPeriod;
+
+  /// No description provided for @insightsTopProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Top products'**
+  String get insightsTopProducts;
+
+  /// No description provided for @insightsProductsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ranked by verified amount'**
+  String get insightsProductsSubtitle;
+
+  /// No description provided for @insightsProductsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No product data yet'**
+  String get insightsProductsEmpty;
+
+  /// No description provided for @insightsUnlabeledProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlabelled'**
+  String get insightsUnlabeledProduct;
+
+  /// No description provided for @insightsVerificationCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No verifications} =1{1 verification} other{{count} verifications}}'**
+  String insightsVerificationCount(int count);
+
+  /// No description provided for @insightsShare.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of total'**
+  String insightsShare(String percent);
+
+  /// No description provided for @insightsBestMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Best months'**
+  String get insightsBestMonths;
+
+  /// No description provided for @insightsTopHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest hour: {hour}:00'**
+  String insightsTopHour(int hour);
+
+  /// No description provided for @insightsPeakHoursSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified volume by hour'**
+  String get insightsPeakHoursSubtitle;
+
+  /// No description provided for @insightsBestDaysSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified volume by weekday'**
+  String get insightsBestDaysSubtitle;
+
+  /// No description provided for @insightsAnomaliesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No unusual activity detected.'**
+  String get insightsAnomaliesEmpty;
+
+  /// No description provided for @insightsRecommendationsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No recommendations right now.'**
+  String get insightsRecommendationsEmpty;
+
+  /// No description provided for @insightsAnomalySpike.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual spike'**
+  String get insightsAnomalySpike;
+
+  /// No description provided for @insightsAnomalyDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusual drop'**
+  String get insightsAnomalyDrop;
+
+  /// No description provided for @insightsAnomalyZScore.
+  ///
+  /// In en, this message translates to:
+  /// **'Z-score {score}'**
+  String insightsAnomalyZScore(String score);
+
   /// No description provided for @trendUp.
   ///
   /// In en, this message translates to:
@@ -3251,19 +3413,19 @@ abstract class AppLocalizations {
   /// No description provided for @googlePairPhoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'Pair your phone'**
+  /// **'Complete your profile'**
   String get googlePairPhoneTitle;
 
   /// No description provided for @googlePairPhoneSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Link your Ethiopian phone number to your Google account'**
+  /// **'You\'re almost in'**
   String get googlePairPhoneSubtitle;
 
   /// No description provided for @googlePairPhoneBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter your phone number and full name to complete signup.'**
+  /// **'Your Google account is ready. Add a phone number if you want, or skip for now ? you can always add it later.'**
   String get googlePairPhoneBody;
 
   /// No description provided for @googlePairPhoneButton.
@@ -3577,6 +3739,462 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set and save a PIN before enabling fingerprint unlock.'**
   String get fingerprintNeedsPin;
+
+  /// No description provided for @onboardingWizardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up your business'**
+  String get onboardingWizardTitle;
+
+  /// No description provided for @onboardingStepBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get onboardingStepBusiness;
+
+  /// No description provided for @onboardingStepAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank accounts'**
+  String get onboardingStepAccounts;
+
+  /// No description provided for @onboardingStepPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get onboardingStepPlan;
+
+  /// No description provided for @onboardingStepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String onboardingStepOf(int current, int total);
+
+  /// No description provided for @onboardingBusinessStepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us about your business'**
+  String get onboardingBusinessStepTitle;
+
+  /// No description provided for @onboardingBusinessStepSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the name your team and customers will see.'**
+  String get onboardingBusinessStepSubtitle;
+
+  /// No description provided for @onboardingAccountsStepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your bank accounts'**
+  String get onboardingAccountsStepTitle;
+
+  /// No description provided for @onboardingAccountsStepSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the accounts you use to receive customer payments. You can add more later.'**
+  String get onboardingAccountsStepSubtitle;
+
+  /// No description provided for @onboardingAccountsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a bank to add its account number.'**
+  String get onboardingAccountsHint;
+
+  /// No description provided for @onboardingPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you\'ll start'**
+  String get onboardingPlanTitle;
+
+  /// No description provided for @onboardingPlanSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start free today, or activate a paid plan with a payment receipt.'**
+  String get onboardingPlanSubtitle;
+
+  /// No description provided for @onboardingPlanFreeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get onboardingPlanFreeTitle;
+
+  /// No description provided for @onboardingPlanFreeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'10 verifications included. Upgrade whenever you\'re ready.'**
+  String get onboardingPlanFreeBody;
+
+  /// No description provided for @onboardingPlanFreePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get onboardingPlanFreePrice;
+
+  /// No description provided for @onboardingPlanPaidBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll see our payment account and upload your receipt on the next screen.'**
+  String get onboardingPlanPaidBody;
+
+  /// No description provided for @onboardingPlanPopular.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get onboardingPlanPopular;
+
+  /// No description provided for @onboardingContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get onboardingContinue;
+
+  /// No description provided for @onboardingBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get onboardingBack;
+
+  /// No description provided for @onboardingStartFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with Free'**
+  String get onboardingStartFree;
+
+  /// No description provided for @onboardingContinueToPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to payment'**
+  String get onboardingContinueToPayment;
+
+  /// No description provided for @onboardingPreparingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your payment details…'**
+  String get onboardingPreparingPayment;
+
+  /// No description provided for @onboardingPlanUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid plans are unavailable right now. You can still start free and upgrade later.'**
+  String get onboardingPlanUnavailable;
+
+  /// No description provided for @floatingAssistantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating assistant'**
+  String get floatingAssistantTitle;
+
+  /// No description provided for @floatingAssistantBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan or upload receipts from any app, even when Yene Verify is closed.'**
+  String get floatingAssistantBody;
+
+  /// No description provided for @floatingAssistantActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get floatingAssistantActive;
+
+  /// No description provided for @floatingAssistantInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get floatingAssistantInactive;
+
+  /// No description provided for @floatingAssistantPermissionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow display over other apps to show the assistant bubble.'**
+  String get floatingAssistantPermissionHint;
+
+  /// No description provided for @floatingAssistantNotificationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications so Android can keep the assistant running.'**
+  String get floatingAssistantNotificationsHint;
+
+  /// No description provided for @floatingAssistantEnableFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start the assistant. Check overlay and notification permissions.'**
+  String get floatingAssistantEnableFailed;
+
+  /// No description provided for @floatingAssistantSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get floatingAssistantSettings;
+
+  /// No description provided for @floatingAssistantScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan receipt'**
+  String get floatingAssistantScan;
+
+  /// No description provided for @floatingAssistantUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload image'**
+  String get floatingAssistantUpload;
+
+  /// No description provided for @floatingAssistantBubbleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Yene Verify assistant'**
+  String get floatingAssistantBubbleLabel;
+
+  /// No description provided for @floatingAssistantServiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Yene Verify assistant'**
+  String get floatingAssistantServiceTitle;
+
+  /// No description provided for @floatingAssistantServiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the bubble to scan or upload a receipt.'**
+  String get floatingAssistantServiceBody;
+
+  /// No description provided for @floatingAssistantTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get floatingAssistantTurnOff;
+
+  /// No description provided for @floatingAssistantPopupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Yene Verify'**
+  String get floatingAssistantPopupTitle;
+
+  /// No description provided for @dashboardQuickBulkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk verify'**
+  String get dashboardQuickBulkTitle;
+
+  /// No description provided for @bulkSelectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select receipts'**
+  String get bulkSelectTitle;
+
+  /// No description provided for @bulkSelectSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose receipt images to verify in a batch.'**
+  String get bulkSelectSubtitle;
+
+  /// No description provided for @bulkSelectLimitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {max} receipts · processed {batch} at a time'**
+  String bulkSelectLimitHint(int max, int batch);
+
+  /// No description provided for @bulkSelectPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Add receipt images'**
+  String get bulkSelectPrompt;
+
+  /// No description provided for @bulkSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick screenshots or photos of your payment receipts.'**
+  String get bulkSelectHint;
+
+  /// No description provided for @bulkSelectButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose images'**
+  String get bulkSelectButton;
+
+  /// No description provided for @bulkUploadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading receipts'**
+  String get bulkUploadTitle;
+
+  /// No description provided for @bulkUnexpectedError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong while processing this batch.'**
+  String get bulkUnexpectedError;
+
+  /// No description provided for @bulkUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get bulkUploaded;
+
+  /// No description provided for @bulkUploadingCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading {current} of {total}'**
+  String bulkUploadingCurrent(int current, int total);
+
+  /// No description provided for @bulkUploadingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the app open while images upload.'**
+  String get bulkUploadingSubtitle;
+
+  /// No description provided for @bulkSubmittingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting verification'**
+  String get bulkSubmittingTitle;
+
+  /// No description provided for @bulkSubmittingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 receipt} other{{count} receipts}} submitted for verification'**
+  String bulkSubmittingBody(int count);
+
+  /// No description provided for @bulkProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get bulkProgress;
+
+  /// No description provided for @bulkCompletedOfTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{completed} of {total} verified'**
+  String bulkCompletedOfTotal(int completed, int total);
+
+  /// No description provided for @bulkProcessingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We are verifying your receipts. This can take a few minutes.'**
+  String get bulkProcessingSubtitle;
+
+  /// No description provided for @bulkProcessingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying in batches of 10'**
+  String get bulkProcessingTitle;
+
+  /// No description provided for @bulkTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total receipts'**
+  String get bulkTotal;
+
+  /// No description provided for @bulkVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get bulkVerified;
+
+  /// No description provided for @bulkFake.
+  ///
+  /// In en, this message translates to:
+  /// **'Fake'**
+  String get bulkFake;
+
+  /// No description provided for @bulkDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get bulkDuplicate;
+
+  /// No description provided for @bulkNeedsReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs review'**
+  String get bulkNeedsReview;
+
+  /// No description provided for @bulkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors'**
+  String get bulkError;
+
+  /// No description provided for @bulkReal.
+  ///
+  /// In en, this message translates to:
+  /// **'Real'**
+  String get bulkReal;
+
+  /// No description provided for @bulkFakeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fake'**
+  String get bulkFakeLabel;
+
+  /// No description provided for @bulkDuplicateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get bulkDuplicateLabel;
+
+  /// No description provided for @bulkDownloadPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Download PDF report'**
+  String get bulkDownloadPdf;
+
+  /// No description provided for @bulkNewJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Start new batch'**
+  String get bulkNewJob;
+
+  /// No description provided for @bulkPdfSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF report saved'**
+  String get bulkPdfSaved;
+
+  /// No description provided for @bulkPdfFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not download the PDF report.'**
+  String get bulkPdfFailed;
+
+  /// No description provided for @bulkErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk verification stopped'**
+  String get bulkErrorTitle;
+
+  /// No description provided for @bulkErrorTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You can verify up to 1,000 receipts at a time.'**
+  String get bulkErrorTooMany;
+
+  /// No description provided for @bulkErrorUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'An image could not be uploaded. Check your connection and try again.'**
+  String get bulkErrorUpload;
+
+  /// No description provided for @bulkErrorSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'The batch could not be submitted. Please try again.'**
+  String get bulkErrorSubmit;
+
+  /// No description provided for @bulkErrorProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost track of this batch. Please try again.'**
+  String get bulkErrorProgress;
+
+  /// No description provided for @bulkErrorResults.
+  ///
+  /// In en, this message translates to:
+  /// **'The results could not be loaded. Please try again.'**
+  String get bulkErrorResults;
+
+  /// No description provided for @bulkErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulk verification could not be completed.'**
+  String get bulkErrorGeneric;
 }
 
 class _AppLocalizationsDelegate

@@ -37,7 +37,8 @@ typedef CompressFn = Future<Uint8List> Function(
 });
 
 /// Reads pixel dimensions out of encoded image bytes.
-typedef DimensionsFn = Future<({int width, int height})> Function(Uint8List bytes);
+typedef DimensionsFn = Future<({int width, int height})> Function(
+    Uint8List bytes);
 
 /// A compressed, hashed image ready for presign/upload/complete.
 class PreparedImage {

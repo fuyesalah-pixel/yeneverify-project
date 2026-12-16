@@ -26,7 +26,6 @@ import type {
 } from '../adapter.interface';
 import { AdapterRegistry } from '../adapter.registry';
 import { PDF_MAX_BYTES } from '../shared/pdf-fetcher';
-import type { BrowserPool } from '../../browser/browser-pool';
 
 const successPdf = () => readFileSync(resolve(__dirname, 'fixtures/receipt-success.pdf'));
 const notFoundPdf = () => readFileSync(resolve(__dirname, 'fixtures/receipt-not-found.pdf'));
@@ -362,11 +361,10 @@ describe('ZemenAdapter registry integration (unit)', () => {
         zemen: { endpoints: [] },
       }) as never;
     const httpStub = {} as never;
-    const poolStub = {} as BrowserPool;
 
     const registry = new AdapterRegistry(
       new CbeAdapter(httpStub, cfg(), {} as never),
-      new TelebirrAdapter(poolStub, cfg()),
+      new TelebirrAdapter(httpStub, cfg()),
       new AwashAdapter(httpStub, cfg()),
       new DashenAdapter(httpStub, cfg()),
       new AbyssiniaAdapter(httpStub, cfg()),

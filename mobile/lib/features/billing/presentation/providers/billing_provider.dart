@@ -44,7 +44,8 @@ final billingOverviewProvider = FutureProvider<BillingOverview>((ref) async {
 });
 
 /// Past billing attempts, newest first.
-final billingHistoryProvider = FutureProvider<List<BillingSummary>>((ref) async {
+final billingHistoryProvider =
+    FutureProvider<List<BillingSummary>>((ref) async {
   final result = await ref.watch(billingApiProvider).list(pageSize: 50);
   return result.dataOrNull?.items ?? const [];
 });

@@ -6,8 +6,7 @@ import 'package:yene_verify/features/verify/presentation/widgets/needs_supplemen
 import '../../verdict_harness.dart';
 
 void main() {
-  testWidgets('renders nothing without a supplementary prompt',
-      (tester) async {
+  testWidgets('renders nothing without a supplementary prompt', (tester) async {
     await tester.pumpWidget(verdictTestApp(
       const NeedsSupplementaryCard(prompt: null, onConfigure: null),
     ));

@@ -7,7 +7,8 @@ import 'package:yene_verify/features/sub_merchants/presentation/widgets/sub_merc
 import '../team_harness.dart';
 
 void main() {
-  testWidgets('member row shows initials, name, branch and status', (tester) async {
+  testWidgets('member row shows initials, name, branch and status',
+      (tester) async {
     final item = member('m1', 'Hanna Tesfaye', branch: 'Bole Branch');
 
     await pumpTeam(
@@ -32,7 +33,8 @@ void main() {
     expect(find.text('Invited'), findsOneWidget);
   });
 
-  testWidgets('invite row shows age and offers resend + revoke', (tester) async {
+  testWidgets('invite row shows age and offers resend + revoke',
+      (tester) async {
     await pumpTeam(
       tester,
       InviteRow(

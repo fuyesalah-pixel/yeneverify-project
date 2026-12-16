@@ -92,7 +92,8 @@ class AuthRepository {
   /// refresh token), THEN server-verify the PIN via POST /auth/pin/verify
   /// using the fresh access token. Without the second call any 4 digits
   /// would unlock — the /unlock endpoint verifies device + token only.
-  Future<ApiResult<AuthStateResult>> unlockWithPin({required String pin}) async {
+  Future<ApiResult<AuthStateResult>> unlockWithPin(
+      {required String pin}) async {
     final hasPin = await _sessionStore.readHasPin();
     if (!hasPin) {
       return const Failure(ApiError(
@@ -204,6 +205,7 @@ class AuthRepository {
   Future<ApiResult<AuthStateResult>> persistGoogleSession({
     required AuthTokens tokens,
     required User user,
+    bool skipPin = false,
   }) async {
     try {
       _sessionStore.setAccessToken(tokens.accessToken);
@@ -215,10 +217,14 @@ class AuthRepository {
       await _sessionStore.touchUnlock();
       await _sessionStore.setUserId(user.id);
       await _sessionStore.setUserPhone(user.phone);
-      // A Google sign-in starts without a device PIN. The unlock prompt is
-      // opt-in: it only appears after the user sets a PIN on this device.
-      await _sessionStore.setHasPin(false);
-      await _sessionStore.setPinSkipped(false);
+      // First-time Google users go straight to onboarding and the dashboard.
+      // The device PIN is opt-in: only a deliberate set/change in Settings
+      // turns the lock on. A returning sign-in must not erase a PIN the user
+      // already set on this install.
+      if (skipPin) {
+        await _sessionStore.setHasPin(false);
+        await _sessionStore.setPinSkipped(true);
+      }
       return Success(AuthStateResult(user: user, tokens: tokens));
     } catch (e) {
       return Failure(ApiError(message: 'Storage write failed: $e'));

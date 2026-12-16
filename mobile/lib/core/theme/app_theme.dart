@@ -23,10 +23,12 @@ abstract final class AppTheme {
   // ─── Public factories ────────────────────────────────────────────────────
 
   /// Returns the Yene Verify light [ThemeData].
-  static ThemeData lightTheme() => _buildTheme(colors: AppColors.light, brightness: Brightness.light);
+  static ThemeData lightTheme() =>
+      _buildTheme(colors: AppColors.light, brightness: Brightness.light);
 
   /// Returns the Yene Verify dark [ThemeData].
-  static ThemeData darkTheme() => _buildTheme(colors: AppColors.dark, brightness: Brightness.dark);
+  static ThemeData darkTheme() =>
+      _buildTheme(colors: AppColors.dark, brightness: Brightness.dark);
 
   // ─── Builder ─────────────────────────────────────────────────────────────
 
@@ -63,8 +65,10 @@ abstract final class AppTheme {
       shadow: AppColors.dark.textPrimary,
       scrim: colors.overlay,
       inverseSurface: isDark ? colors.background : AppColors.dark.textPrimary,
-      onInverseSurface: isDark ? AppColors.dark.textPrimary : AppColors.light.background,
-      inversePrimary: isDark ? AppColors.light.primaryAction : AppColors.dark.primaryAction,
+      onInverseSurface:
+          isDark ? AppColors.dark.textPrimary : AppColors.light.background,
+      inversePrimary:
+          isDark ? AppColors.light.primaryAction : AppColors.dark.primaryAction,
     );
 
     return ThemeData(
@@ -149,7 +153,8 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colors.surfaceAlt,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: AppRadii.radiusMd,
           borderSide: BorderSide(color: colors.border),
@@ -175,7 +180,8 @@ abstract final class AppTheme {
           borderSide: BorderSide(color: colors.border),
         ),
         hintStyle: AppTypography.bodyLarge.copyWith(color: colors.textDisabled),
-        labelStyle: AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
+        labelStyle:
+            AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
         errorStyle: AppTypography.bodySmall.copyWith(color: colors.error),
         prefixIconColor: colors.textSecondary,
         suffixIconColor: colors.textSecondary,
@@ -185,7 +191,8 @@ abstract final class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: colors.surfaceAlt,
         selectedColor: colors.primaryAction.withValues(alpha: 0.15),
-        labelStyle: AppTypography.labelMedium.copyWith(color: colors.textPrimary),
+        labelStyle:
+            AppTypography.labelMedium.copyWith(color: colors.textPrimary),
         shape: RoundedRectangleBorder(borderRadius: AppRadii.radiusSm),
         side: BorderSide(color: colors.border),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -196,8 +203,10 @@ abstract final class AppTheme {
         backgroundColor: colors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: AppRadii.radiusLg),
-        titleTextStyle: AppTypography.headingSmall.copyWith(color: colors.textPrimary),
-        contentTextStyle: AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
+        titleTextStyle:
+            AppTypography.headingSmall.copyWith(color: colors.textPrimary),
+        contentTextStyle:
+            AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
       ),
 
       // ── BottomSheet ─────────────────────────────────────────────────────
@@ -243,7 +252,9 @@ abstract final class AppTheme {
       // ── Switch ──────────────────────────────────────────────────────────
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return colors.primaryAction;
+          if (states.contains(WidgetState.selected)) {
+            return colors.primaryAction;
+          }
           return colors.textDisabled;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
@@ -257,8 +268,10 @@ abstract final class AppTheme {
       // ── ListTile ────────────────────────────────────────────────────────
       listTileTheme: ListTileThemeData(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        titleTextStyle: AppTypography.bodyLarge.copyWith(color: colors.textPrimary),
-        subtitleTextStyle: AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
+        titleTextStyle:
+            AppTypography.bodyLarge.copyWith(color: colors.textPrimary),
+        subtitleTextStyle:
+            AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
         iconColor: colors.textSecondary,
       ),
 

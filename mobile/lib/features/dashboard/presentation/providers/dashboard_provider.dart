@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_error.dart';
 import '../../../../core/network/api_result.dart';
+import '../../../../core/network/socket_service.dart';
 import '../../../verify/data/models/verification_summary.dart';
 import '../../../verify/data/verify_repository.dart';
 import '../../data/analytics_api.dart';
@@ -47,6 +48,8 @@ class DashboardData {
     this.subscription,
     this.recent = const [],
     this.unreadCount = 0,
+    this.realtimeCredits,
+    this.realtimeTransactions,
   });
 
   final MerchantMe merchant;
@@ -60,7 +63,36 @@ class DashboardData {
   /// quiet banner instead of pretending the zeros are real.
   bool get partial => summary == null || trend == null || subscription == null;
 
-  int get creditsValue => subscription?.creditsValue ?? merchant.creditsValue;
+  /// Real-time credit count override from the WebSocket, if available.
+  final int? realtimeCredits;
+
+  /// Real-time transaction list override from the WebSocket, if available.
+  final List<Map<String, dynamic>>? realtimeTransactions;
+
+  DashboardData copyWith({
+    MerchantMe? merchant,
+    AnalyticsSummary? summary,
+    AnalyticsTrend? trend,
+    SubscriptionMe? subscription,
+    List<VerificationSummary>? recent,
+    int? unreadCount,
+    int? realtimeCredits,
+    List<Map<String, dynamic>>? realtimeTransactions,
+  }) {
+    return DashboardData(
+      merchant: merchant ?? this.merchant,
+      summary: summary ?? this.summary,
+      trend: trend ?? this.trend,
+      subscription: subscription ?? this.subscription,
+      recent: recent ?? this.recent,
+      unreadCount: unreadCount ?? this.unreadCount,
+      realtimeCredits: realtimeCredits ?? this.realtimeCredits,
+      realtimeTransactions: realtimeTransactions ?? this.realtimeTransactions,
+    );
+  }
+
+  int get creditsValue =>
+      realtimeCredits ?? subscription?.creditsValue ?? merchant.creditsValue;
 
   bool get unlimited => subscription?.unlimited ?? false;
 
@@ -69,6 +101,17 @@ class DashboardData {
 
   String get packageCode =>
       subscription?.packageCode ?? merchant.currentPackageCode ?? '';
+
+  /// Merged transaction list: real-time updates from the socket take
+  /// precedence, falling back to the REST-fetched recent items.
+  List<VerificationSummary> get mergedRecent {
+    if (realtimeTransactions != null && realtimeTransactions!.isNotEmpty) {
+      return realtimeTransactions!
+          .map((json) => VerificationSummary.fromJson(json))
+          .toList();
+    }
+    return recent;
+  }
 }
 
 class DashboardNotifier extends AsyncNotifier<DashboardData> {
@@ -101,7 +144,7 @@ class DashboardNotifier extends AsyncNotifier<DashboardData> {
       ref.read(verificationsApiProvider).list(pageSize: 5),
     ).wait;
 
-    return DashboardData(
+    final data = DashboardData(
       merchant: merchantResult.data,
       summary: summary.dataOrNull,
       trend: trend.dataOrNull,
@@ -109,6 +152,32 @@ class DashboardNotifier extends AsyncNotifier<DashboardData> {
       unreadCount: unread.dataOrNull ?? 0,
       recent: page.dataOrNull?.items ?? const [],
     );
+
+    // Listen to real-time socket updates for credits and transactions.
+    ref.listen(socketMessagesProvider, (previous, next) {
+      if (next.value == null) return;
+      final msg = next.value!;
+      switch (msg.topic) {
+        case SocketTopic.credits:
+          final value = msg.data['value'] ?? msg.data['credits'];
+          if (value is int || value is num) {
+            state = AsyncValue.data(
+              data.copyWith(realtimeCredits: value.toInt()),
+            );
+          }
+        case SocketTopic.transactions:
+          final items = msg.data['transactions'] ?? msg.data['items'];
+          if (items is List) {
+            state = AsyncValue.data(
+              data.copyWith(
+                realtimeTransactions: items.cast<Map<String, dynamic>>(),
+              ),
+            );
+          }
+      }
+    });
+
+    return data;
   }
 }
 

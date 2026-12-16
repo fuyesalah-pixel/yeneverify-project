@@ -11,37 +11,33 @@ import '../../domain/auth_notifier.dart';
 // ---------------------------------------------------------------------------
 
 /// Normalizes any accepted input form to E.164 (+251XXXXXXXXX).
-String normalizeEthiopianPhone(String raw) {
+/// Accepts +251, 251, 09/07, or 9/7 prefixes. Returns null when the
+/// number is not a valid Ethiopian mobile (+251[79]XXXXXXXX).
+String? normalizeEthiopianPhone(String raw) {
   final digits = raw.replaceAll(RegExp(r'[\s\-()]'), '');
-  if (digits.startsWith('+251')) return digits;
-  if (digits.startsWith('251')) return '+$digits';
-  if (digits.startsWith('09')) {
-    final tail = digits.length > 9 ? digits.substring(0, 10) : digits;
-    return '+251${tail.substring(1)}';
+  String normalized;
+  if (digits.startsWith('+251')) {
+    normalized = digits;
+  } else if (digits.startsWith('251')) {
+    normalized = '+$digits';
+  } else if (digits.startsWith('09') || digits.startsWith('07')) {
+    normalized = '+251${digits.substring(1)}';
+  } else if (digits.startsWith('9') || digits.startsWith('7')) {
+    normalized = '+251$digits';
+  } else {
+    return null;
   }
-  if (digits.startsWith('9')) {
-    final tail = digits.length > 9 ? digits.substring(0, 9) : digits;
-    return '+251$tail';
+  // Validate: +251[79]XXXXXXXX (13 chars total).
+  if (!RegExp(r'^\+251[79]\d{8}$').hasMatch(normalized)) {
+    return null;
   }
-  return digits;
+  return normalized;
 }
 
 /// Validation for Ethiopian mobile numbers. Returns an error string or null.
 String? validateEthiopianPhone(String raw) {
-  final digits = raw.replaceAll(RegExp(r'[\s\-()]'), '');
-  String rest;
-  if (digits.startsWith('+251') || digits.startsWith('251')) {
-    rest = digits.replaceFirst(RegExp(r'^\+?251'), '');
-  } else if (digits.startsWith('09')) {
-    rest = digits.substring(1);
-  } else if (digits.startsWith('9')) {
-    rest = digits;
-  } else {
-    return 'Enter a valid Ethiopian phone number';
-  }
-  // Mobile: 9 + 8 digits (9XXXXXXXX).
-  if (!RegExp(r'^9\d{8}$').hasMatch(rest)) {
-    return 'Enter a valid Ethiopian phone number';
+  if (normalizeEthiopianPhone(raw) == null) {
+    return 'Enter a valid Ethiopian phone number (+2519XXXXXXXX or 09XXXXXXXX)';
   }
   return null;
 }
@@ -140,7 +136,8 @@ class PinSetupFlowNotifier extends Notifier<PinFlowState> {
 }
 
 final pinSetupFlowProvider =
-    NotifierProvider<PinSetupFlowNotifier, PinFlowState>(PinSetupFlowNotifier.new);
+    NotifierProvider<PinSetupFlowNotifier, PinFlowState>(
+        PinSetupFlowNotifier.new);
 
 // ---------------------------------------------------------------------------
 // PIN entry (unlock) flow — backend lockout + local 5-attempt fallback
@@ -175,8 +172,8 @@ class PinEntryFlowNotifier extends AutoDisposeNotifier<PinFlowState> {
     return true;
   }
 
-  void resetLockout() =>
-      state = state.copyWith(isLockedOut: false, attemptCount: 0, clearError: true);
+  void resetLockout() => state =
+      state.copyWith(isLockedOut: false, attemptCount: 0, clearError: true);
 }
 
 final pinEntryFlowProvider =

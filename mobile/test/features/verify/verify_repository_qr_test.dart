@@ -53,7 +53,8 @@ class _FakeReceiptsApi extends ReceiptsApi {
     int? height,
   }) async =>
       const Success(
-        ReceiptResponse(receiptId: 'receipt-1', storageKey: 'receipts/k1', sizeBytes: 8),
+        ReceiptResponse(
+            receiptId: 'receipt-1', storageKey: 'receipts/k1', sizeBytes: 8),
       );
 }
 
@@ -89,7 +90,8 @@ class _FakeVerificationsApi extends VerificationsApi {
 
 class _ThrowingDetector implements QrDetector {
   @override
-  QrScanResult? detect(Uint8List imageBytes) => throw StateError('decoder exploded');
+  QrScanResult? detect(Uint8List imageBytes) =>
+      throw StateError('decoder exploded');
 }
 
 class _ResultDetector implements QrDetector {
@@ -263,8 +265,7 @@ void main() {
         final api = _FakeVerificationsApi();
         final ocr = _FakeOnDeviceOcr(
           const OnDeviceOcrResult(
-            text:
-                'telebirr Transaction successful '
+            text: 'telebirr Transaction successful '
                 'Transaction Number: DK73SRTO0P '
                 'Amount 120.00 ETB',
             confidence: 0.92,

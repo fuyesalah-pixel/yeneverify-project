@@ -19,6 +19,8 @@ dayjs.extend(customParseFormat);
 export const ADDIS_DATE_FORMATS = [
   'DD/MM/YYYY h:mm A',
   'DD/MM/YYYY hh:mm A',
+  'DD-MM-YYYY HH:mm:ss',
+  'DD-MM-YYYY h:mm A',
   'DD MMM YYYY, h:mm A',
   'DD MMM YYYY, hh:mm A',
   'YYYY-MM-DD HH:mm:ss',

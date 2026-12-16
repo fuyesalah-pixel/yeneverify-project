@@ -17,7 +17,8 @@ void main() {
 
   test('formatPackagePrice handles the custom API package', () {
     expect(
-      formatPackagePrice(const Package(code: 'PREMIUM', name: 'Premium', priceMinor: '19900')),
+      formatPackagePrice(
+          const Package(code: 'PREMIUM', name: 'Premium', priceMinor: '19900')),
       '199.00 ETB',
     );
     expect(
@@ -34,7 +35,8 @@ void main() {
     expect(packageNameFor('API'), 'API');
   });
 
-  test('packageAction offers choose, upgrade, current and hides downgrades', () {
+  test('packageAction offers choose, upgrade, current and hides downgrades',
+      () {
     final free = plan('FREE', displayOrder: 0);
     final premium = plan('PREMIUM', priceMinor: '19900');
     final business = plan('BUSINESS', priceMinor: '99900');
@@ -51,7 +53,8 @@ void main() {
 
   test('visiblePackages drops FREE, custom and downgrade plans', () {
     final fromFree = visiblePackages(defaultPlans, 'FREE');
-    expect(fromFree.map((p) => p.code), ['PREMIUM', 'BUSINESS', 'BUSINESS_PRO']);
+    expect(
+        fromFree.map((p) => p.code), ['PREMIUM', 'BUSINESS', 'BUSINESS_PRO']);
 
     final fromBusiness = visiblePackages(defaultPlans, 'BUSINESS');
     expect(fromBusiness.map((p) => p.code), ['BUSINESS_PRO']);
@@ -64,7 +67,8 @@ void main() {
     final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 
     expect(
-      packageFeatures(plan('PREMIUM', unlimited: true, creditsPerMonth: null), l10n),
+      packageFeatures(
+          plan('PREMIUM', unlimited: true, creditsPerMonth: null), l10n),
       ['Unlimited verifications', '1 team member'],
     );
     expect(
@@ -72,7 +76,8 @@ void main() {
       ['400 verifications/month', '10 team members'],
     );
     expect(
-      packageFeatures(plan('BUSINESS_PRO', unlimited: true, creditsPerMonth: null), l10n),
+      packageFeatures(
+          plan('BUSINESS_PRO', unlimited: true, creditsPerMonth: null), l10n),
       ['Unlimited verifications', 'Unlimited team members'],
     );
   });

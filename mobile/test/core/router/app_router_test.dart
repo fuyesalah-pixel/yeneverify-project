@@ -81,8 +81,7 @@ void main() {
         isNull,
       );
       expect(
-        _redirect(AuthStatus.unlocked, '/design-system',
-            needsOnboarding: true),
+        _redirect(AuthStatus.unlocked, '/design-system', needsOnboarding: true),
         isNull,
       );
     });

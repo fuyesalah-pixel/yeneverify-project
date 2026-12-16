@@ -114,7 +114,8 @@ class _VerdictHeroState extends State<VerdictHero>
                   ),
                 ),
                 alignment: Alignment.center,
-                child: Icon(verdictIcon(status, retryable), size: 40, color: accent),
+                child: Icon(verdictIcon(status, retryable),
+                    size: 40, color: accent),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -152,7 +153,8 @@ class _VerdictHeroState extends State<VerdictHero>
 
 /// Accent for a status. All colors are theme tokens — no hex outside
 /// app_colors.dart.
-Color verdictAccent(AppColors colors, VerificationStatus status, bool retryable) {
+Color verdictAccent(
+    AppColors colors, VerificationStatus status, bool retryable) {
   if (retryable && status == VerificationStatus.error) return colors.warning;
   return switch (status) {
     VerificationStatus.verified => colors.success,

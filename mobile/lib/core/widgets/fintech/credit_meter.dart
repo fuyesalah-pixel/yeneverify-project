@@ -53,7 +53,8 @@ class CreditMeter extends StatelessWidget {
   static const int _lowThreshold = 20;
 
   bool get _isEmpty => !isUnlimited && remaining <= 0;
-  bool get _isLow => !isUnlimited && remaining > 0 && remaining <= _lowThreshold;
+  bool get _isLow =>
+      !isUnlimited && remaining > 0 && remaining <= _lowThreshold;
 
   @override
   Widget build(BuildContext context) {
@@ -66,26 +67,25 @@ class CreditMeter extends StatelessWidget {
             : colors.brandAccent;
 
     final diameter = switch (size) {
-      CreditMeterSize.large  => 120.0,
+      CreditMeterSize.large => 120.0,
       CreditMeterSize.medium => 80.0,
-      CreditMeterSize.small  => 56.0,
+      CreditMeterSize.small => 56.0,
     };
 
     final strokeWidth = switch (size) {
-      CreditMeterSize.large  => 8.0,
+      CreditMeterSize.large => 8.0,
       CreditMeterSize.medium => 6.0,
-      CreditMeterSize.small  => 4.0,
+      CreditMeterSize.small => 4.0,
     };
 
     final countStyle = switch (size) {
-      CreditMeterSize.large  => AppTypography.displayMedium,
+      CreditMeterSize.large => AppTypography.displayMedium,
       CreditMeterSize.medium => AppTypography.headingSmall,
-      CreditMeterSize.small  => AppTypography.labelMedium,
+      CreditMeterSize.small => AppTypography.labelMedium,
     };
 
-    final progress = isUnlimited || total <= 0
-        ? 1.0
-        : (remaining / total).clamp(0.0, 1.0);
+    final progress =
+        isUnlimited || total <= 0 ? 1.0 : (remaining / total).clamp(0.0, 1.0);
 
     final countLabel = isUnlimited ? '∞' : '$remaining';
 

@@ -6,7 +6,8 @@ import 'package:yene_verify/features/verify/presentation/widgets/verdict_details
 import '../../verdict_harness.dart';
 
 void main() {
-  testWidgets('renders the bank reference, parties and timings', (tester) async {
+  testWidgets('renders the bank reference, parties and timings',
+      (tester) async {
     await tester.pumpWidget(
       verdictTestApp(VerdictDetailsCard(result: sampleVerdict())),
     );
@@ -40,7 +41,8 @@ void main() {
     var opened = 0;
     await tester.pumpWidget(
       verdictTestApp(
-        VerdictDetailsCard(result: sampleVerdict(), onViewReceipt: () => opened++),
+        VerdictDetailsCard(
+            result: sampleVerdict(), onViewReceipt: () => opened++),
       ),
     );
 

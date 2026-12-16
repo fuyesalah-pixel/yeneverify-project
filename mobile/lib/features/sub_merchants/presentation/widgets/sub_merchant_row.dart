@@ -43,7 +43,8 @@ class SubMerchantRow extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (item.branchLabel != null && item.branchLabel!.isNotEmpty) ...[
+                  if (item.branchLabel != null &&
+                      item.branchLabel!.isNotEmpty) ...[
                     const SizedBox(height: AppSpacing.micro),
                     Text(
                       item.branchLabel!,
@@ -85,7 +86,9 @@ class _InitialsAvatar extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: isInvite ? colors.surfaceAlt : colors.primaryAction.withValues(alpha: 0.12),
+        color: isInvite
+            ? colors.surfaceAlt
+            : colors.primaryAction.withValues(alpha: 0.12),
         // A circle cannot also carry a borderRadius (Flutter asserts).
         shape: BoxShape.circle,
         border: isInvite ? Border.all(color: colors.border) : null,
@@ -114,7 +117,10 @@ class _StatusBadge extends StatelessWidget {
       SubMerchantStatus.active => (l10n.teamStatusActive, colors.success),
       SubMerchantStatus.invited => (l10n.teamStatusInvited, colors.warning),
       SubMerchantStatus.suspended => (l10n.teamStatusSuspended, colors.warning),
-      SubMerchantStatus.removed => (l10n.teamStatusRemoved, colors.textDisabled),
+      SubMerchantStatus.removed => (
+          l10n.teamStatusRemoved,
+          colors.textDisabled
+        ),
       SubMerchantStatus.unknown => (l10n.teamUnknown, colors.textSecondary),
     };
 

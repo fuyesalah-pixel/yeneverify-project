@@ -25,17 +25,33 @@ import '../../../../core/widgets/layout/app_error_state.dart';
 import '../../../transactions/domain/transactions_query.dart';
 import '../../../transactions/presentation/providers/transactions_provider.dart';
 import '../../data/models/verification_result.dart';
+import '../providers/verify_action_provider.dart';
 import '../providers/verify_controller.dart';
 import '../verify_copy.dart';
 import '../widgets/ocr_debug_banner.dart';
 import '../widgets/submitting_state.dart';
 import '../widgets/upload_progress.dart';
 
-class VerifyScreen extends ConsumerWidget {
+class VerifyScreen extends ConsumerStatefulWidget {
   const VerifyScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<VerifyScreen> createState() => _VerifyScreenState();
+}
+
+class _VerifyScreenState extends ConsumerState<VerifyScreen> {
+  bool _handlingLaunchAction = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The floating assistant may have navigated here with an action already
+    // queued while this branch was not built yet.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _consumeLaunchAction());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = context.colors;
     final current =
@@ -51,6 +67,14 @@ class VerifyScreen extends ConsumerWidget {
         context.push(Routes.verdictFor(value.result.id));
         ref.read(verifyControllerProvider.notifier).retry();
       });
+    });
+
+    // Bubble taps arrive from FloatingAssistantActionBinder. Handle them on
+    // the next frame so navigation to Verify has settled first.
+    ref.listen<VerifyLaunchAction?>(verifyLaunchActionProvider, (_, next) {
+      if (next == null) return;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _consumeLaunchAction());
     });
 
     return Scaffold(
@@ -96,9 +120,32 @@ class VerifyScreen extends ConsumerWidget {
       ),
     );
   }
-}
 
-// ─── Idle: heading + two action cards + credits ─────────────────────────────
+  Future<void> _consumeLaunchAction() async {
+    if (_handlingLaunchAction || !mounted) return;
+    final action = ref.read(verifyLaunchActionProvider);
+    if (action == null) return;
+
+    _handlingLaunchAction = true;
+    ref.read(verifyLaunchActionProvider.notifier).state = null;
+    try {
+      final current = ref.read(verifyControllerProvider).valueOrNull;
+      if (current is! IdleState) {
+        ref.read(verifyControllerProvider.notifier).cancel();
+      }
+      switch (action) {
+        case VerifyLaunchAction.scan:
+          await _startCameraFlow(context, ref);
+          break;
+        case VerifyLaunchAction.upload:
+          await ref.read(verifyControllerProvider.notifier).startGallery();
+          break;
+      }
+    } finally {
+      _handlingLaunchAction = false;
+    }
+  }
+}
 
 class _IdleBody extends ConsumerWidget {
   @override
@@ -131,7 +178,7 @@ class _IdleBody extends ConsumerWidget {
             subtitle: l10n.takePhotoCardSubtitle,
             accent: colors.primaryAction,
             highlighted: true,
-            onTap: () => _openCamera(context, ref),
+            onTap: () => _startCameraFlow(context, ref),
           ),
           const SizedBox(height: AppSpacing.lg),
           _ActionCard(
@@ -148,23 +195,24 @@ class _IdleBody extends ConsumerWidget {
       ),
     );
   }
+}
 
-  Future<void> _openCamera(BuildContext context, WidgetRef ref) async {
-    final controller = ref.read(verifyControllerProvider.notifier);
-    // startCamera() replaces this card with the progress view, which
-    // unmounts this context. Resolve the router first so the continuation
-    // never depends on a dead widget.
-    final router = GoRouter.of(context);
-    controller.startCamera();
+/// Shared camera flow for the idle card and the floating assistant.
+Future<void> _startCameraFlow(BuildContext context, WidgetRef ref) async {
+  final controller = ref.read(verifyControllerProvider.notifier);
+  // startCamera() replaces the idle card with the progress view, which
+  // unmounts the caller's context. Resolve the router first so the
+  // continuation never depends on a dead widget.
+  final router = GoRouter.of(context);
+  controller.startCamera();
 
-    final captured = await router.push<Uint8List>(Routes.cameraCapture);
-    if (captured == null) {
-      // User closed the camera without shooting — go back to the cards.
-      controller.cancel();
-      return;
-    }
-    await controller.submitCaptured(captured);
+  final captured = await router.push<Uint8List>(Routes.cameraCapture);
+  if (captured == null) {
+    // User closed the camera without shooting — go back to the cards.
+    controller.cancel();
+    return;
   }
+  await controller.submitCaptured(captured);
 }
 
 class _Preparing extends StatelessWidget {

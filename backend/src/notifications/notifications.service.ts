@@ -56,6 +56,20 @@ export interface NotifyResult {
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
 
+  /** Provider name for health/diagnostics (``mock`` or ``firebase``). */
+  fcmProviderName(): string {
+    return this.fcmProvider.name;
+  }
+
+  /** Cheap liveness probe used by GET /health/ready. */
+  async fcmHealth(): Promise<boolean> {
+    try {
+      return await this.fcmProvider.health();
+    } catch {
+      return false;
+    }
+  }
+
   constructor(
     private readonly repo: NotificationsRepository,
     private readonly prisma: PrismaService,

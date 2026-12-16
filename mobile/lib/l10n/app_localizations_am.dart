@@ -1820,8 +1820,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get googlePairPhoneTitle => '?????? ?????';
 
   @override
-  String get googlePairPhoneSubtitle =>
-      '?? ??? ????';
+  String get googlePairPhoneSubtitle => '?? ??? ????';
 
   @override
   String get googlePairPhoneBody =>

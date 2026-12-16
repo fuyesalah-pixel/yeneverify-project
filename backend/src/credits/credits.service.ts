@@ -380,7 +380,7 @@ export class CreditsService {
       allowed: true,
       balance,
       unlimited: false,
-      lowBalance: balance - needed <= LOW_CREDITS_WARNING_THRESHOLD,
+      lowBalance: balance <= LOW_CREDITS_WARNING_THRESHOLD,
     };
   }
 

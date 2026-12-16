@@ -63,14 +63,10 @@ PackageAction packageAction(Package package, String? currentCode) {
 /// Plans worth showing: purchasable, not FREE (auto-provisioned), and not a
 /// downgrade from the current plan.
 List<Package> visiblePackages(List<Package> all, String? currentCode) {
-  final visible = all
-      .where((p) => p.isPurchasable)
-      .where((p) {
-        final action = packageAction(p, currentCode);
-        return action == PackageAction.choose ||
-            action == PackageAction.upgrade;
-      })
-      .toList();
+  final visible = all.where((p) => p.isPurchasable).where((p) {
+    final action = packageAction(p, currentCode);
+    return action == PackageAction.choose || action == PackageAction.upgrade;
+  }).toList();
   visible.sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
   return visible;
 }

@@ -60,7 +60,9 @@ class BillingSession {
       expectedAmountMinor: '${json['expectedAmountMinor'] ?? '0'}',
       currency: (json['currency'] as String?) ?? 'ETB',
       instructions: PaymentInstructions.fromJson(
-        instructions is Map ? Map<String, dynamic>.from(instructions) : const {},
+        instructions is Map
+            ? Map<String, dynamic>.from(instructions)
+            : const {},
       ),
     );
   }

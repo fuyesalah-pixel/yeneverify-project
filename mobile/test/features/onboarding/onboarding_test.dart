@@ -10,6 +10,10 @@ import 'package:yene_verify/core/theme/app_theme.dart';
 import 'package:yene_verify/core/widgets/buttons/app_button.dart';
 import 'package:yene_verify/features/auth/data/models/auth_models.dart';
 import 'package:yene_verify/features/auth/domain/auth_notifier.dart';
+import 'package:yene_verify/features/billing/data/models/billing_session.dart';
+import 'package:yene_verify/features/billing/data/models/package.dart';
+import 'package:yene_verify/features/billing/presentation/providers/billing_provider.dart';
+import 'package:yene_verify/features/billing/presentation/providers/checkout_provider.dart';
 import 'package:yene_verify/features/onboarding/data/models/create_merchant_request.dart';
 import 'package:yene_verify/features/onboarding/data/models/create_merchant_response.dart';
 import 'package:yene_verify/features/onboarding/data/onboarding_repository.dart';
@@ -93,6 +97,16 @@ class _FakeOnboardingRepository implements OnboardingRepository {
   }
 }
 
+class _FakeCheckoutNotifier extends CheckoutNotifier {
+  _FakeCheckoutNotifier(this.session);
+
+  final BillingSession session;
+
+  @override
+  Future<CheckoutState> build(String packageCode) async =>
+      CheckoutState(session: session);
+}
+
 Widget _routedApp({
   required List<Override> overrides,
   required Widget onboardingBuilder,
@@ -115,6 +129,14 @@ Widget _routedApp({
         builder: (_, __) =>
             const Scaffold(body: Center(child: Text('Dashboard stub'))),
       ),
+      GoRoute(
+        path: '/billing/checkout/:id',
+        builder: (_, state) => Scaffold(
+          body: Center(
+            child: Text('Checkout ${state.pathParameters['id']}'),
+          ),
+        ),
+      ),
     ],
   );
 
@@ -132,6 +154,24 @@ Widget _routedApp({
 
 AppButton _button(WidgetTester tester, String label) =>
     tester.widget<AppButton>(find.widgetWithText(AppButton, label));
+
+Future<void> _enterBusinessName(WidgetTester tester, String name) async {
+  await tester.enterText(find.byType(TextField).first, name);
+  await tester.pump();
+  await tester.tap(find.widgetWithText(AppButton, 'Continue'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _continueToPlan(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(AppButton, 'Continue'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _startFree(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(AppButton, 'Start with Free'));
+  await tester.pump();
+  await tester.pump();
+}
 
 void main() {
   test('CreateMerchantResponse parses the nested backend shape', () {
@@ -154,31 +194,33 @@ void main() {
   });
 
   group('MerchantSetupScreen', () {
-    testWidgets('create is disabled until the business name is valid',
+    testWidgets('continue is disabled until the business name is valid',
         (tester) async {
       final repo = _FakeOnboardingRepository();
       await tester.pumpWidget(_routedApp(
         overrides: [
           authProvider.overrideWith(() => _FakeAuthNotifier(_merchantState)),
           onboardingRepositoryProvider.overrideWithValue(repo),
+          packagesProvider.overrideWith((ref) => const <Package>[]),
         ],
         onboardingBuilder: const MerchantSetupScreen(),
       ));
       await tester.pump();
 
-      expect(find.text("Let's set up your business"), findsOneWidget);
-      expect(_button(tester, 'Create business').onPressed, isNull);
+      expect(find.text('Tell us about your business'), findsOneWidget);
+      expect(_button(tester, 'Continue').onPressed, isNull);
 
       await tester.enterText(find.byType(TextField), 'A');
       await tester.pump();
-      expect(_button(tester, 'Create business').onPressed, isNull);
+      expect(_button(tester, 'Continue').onPressed, isNull);
 
       await tester.enterText(find.byType(TextField), 'Test Coffee Shop');
       await tester.pump();
-      expect(_button(tester, 'Create business').onPressed, isNotNull);
+      expect(_button(tester, 'Continue').onPressed, isNotNull);
     });
 
-    testWidgets('creates the merchant, celebrates, then lands on dashboard',
+    testWidgets(
+        'creates the merchant on the free plan, then lands on dashboard',
         (tester) async {
       final repo = _FakeOnboardingRepository();
       final auth = _FakeAuthNotifier(_merchantState);
@@ -187,16 +229,15 @@ void main() {
         overrides: [
           authProvider.overrideWith(() => auth),
           onboardingRepositoryProvider.overrideWithValue(repo),
+          packagesProvider.overrideWith((ref) => const <Package>[]),
         ],
         onboardingBuilder: const MerchantSetupScreen(),
       ));
       await tester.pump();
 
-      await tester.enterText(find.byType(TextField), '  Test Coffee Shop  ');
-      await tester.pump();
-      await tester.tap(find.widgetWithText(AppButton, 'Create business'));
-      await tester.pump();
-      await tester.pump();
+      await _enterBusinessName(tester, '  Test Coffee Shop  ');
+      await _continueToPlan(tester);
+      await _startFree(tester);
 
       expect(repo.createCalls, 1);
       expect(repo.lastRequest?.businessName, 'Test Coffee Shop');
@@ -211,6 +252,87 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.text('Dashboard stub'), findsOneWidget);
+    });
+
+    testWidgets('going back keeps the entered business name', (tester) async {
+      await tester.pumpWidget(_routedApp(
+        overrides: [
+          authProvider.overrideWith(() => _FakeAuthNotifier(_merchantState)),
+          onboardingRepositoryProvider
+              .overrideWithValue(_FakeOnboardingRepository()),
+          packagesProvider.overrideWith((ref) => const <Package>[]),
+        ],
+        onboardingBuilder: const MerchantSetupScreen(),
+      ));
+      await tester.pump();
+
+      await _enterBusinessName(tester, 'Test Coffee Shop');
+      expect(find.text('Add your bank accounts'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(AppButton, 'Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tell us about your business'), findsOneWidget);
+      expect(
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+        'Test Coffee Shop',
+      );
+    });
+
+    testWidgets('paid plan creates the merchant and opens checkout',
+        (tester) async {
+      final repo = _FakeOnboardingRepository();
+      const session = BillingSession(
+        billingSessionId: 'bs-1',
+        packageCode: 'PREMIUM',
+        packageName: 'Premium',
+        expectedAmountMinor: '29900',
+        currency: 'ETB',
+        instructions: PaymentInstructions(
+          cbeAccountNumber: '1000123456789',
+          cbeAccountName: 'Yene Verify',
+          telebirrPhoneNumber: '0911223344',
+          telebirrAccountName: 'Yene Verify',
+        ),
+      );
+
+      await tester.pumpWidget(_routedApp(
+        overrides: [
+          authProvider.overrideWith(() => _FakeAuthNotifier(_merchantState)),
+          onboardingRepositoryProvider.overrideWithValue(repo),
+          packagesProvider.overrideWith((ref) => const [
+                Package(
+                  code: 'PREMIUM',
+                  name: 'Premium',
+                  priceMinor: '29900',
+                  creditsPerMonth: 200,
+                  displayOrder: 1,
+                ),
+              ]),
+          checkoutProvider.overrideWith(
+            () => _FakeCheckoutNotifier(session),
+          ),
+        ],
+        onboardingBuilder: const MerchantSetupScreen(),
+      ));
+      await tester.pump();
+
+      await _enterBusinessName(tester, 'Test Coffee Shop');
+      await _continueToPlan(tester);
+
+      expect(find.text('Premium'), findsOneWidget);
+      await tester.tap(find.text('Premium'));
+      await tester.pump();
+
+      expect(_button(tester, 'Continue to payment').onPressed, isNotNull);
+      await tester.tap(
+        find.widgetWithText(AppButton, 'Continue to payment'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(repo.createCalls, 1);
+      expect(repo.lastRequest?.businessName, 'Test Coffee Shop');
+      expect(find.text('Checkout bs-1'), findsOneWidget);
     });
 
     testWidgets('MERCHANT_ALREADY_ONBOARDED redirects to the dashboard',
@@ -228,14 +350,15 @@ void main() {
         overrides: [
           authProvider.overrideWith(() => _FakeAuthNotifier(_merchantState)),
           onboardingRepositoryProvider.overrideWithValue(repo),
+          packagesProvider.overrideWith((ref) => const <Package>[]),
         ],
         onboardingBuilder: const MerchantSetupScreen(),
       ));
       await tester.pump();
 
-      await tester.enterText(find.byType(TextField), 'Test Coffee Shop');
-      await tester.pump();
-      await tester.tap(find.widgetWithText(AppButton, 'Create business'));
+      await _enterBusinessName(tester, 'Test Coffee Shop');
+      await _continueToPlan(tester);
+      await _startFree(tester);
       await tester.pumpAndSettle();
 
       expect(find.text('Dashboard stub'), findsOneWidget);
@@ -374,7 +497,7 @@ void main() {
   });
 
   group('MerchantSetupScreen verification accounts', () {
-    Future<void> pumpForm(
+    Future<void> pumpAccountsStep(
       WidgetTester tester,
       _FakeOnboardingRepository repo,
     ) async {
@@ -387,33 +510,30 @@ void main() {
         overrides: [
           authProvider.overrideWith(() => _FakeAuthNotifier(_merchantState)),
           onboardingRepositoryProvider.overrideWithValue(repo),
+          packagesProvider.overrideWith((ref) => const <Package>[]),
         ],
         onboardingBuilder: const MerchantSetupScreen(),
       ));
       await tester.pump();
 
-      await tester.enterText(find.byType(TextField), 'Test Coffee Shop');
-      await tester.pump();
-
-      await tester.tap(find.text('Bank account details (optional)'));
-      await tester.pumpAndSettle();
+      await _enterBusinessName(tester, 'Test Coffee Shop');
     }
 
     testWidgets('checked accounts are sent with the merchant request',
         (tester) async {
       final repo = _FakeOnboardingRepository();
-      await pumpForm(tester, repo);
+      await pumpAccountsStep(tester, repo);
 
       await tester.tap(find.text('Commercial Bank of Ethiopia (CBE)'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(1), '1000123456789');
+      await tester.enterText(find.byType(TextFormField).first, '1000123456789');
       await tester.pumpAndSettle();
 
-      expect(_button(tester, 'Create business').onPressed, isNotNull);
+      expect(_button(tester, 'Continue').onPressed, isNotNull);
 
-      await tester.tap(find.widgetWithText(AppButton, 'Create business'));
-      await tester.pump();
-      await tester.pump();
+      await _continueToPlan(tester);
+      await _startFree(tester);
+      await tester.pumpAndSettle();
 
       expect(repo.createCalls, 1);
       expect(repo.lastRequest?.verificationAccounts, {
@@ -424,18 +544,18 @@ void main() {
     testWidgets('an invalid account number blocks merchant creation',
         (tester) async {
       final repo = _FakeOnboardingRepository();
-      await pumpForm(tester, repo);
+      await pumpAccountsStep(tester, repo);
 
       await tester.tap(find.text('Commercial Bank of Ethiopia (CBE)'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).at(1), '123');
+      await tester.enterText(find.byType(TextFormField).first, '123');
       await tester.pumpAndSettle();
 
       expect(
         find.text('Check the number of digits for the selected banks.'),
         findsOneWidget,
       );
-      expect(_button(tester, 'Create business').onPressed, isNull);
+      expect(_button(tester, 'Continue').onPressed, isNull);
     });
   });
 }

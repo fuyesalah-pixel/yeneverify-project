@@ -16,8 +16,9 @@ class InMemoryTokenStore {
   void clear() => accessToken = null;
 
   @override
-  String toString() =>
-      hasToken ? 'InMemoryTokenStore(accessToken: ●●●)' : 'InMemoryTokenStore(empty)';
+  String toString() => hasToken
+      ? 'InMemoryTokenStore(accessToken: ●●●)'
+      : 'InMemoryTokenStore(empty)';
 }
 
 /// Routes between the in-memory store and the secure storage facade without

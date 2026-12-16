@@ -128,7 +128,8 @@ class _MethodCard extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Text(
             primaryLabel,
-            style: AppTypography.bodySmall.copyWith(color: colors.textSecondary),
+            style:
+                AppTypography.bodySmall.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.micro),
           Row(
@@ -147,16 +148,16 @@ class _MethodCard extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 icon: Icon(Icons.copy_rounded,
                     size: 16, color: colors.primaryAction),
-                onPressed: primaryValue.isEmpty
-                    ? null
-                    : () => onCopy(primaryValue),
+                onPressed:
+                    primaryValue.isEmpty ? null : () => onCopy(primaryValue),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             secondaryLabel,
-            style: AppTypography.bodySmall.copyWith(color: colors.textSecondary),
+            style:
+                AppTypography.bodySmall.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.micro),
           Text(

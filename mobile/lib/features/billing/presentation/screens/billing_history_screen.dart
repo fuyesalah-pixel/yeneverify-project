@@ -60,8 +60,7 @@ class BillingHistoryScreen extends ConsumerWidget {
                   itemCount: items.length,
                   separatorBuilder: (_, __) =>
                       const SizedBox(height: AppSpacing.sm),
-                  itemBuilder: (_, index) =>
-                      _HistoryRow(item: items[index]),
+                  itemBuilder: (_, index) => _HistoryRow(item: items[index]),
                 ),
               ),
       ),

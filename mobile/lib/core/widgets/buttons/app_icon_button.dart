@@ -84,7 +84,9 @@ class AppIconButton extends StatelessWidget {
         border: border,
       ),
       child: Center(
-        child: Icon(icon, size: size, color: onPressed == null ? colors.textDisabled : iconColor),
+        child: Icon(icon,
+            size: size,
+            color: onPressed == null ? colors.textDisabled : iconColor),
       ),
     );
 

@@ -70,90 +70,91 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.googlePairPhoneSubtitle,
-                  style: AppTypography.headingMedium.copyWith(
-                    color: colors.textPrimary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  l10n.googlePairPhoneBody,
-                  style: AppTypography.bodyMedium.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.xxl),
-                AppTextField(
-                  label: l10n.fullName,
-                  hint: l10n.fullNameHint,
-                  controller: _nameController,
-                  textCapitalization: TextCapitalization.words,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppTextField(
-                  label: l10n.phoneNumber,
-                  hint: l10n.phoneHint,
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  errorText: googleAuth.error?.userFacingMessage(l10n),
-                  validator: (v) {
-                    final value = (v ?? '').trim();
-                    if (value.isEmpty) return null; // optional
-                    if (validateEthiopianPhone(value) != null) {
-                      return l10n.phoneInvalid;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Did you come from an agent?'),
-                  value: _cameFromAgent,
-                  onChanged: isLoading
-                      ? null
-                      : (v) => setState(() => _cameFromAgent = v ?? false),
-                ),
-                if (_cameFromAgent) ...[
-                  const SizedBox(height: AppSpacing.sm),
-                  AppTextField(
-                    label: 'Agent code',
-                    hint: 'Enter agent code',
-                    controller: _agentCodeController,
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.lg),
-                if (googleAuth.error != null)
-                  Text(
-                    googleAuth.error!.userFacingMessage(l10n),
-                    style: AppTypography.bodySmall.copyWith(color: colors.error),
-                    textAlign: TextAlign.center,
-                  ),
-                const SizedBox(height: AppSpacing.xl),
-                AppButton(
-                  label: l10n.googlePairPhoneButton,
-                  onPressed: isLoading ? null : _submit,
-                  isLoading: isLoading,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextButton(
-                  onPressed: isLoading ? null : _skip,
-                  child: Text(
-                    l10n.biometricSkip,
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: colors.textSecondary,
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.googlePairPhoneSubtitle,
+                      style: AppTypography.headingMedium.copyWith(
+                        color: colors.textPrimary,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                  ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      l10n.googlePairPhoneBody,
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    AppTextField(
+                      label: l10n.fullName,
+                      hint: l10n.fullNameHint,
+                      controller: _nameController,
+                      textCapitalization: TextCapitalization.words,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    AppTextField(
+                      label: l10n.phoneNumber,
+                      hint: l10n.phoneHint,
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      errorText: googleAuth.error?.userFacingMessage(l10n),
+                      validator: (v) {
+                        final value = (v ?? '').trim();
+                        if (value.isEmpty) return null; // optional
+                        if (validateEthiopianPhone(value) != null) {
+                          return l10n.phoneInvalid;
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Did you come from an agent?'),
+                      value: _cameFromAgent,
+                      onChanged: isLoading
+                          ? null
+                          : (v) => setState(() => _cameFromAgent = v ?? false),
+                    ),
+                    if (_cameFromAgent) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      AppTextField(
+                        label: 'Agent code',
+                        hint: 'Enter agent code',
+                        controller: _agentCodeController,
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.lg),
+                    if (googleAuth.error != null)
+                      Text(
+                        googleAuth.error!.userFacingMessage(l10n),
+                        style: AppTypography.bodySmall
+                            .copyWith(color: colors.error),
+                        textAlign: TextAlign.center,
+                      ),
+                    const SizedBox(height: AppSpacing.xl),
+                    AppButton(
+                      label: l10n.googlePairPhoneButton,
+                      onPressed: isLoading ? null : _submit,
+                      isLoading: isLoading,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    TextButton(
+                      onPressed: isLoading ? null : _skip,
+                      child: Text(
+                        l10n.biometricSkip,
+                        style: AppTypography.bodyMedium.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
               ),
             ),
           ),
@@ -165,7 +166,8 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     final rawPhone = _phoneController.text.trim();
-    final normalized = rawPhone.isEmpty ? null : normalizeEthiopianPhone(rawPhone);
+    final normalized =
+        rawPhone.isEmpty ? null : normalizeEthiopianPhone(rawPhone);
     if (rawPhone.isNotEmpty && normalized == null) return;
     final name = _nameController.text.trim();
     final agentCode = _cameFromAgent ? _agentCodeController.text.trim() : null;
@@ -173,8 +175,10 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
           phone: normalized,
           fullName: name.isNotEmpty
               ? name
-              : (ref.read(googleAuthProvider).googleAccount?.displayName ?? 'User'),
-          agentCode: (agentCode != null && agentCode.isNotEmpty) ? agentCode : null,
+              : (ref.read(googleAuthProvider).googleAccount?.displayName ??
+                  'User'),
+          agentCode:
+              (agentCode != null && agentCode.isNotEmpty) ? agentCode : null,
         );
     if (ok && mounted) {
       Navigator.of(context).pop(true);
@@ -187,8 +191,11 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
         ref.read(googleAuthProvider).googleAccount?.displayName?.trim();
     final agentCode = _cameFromAgent ? _agentCodeController.text.trim() : null;
     final ok = await ref.read(googleAuthProvider.notifier).pairPhone(
-          fullName: (googleName != null && googleName.isNotEmpty) ? googleName : 'User',
-          agentCode: (agentCode != null && agentCode.isNotEmpty) ? agentCode : null,
+          fullName: (googleName != null && googleName.isNotEmpty)
+              ? googleName
+              : 'User',
+          agentCode:
+              (agentCode != null && agentCode.isNotEmpty) ? agentCode : null,
         );
     if (ok && mounted) {
       Navigator.of(context).pop(true);

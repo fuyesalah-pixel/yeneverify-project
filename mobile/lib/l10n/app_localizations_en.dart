@@ -1865,8 +1865,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get googlePairPhoneTitle => 'Complete your profile';
 
   @override
-  String get googlePairPhoneSubtitle =>
-      'You\'re almost in';
+  String get googlePairPhoneSubtitle => 'You\'re almost in';
 
   @override
   String get googlePairPhoneBody =>

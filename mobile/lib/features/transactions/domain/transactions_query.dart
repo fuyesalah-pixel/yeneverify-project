@@ -39,7 +39,10 @@ class TransactionsQuery {
   bool get hasSearch => search != null && search!.trim().isNotEmpty;
 
   bool get isDefault =>
-      statuses.isEmpty && banks.isEmpty && range == TransactionsRange.d30 && !hasSearch;
+      statuses.isEmpty &&
+      banks.isEmpty &&
+      range == TransactionsRange.d30 &&
+      !hasSearch;
 
   int get activeFilterCount =>
       (statuses.isEmpty ? 0 : 1) +

@@ -16,7 +16,8 @@ class CheapLoggingInterceptor extends Interceptor {
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+  void onResponse(
+      Response<dynamic> response, ResponseInterceptorHandler handler) {
     _log(response.requestOptions, response.statusCode ?? 0);
     handler.next(response);
   }

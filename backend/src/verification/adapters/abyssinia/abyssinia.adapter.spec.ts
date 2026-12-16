@@ -3,15 +3,20 @@
 //
 // All HTTP is mocked — no live calls to Abyssinia. The suffix
 // contract (validate BEFORE any HTTP call — proven with a spy),
-// the three-state parser classification, and the FAKE-vs-ERROR
-// split are exercised here.
+// the real slip URL shape (`?id=REFERENCE+SUFFIX`), proxy routing,
+// and the FAKE-vs-ERROR split are exercised here.
 // ============================================================
 
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { of, throwError } from 'rxjs';
 import type { AxiosResponse } from 'axios';
-import { AbyssiniaAdapter } from './abyssinia.adapter';
+import {
+  AbyssiniaAdapter,
+  ABYSSINIA_SLIP_API,
+  buildAbyssiniaSlipUrl,
+  resolveAbyssiniaBaseUrl,
+} from './abyssinia.adapter';
 import type {
   VerifyInput,
   VerifyResult,
@@ -20,22 +25,23 @@ import type {
 } from '../adapter.interface';
 import { AdapterRegistry } from '../adapter.registry';
 
-function successHtml(): string {
-  return readFileSync(resolve(__dirname, '__fixtures__/receipt-success.html'), 'utf8');
+function successPayload(): unknown {
+  return JSON.parse(
+    readFileSync(resolve(__dirname, '__fixtures__/slip-success.json'), 'utf8'),
+  ) as unknown;
 }
-function notFoundHtml(): string {
-  return readFileSync(resolve(__dirname, '__fixtures__/receipt-not-found.html'), 'utf8');
-}
-function badSuffixHtml(): string {
-  return readFileSync(resolve(__dirname, '__fixtures__/receipt-bad-suffix.html'), 'utf8');
+function invalidPayload(): unknown {
+  return JSON.parse(
+    readFileSync(resolve(__dirname, '__fixtures__/slip-invalid.json'), 'utf8'),
+  ) as unknown;
 }
 
-const SUFFIX = '67890';
-// The fixture's Receiver Account 10001234567890 ends with SUFFIX.
+const SUFFIX = '10114';
+const REFERENCE = 'FT263243JJPW';
 const input: VerifyInput = {
-  reference: 'FT26201XYZ123456789012',
-  referenceNormalized: 'FT26201XYZ123456789012',
-  rawOcrText: `Bank of Abyssinia transfer FT26201XYZ77 to account ...${SUFFIX}`,
+  reference: REFERENCE,
+  referenceNormalized: REFERENCE,
+  rawOcrText: `Bank of Abyssinia receipt ${REFERENCE}`,
   merchantId: 'merchant-1',
   requestId: 'req-aby-1',
   supplementary: { accountSuffix: SUFFIX },
@@ -45,7 +51,8 @@ const inputWithoutSuffix: VerifyInput = { ...input, supplementary: undefined };
 const baseConfig = {
   bankAdapters: { timeoutMs: 250, retries: 2, userAgent: 'yene-verify-test/1.0', mock: false },
   abyssinia: {
-    endpoints: ['https://cs-aby.example.com/receipt', 'https://receipt-aby.example.com'],
+    endpoints: ['https://cs-aby.example.com', 'https://receipt-aby.example.com'],
+    proxyUrl: '',
   },
 };
 
@@ -65,13 +72,13 @@ const makeAdapter = (http: FakeHttp, overrides?: Overrides): AbyssiniaAdapter =>
     } as never,
   );
 
-const htmlResponse = (html: string, status = 200): AxiosResponse<string> =>
+const jsonResponse = (payload: unknown, status = 200): AxiosResponse<unknown> =>
   ({
-    data: html,
+    data: payload,
     status,
     statusText: status === 200 ? 'OK' : 'Error',
-    headers: {},
-  }) as AxiosResponse<string>;
+    headers: { 'content-type': 'application/json' },
+  }) as AxiosResponse<unknown>;
 
 const axiosError = (message: string, extra: Record<string, unknown> = {}): unknown =>
   Object.assign(new Error(message), extra);
@@ -85,6 +92,25 @@ const successOf = (result: VerifyResult): VerifyResultSuccess => {
   if (result.status !== 'VERIFIED') throw new Error('expected a success result');
   return result;
 };
+
+describe('Abyssinia URL helpers (unit)', () => {
+  it('falls back to the real slip API when no proxy is configured', () => {
+    expect(resolveAbyssiniaBaseUrl('')).toBe(ABYSSINIA_SLIP_API);
+    expect(resolveAbyssiniaBaseUrl(undefined)).toBe(ABYSSINIA_SLIP_API);
+  });
+
+  it('uses the proxy and strips trailing slashes', () => {
+    expect(resolveAbyssiniaBaseUrl('https://vps.example.com/abyssinia/')).toBe(
+      'https://vps.example.com/abyssinia',
+    );
+  });
+
+  it('builds the same ?id=REFERENCE+SUFFIX URL the public slip page uses', () => {
+    expect(buildAbyssiniaSlipUrl(ABYSSINIA_SLIP_API, REFERENCE, SUFFIX)).toBe(
+      'https://cs.bankofabyssinia.com/api/onlineSlip/getDetails/?id=FT263243JJPW10114',
+    );
+  });
+});
 
 describe('AbyssiniaAdapter detect/extract (unit)', () => {
   const adapter = makeAdapter({ get: jest.fn(), head: jest.fn() });
@@ -131,6 +157,14 @@ describe('AbyssiniaAdapter detect/extract (unit)', () => {
 
   it('extracts an unlabeled Abyssinia reference via the relaxed regex', () => {
     expect(adapter.extractReference('BoA transfer FT26201XP8NP')).toBe('FT26201XP8NP');
+  });
+
+  it('extracts the reference from the real receipt layout', () => {
+    const text = `Bank of Abyssinia
+      Transaction
+      Reference FT263243JJPW
+      Narrative ATM transaction`;
+    expect(adapter.extractReference(text)).toBe('FT263243JJPW');
   });
 
   it('returns null for a wrong-bank (non-FT) reference', () => {
@@ -212,29 +246,74 @@ describe('AbyssiniaAdapter supplementary gate (unit)', () => {
 });
 
 describe('AbyssiniaAdapter doVerify (unit)', () => {
-  it('VERIFIED on the success fixture, amount as bigint, suffix kept out of the URL ink', async () => {
-    const http = { get: jest.fn(() => of(htmlResponse(successHtml()))), head: jest.fn() };
+  it('VERIFIED on the success payload, amount as bigint, ?id= ref+suffix URL', async () => {
+    const http = { get: jest.fn(() => of(jsonResponse(successPayload()))), head: jest.fn() };
     const adapter = makeAdapter(http, { bankAdapters: { retries: 0 } });
 
     const success = successOf(await adapter.verify(input));
 
-    expect(success.bankReference).toBe('FT26201XYZ123456789012');
-    expect(success.amountMinor).toBe(320000n); // bigint
+    expect(success.bankReference).toBe('FT263243JJPW');
+    expect(success.amountMinor).toBe(20000n); // bigint
     expect(success.currency).toBe('ETB');
-    expect(success.senderName).toBe('Abebe Kebede');
-    expect(success.receiverName).toBe('Selam Coffee');
-    expect(success.paidAt.toISOString()).toBe('2026-07-18T11:45:00.000Z');
-    expect(success.metadata.source).toBe('abyssinia-html');
+    expect(success.senderName).toBe('ABEBE KEBEDE');
+    expect(success.receiverName).toBe('');
+    expect(success.paidAt.toISOString()).toBe('2026-11-20T15:14:00.000Z');
+    expect(success.metadata.source).toBe('abyssinia-slip-json');
     expect(success.metadata.attempts).toBe(1);
 
     expect(http.get).toHaveBeenCalledTimes(1);
     expect(http.get).toHaveBeenCalledWith(
-      'https://cs-aby.example.com/receipt/FT26201XYZ123456789012/67890',
+      'https://cs-aby.example.com/?id=FT263243JJPW10114',
       expect.objectContaining({
-        responseType: 'text',
-        headers: expect.objectContaining({ 'User-Agent': 'yene-verify-test/1.0' }),
+        responseType: 'json',
+        headers: expect.objectContaining({
+          'User-Agent': 'yene-verify-test/1.0',
+          Accept: 'application/json',
+        }),
       }),
     );
+  });
+
+  it('uses the real slip API when no endpoints are configured', async () => {
+    const http = { get: jest.fn(() => of(jsonResponse(successPayload()))), head: jest.fn() };
+    const adapter = makeAdapter(http, {
+      bankAdapters: { retries: 0 },
+      abyssinia: { endpoints: [] },
+    });
+
+    successOf(await adapter.verify(input));
+
+    expect(http.get).toHaveBeenCalledWith(
+      `${ABYSSINIA_SLIP_API}/?id=FT263243JJPW10114`,
+      expect.anything(),
+    );
+  });
+
+  it('routes through ABYSSINIA_PROXY_URL when configured, ignoring endpoints', async () => {
+    const http = { get: jest.fn(() => of(jsonResponse(successPayload()))), head: jest.fn() };
+    const adapter = makeAdapter(http, {
+      bankAdapters: { retries: 0 },
+      abyssinia: { proxyUrl: 'https://vps.example.com/abyssinia/' },
+    });
+
+    successOf(await adapter.verify(input));
+
+    expect(http.get).toHaveBeenCalledTimes(1);
+    expect(http.get).toHaveBeenCalledWith(
+      'https://vps.example.com/abyssinia/?id=FT263243JJPW10114',
+      expect.anything(),
+    );
+  });
+
+  it('accepts a proxy that relays the JSON payload as text', async () => {
+    const http = {
+      get: jest.fn(() => of(jsonResponse(JSON.stringify(successPayload())))),
+      head: jest.fn(),
+    };
+    const adapter = makeAdapter(http, { bankAdapters: { retries: 0 } });
+
+    const success = successOf(await adapter.verify(input));
+    expect(success.amountMinor).toBe(20000n);
   });
 
   it('VERIFIED when the first endpoint is ambiguous and the second has the receipt', async () => {
@@ -242,25 +321,25 @@ describe('AbyssiniaAdapter doVerify (unit)', () => {
       // First endpoint: ambiguous transport-shaped page; second: real receipt.
       get: jest
         .fn()
-        .mockReturnValueOnce(of(htmlResponse('<h1>Gateway error</h1>', 502)))
-        .mockReturnValueOnce(of(htmlResponse(successHtml()))),
+        .mockReturnValueOnce(of(jsonResponse('<h1>Gateway error</h1>', 502)))
+        .mockReturnValueOnce(of(jsonResponse(successPayload()))),
       head: jest.fn(),
     };
     const adapter = makeAdapter(http, { bankAdapters: { retries: 0 } });
 
     const success = successOf(await adapter.verify(input));
 
-    expect(success.amountMinor).toBe(320000n);
+    expect(success.amountMinor).toBe(20000n);
     expect(success.metadata.endpoint).toBe('https://receipt-aby.example.com');
     expect(http.get).toHaveBeenCalledTimes(2);
     expect(http.get).toHaveBeenLastCalledWith(
-      'https://receipt-aby.example.com/FT26201XYZ123456789012/67890',
+      'https://receipt-aby.example.com/?id=FT263243JJPW10114',
       expect.anything(),
     );
   });
 
-  it('FAKE retryable=false with reason "not-found" on the not-found page', async () => {
-    const http = { get: jest.fn(() => of(htmlResponse(notFoundHtml()))), head: jest.fn() };
+  it('FAKE retryable=false with reason "not-found" on the invalid-reference payload', async () => {
+    const http = { get: jest.fn(() => of(jsonResponse(invalidPayload()))), head: jest.fn() };
     const adapter = makeAdapter(http); // retries: 2 — must NOT change attempts
 
     const failure = failureOf(await adapter.verify(input));
@@ -273,35 +352,9 @@ describe('AbyssiniaAdapter doVerify (unit)', () => {
     expect(http.get).toHaveBeenCalledTimes(2); // both endpoints, no retries
   });
 
-  it('FAKE retryable=false with reason "invalid-suffix" on the bad-suffix page', async () => {
-    const http = { get: jest.fn(() => of(htmlResponse(badSuffixHtml()))), head: jest.fn() };
-    const adapter = makeAdapter(http);
-
-    const failure = failureOf(await adapter.verify(input));
-
-    expect(failure.status).toBe('FAKE');
-    expect(failure.errorCode).toBe('BANK_REFERENCE_NOT_FOUND');
-    expect(failure.retryable).toBe(false);
-    expect(failure.metadata?.reason).toBe('invalid-suffix');
-  });
-
-  it('FAKE with reason "invalid-suffix" when the receipt account mismatches the supplied suffix', async () => {
-    // Endpoint page itself is a receipt — but for a different account
-    // than the suffix the user supplied. Caught by the parser check.
-    const http = { get: jest.fn(() => of(htmlResponse(successHtml()))), head: jest.fn() };
-    const adapter = makeAdapter(http, { bankAdapters: { retries: 0 } });
-
-    const failure = failureOf(
-      await adapter.verify({ ...input, supplementary: { accountSuffix: '54321' } }),
-    );
-
-    expect(failure.status).toBe('FAKE');
-    expect(failure.metadata?.reason).toBe('invalid-suffix');
-  });
-
-  it('ERROR retryable=true for an ambiguous page (never a verdict)', async () => {
+  it('ERROR retryable=true for an ambiguous payload (never a verdict)', async () => {
     const http = {
-      get: jest.fn(() => of(htmlResponse('<h1>Internal Server Error</h1>', 500))),
+      get: jest.fn(() => of(jsonResponse('<h1>Internal Server Error</h1>', 500))),
       head: jest.fn(),
     };
     const adapter = makeAdapter(http, { bankAdapters: { retries: 0 } });
@@ -328,12 +381,12 @@ describe('AbyssiniaAdapter doVerify (unit)', () => {
     expect(failure.metadata?.errors).toHaveLength(2);
   });
 
-  it('FAKE (not retryable) when one endpoint times out and another definitively says not-found', async () => {
+  it('FAKE (not retryable) when one endpoint times out and another says invalid reference', async () => {
     const http = {
       get: jest
         .fn()
         .mockReturnValueOnce(throwError(() => axiosError('connect ETIMEDOUT')))
-        .mockReturnValueOnce(of(htmlResponse(notFoundHtml()))),
+        .mockReturnValueOnce(of(jsonResponse(invalidPayload()))),
       head: jest.fn(),
     };
     const adapter = makeAdapter(http, { bankAdapters: { retries: 0 } });
@@ -345,16 +398,21 @@ describe('AbyssiniaAdapter doVerify (unit)', () => {
     expect(failure.retryable).toBe(false);
   });
 
-  it('ERROR retryable=true when no endpoints are configured', async () => {
-    const http = { get: jest.fn(), head: jest.fn() };
-    const adapter = makeAdapter(http, { abyssinia: { endpoints: [] } });
+  it('ERROR BANK_ADAPTER_ERROR (not retryable) when a receipt lacks amount/date', async () => {
+    const http = {
+      get: jest.fn(() =>
+        of(jsonResponse({ body: [{ 'Transaction Reference': REFERENCE, "Payer's Name": 'X' }] })),
+      ),
+      head: jest.fn(),
+    };
+    const adapter = makeAdapter(http, { bankAdapters: { retries: 0 } });
 
     const failure = failureOf(await adapter.verify(input));
 
     expect(failure.status).toBe('ERROR');
-    expect(failure.errorCode).toBe('BANK_ADAPTER_UNAVAILABLE');
-    expect(failure.retryable).toBe(true);
-    expect(http.get).not.toHaveBeenCalled();
+    expect(failure.errorCode).toBe('BANK_ADAPTER_ERROR');
+    expect(failure.retryable).toBe(false);
+    expect(failure.metadata?.missing).toEqual(['amount', 'date']);
   });
 });
 
@@ -368,7 +426,21 @@ describe('AbyssiniaAdapter health (unit)', () => {
 
     expect(await adapter.health()).toBe(true);
     expect(http.head).toHaveBeenCalledWith(
-      'https://cs-aby.example.com/receipt/',
+      'https://cs-aby.example.com/',
+      expect.objectContaining({ timeout: 3000 }),
+    );
+  });
+
+  it('probes the proxy when one is configured', async () => {
+    const http = {
+      get: jest.fn(),
+      head: jest.fn(() => of({ data: null, status: 200 } as AxiosResponse<null>)),
+    };
+    const adapter = makeAdapter(http, { abyssinia: { proxyUrl: 'https://vps.example.com/aby' } });
+
+    expect(await adapter.health()).toBe(true);
+    expect(http.head).toHaveBeenCalledWith(
+      'https://vps.example.com/aby/',
       expect.objectContaining({ timeout: 3000 }),
     );
   });
@@ -381,14 +453,6 @@ describe('AbyssiniaAdapter health (unit)', () => {
     const adapter = makeAdapter(http);
 
     expect(await adapter.health()).toBe(false);
-  });
-
-  it('false when no endpoints are configured', async () => {
-    const http = { get: jest.fn(), head: jest.fn() };
-    const adapter = makeAdapter(http, { abyssinia: { endpoints: [] } });
-
-    expect(await adapter.health()).toBe(false);
-    expect(http.head).not.toHaveBeenCalled();
   });
 });
 

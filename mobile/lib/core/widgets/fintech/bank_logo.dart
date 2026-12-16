@@ -43,8 +43,7 @@ class BankLogo extends StatelessWidget {
     'ZEMEN',
   };
 
-  String get _assetPath =>
-      'assets/banks/${bankCode.toLowerCase()}.png';
+  String get _assetPath => 'assets/banks/${bankCode.toLowerCase()}.png';
 
   bool get _isKnown => _knownBanks.contains(bankCode.toUpperCase());
 

@@ -152,14 +152,12 @@ class _UploadCard extends StatelessWidget {
             vertical: AppSpacing.xl,
           ),
           decoration: BoxDecoration(
-            color: highlighted
-                ? accent.withValues(alpha: 0.08)
-                : colors.surface,
+            color:
+                highlighted ? accent.withValues(alpha: 0.08) : colors.surface,
             borderRadius: AppRadii.radiusLg,
             border: Border.all(
-              color: highlighted
-                  ? accent.withValues(alpha: 0.35)
-                  : colors.border,
+              color:
+                  highlighted ? accent.withValues(alpha: 0.35) : colors.border,
             ),
           ),
           child: Column(
@@ -176,8 +174,8 @@ class _UploadCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.micro),
               Text(
                 subtitle,
-                style:
-                    AppTypography.bodySmall.copyWith(color: colors.textSecondary),
+                style: AppTypography.bodySmall
+                    .copyWith(color: colors.textSecondary),
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

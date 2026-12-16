@@ -113,23 +113,36 @@ class DesignSystemShowcaseScreen extends StatelessWidget {
       children: [
         AppButton(label: 'Primary', onPressed: () {}),
         const SizedBox(height: AppSpacing.lg),
-        AppButton(label: 'Secondary', variant: AppButtonVariant.secondary, onPressed: () {}),
+        AppButton(
+            label: 'Secondary',
+            variant: AppButtonVariant.secondary,
+            onPressed: () {}),
         const SizedBox(height: AppSpacing.lg),
-        AppButton(label: 'Ghost', variant: AppButtonVariant.ghost, onPressed: () {}),
+        AppButton(
+            label: 'Ghost', variant: AppButtonVariant.ghost, onPressed: () {}),
         const SizedBox(height: AppSpacing.lg),
-        AppButton(label: 'Danger', variant: AppButtonVariant.danger, onPressed: () {}),
+        AppButton(
+            label: 'Danger',
+            variant: AppButtonVariant.danger,
+            onPressed: () {}),
         const SizedBox(height: AppSpacing.xl),
         const AppButton(label: 'Primary disabled'),
         const SizedBox(height: AppSpacing.lg),
-        const AppButton(label: 'Secondary disabled', variant: AppButtonVariant.secondary),
+        const AppButton(
+            label: 'Secondary disabled', variant: AppButtonVariant.secondary),
         const SizedBox(height: AppSpacing.lg),
-        const AppButton(label: 'Ghost disabled', variant: AppButtonVariant.ghost),
+        const AppButton(
+            label: 'Ghost disabled', variant: AppButtonVariant.ghost),
         const SizedBox(height: AppSpacing.lg),
-        const AppButton(label: 'Danger disabled', variant: AppButtonVariant.danger),
+        const AppButton(
+            label: 'Danger disabled', variant: AppButtonVariant.danger),
         const SizedBox(height: AppSpacing.xl),
         const AppButton(label: 'Primary loading', isLoading: true),
         const SizedBox(height: AppSpacing.lg),
-        const AppButton(label: 'Ghost loading', variant: AppButtonVariant.ghost, isLoading: true),
+        const AppButton(
+            label: 'Ghost loading',
+            variant: AppButtonVariant.ghost,
+            isLoading: true),
       ],
     );
   }
@@ -140,7 +153,8 @@ class DesignSystemShowcaseScreen extends StatelessWidget {
       children: [
         const AppTextField(hint: 'Default field'),
         const SizedBox(height: AppSpacing.lg),
-        const AppTextField(hint: 'Field with error', errorText: 'This is not accurate'),
+        const AppTextField(
+            hint: 'Field with error', errorText: 'This is not accurate'),
         const SizedBox(height: AppSpacing.lg),
         AppOtpField(autofocus: false, onCompleted: (_) {}),
         const SizedBox(height: AppSpacing.lg),
@@ -266,10 +280,22 @@ class DesignSystemShowcaseScreen extends StatelessWidget {
       ('surface', AppColors.light.surface, AppColors.dark.surface),
       ('surfaceAlt', AppColors.light.surfaceAlt, AppColors.dark.surfaceAlt),
       ('textPrimary', AppColors.light.textPrimary, AppColors.dark.textPrimary),
-      ('textSecondary', AppColors.light.textSecondary, AppColors.dark.textSecondary),
+      (
+        'textSecondary',
+        AppColors.light.textSecondary,
+        AppColors.dark.textSecondary
+      ),
       ('onPrimary', AppColors.light.onPrimary, AppColors.dark.onPrimary),
-      ('primaryAction', AppColors.light.primaryAction, AppColors.dark.primaryAction),
-      ('primaryActionPressed', AppColors.light.primaryActionPressed, AppColors.dark.primaryActionPressed),
+      (
+        'primaryAction',
+        AppColors.light.primaryAction,
+        AppColors.dark.primaryAction
+      ),
+      (
+        'primaryActionPressed',
+        AppColors.light.primaryActionPressed,
+        AppColors.dark.primaryActionPressed
+      ),
       ('brandAccent', AppColors.light.brandAccent, AppColors.dark.brandAccent),
       ('success', AppColors.light.success, AppColors.dark.success),
       ('warning', AppColors.light.warning, AppColors.dark.warning),
@@ -326,7 +352,9 @@ class DesignSystemShowcaseScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
             AppButton(
-              label: mode == ThemeMode.light ? 'Switch to dark' : 'Switch to light',
+              label: mode == ThemeMode.light
+                  ? 'Switch to dark'
+                  : 'Switch to light',
               variant: AppButtonVariant.secondary,
               onPressed: () => _toggleTheme(ref),
             ),
@@ -338,8 +366,7 @@ class DesignSystemShowcaseScreen extends StatelessWidget {
 
   void _toggleTheme(WidgetRef ref) {
     final notifier = ref.read(themeModeProvider.notifier);
-    notifier.state = notifier.state == ThemeMode.light
-        ? ThemeMode.dark
-        : ThemeMode.light;
+    notifier.state =
+        notifier.state == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
   }
 }

@@ -23,13 +23,13 @@ class CreateMerchantResponse {
   final String? createdAt;
 
   factory CreateMerchantResponse.fromJson(Map<String, dynamic> json) {
-    final merchant = (json['merchant'] as Map?)?.cast<String, dynamic>() ?? json;
+    final merchant =
+        (json['merchant'] as Map?)?.cast<String, dynamic>() ?? json;
     return CreateMerchantResponse(
       merchantId: (merchant['merchantId'] ?? merchant['id']) as String,
       businessName: (merchant['businessName'] as String?) ?? '',
       status: (merchant['status'] as String?) ?? 'ACTIVE',
-      currentPackageCode:
-          (merchant['currentPackageCode'] as String?) ?? 'FREE',
+      currentPackageCode: (merchant['currentPackageCode'] as String?) ?? 'FREE',
       creditsBalance: '${merchant['creditsBalance'] ?? '0'}',
       createdAt: merchant['createdAt'] as String?,
     );

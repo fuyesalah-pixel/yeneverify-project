@@ -70,7 +70,8 @@ abstract final class AppSpacing {
   static const EdgeInsets screenH = EdgeInsets.symmetric(horizontal: lg);
 
   /// Standard screen padding (horizontal 16, vertical 16).
-  static const EdgeInsets screen = EdgeInsets.symmetric(horizontal: lg, vertical: lg);
+  static const EdgeInsets screen =
+      EdgeInsets.symmetric(horizontal: lg, vertical: lg);
 
   /// Standard card inner padding.
   static const EdgeInsets card = EdgeInsets.all(lg);

@@ -398,6 +398,10 @@ export const envSchema = z
       .default('YeneVerify/1.0 (+https://yeneverify.com/bot)'),
     BANK_ADAPTER_MOCK: booleanValue(true),
     TELEBIRR_HEADLESS_ENABLED: booleanValue(true),
+    // Telebirr's receipt host is reachable from Ethiopian IPs only.
+    // Point this at an in-region HTTP proxy to verify Telebirr in
+    // production; empty means direct (works only from Ethiopia).
+    TELEBIRR_PROXY_URL: optionalUrl(),
     BROWSER_POOL_SIZE: integerValue(1, 10).default(2),
     TELEBIRR_MAX_CONCURRENT: integerValue(1, 10).default(4),
     // Dashen's receipt domain has changed before; CSV of endpoints tried
@@ -415,6 +419,10 @@ export const envSchema = z
         'must be empty or comma-separated valid URLs.',
       )
       .default(''),
+    // Abyssinia's slip API is aimed at Ethiopian clients, like Telebirr's
+    // receipt host. Point this at an in-region reverse proxy to verify
+    // Abyssinia from a backend outside Ethiopia; empty means direct.
+    ABYSSINIA_PROXY_URL: optionalUrl(),
     // Abyssinia's receipt lookup needs reference + account suffix; endpoints
     // stay env-driven for the same reason as DASHEN_ENDPOINTS.
     ABYSSINIA_ENDPOINTS: z

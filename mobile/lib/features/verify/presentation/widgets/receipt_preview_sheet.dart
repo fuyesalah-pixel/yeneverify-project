@@ -28,7 +28,8 @@ class ReceiptPreviewSheet extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<ReceiptPreviewSheet> createState() => _ReceiptPreviewSheetState();
+  ConsumerState<ReceiptPreviewSheet> createState() =>
+      _ReceiptPreviewSheetState();
 }
 
 class _ReceiptPreviewSheetState extends ConsumerState<ReceiptPreviewSheet> {
@@ -59,7 +60,8 @@ class _ReceiptPreviewSheetState extends ConsumerState<ReceiptPreviewSheet> {
         }
 
         final data = snapshot.data;
-        final url = data is Success<ReceiptDownload> ? data.data.downloadUrl : '';
+        final url =
+            data is Success<ReceiptDownload> ? data.data.downloadUrl : '';
 
         if (url.isEmpty) {
           return _Unavailable(onRetry: _reload);
@@ -107,12 +109,14 @@ class _Unavailable extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(Icons.broken_image_outlined, size: 32, color: colors.textSecondary),
+          Icon(Icons.broken_image_outlined,
+              size: 32, color: colors.textSecondary),
           const SizedBox(height: AppSpacing.md),
           Text(
             l10n.verdictReceiptUnavailable,
             textAlign: TextAlign.center,
-            style: AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
+            style:
+                AppTypography.bodyMedium.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.lg),
           AppButton(

@@ -3,7 +3,7 @@
 // Ensures the current user has a valid merchant tenant scope.
 // ============================================================
 
-import { SetMetadata } from '@nestjs/common';
+import { SetMetadata, ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
 export const TENANT_REQUIRED_KEY = 'tenantRequired';
@@ -22,7 +22,7 @@ export const TenantRequired = () => {
 };
 
 /** Checks if a route requires a tenant scope. */
-export function isTenantRequiredRoute(reflector: Reflector, ctx: any): boolean {
+export function isTenantRequiredRoute(reflector: Reflector, ctx: ExecutionContext): boolean {
   return (
     reflector.getAllAndOverride<boolean>(TENANT_REQUIRED_KEY, [ctx.getHandler(), ctx.getClass()]) ??
     false

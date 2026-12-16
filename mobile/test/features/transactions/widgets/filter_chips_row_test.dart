@@ -12,12 +12,20 @@ void main() {
       ),
     );
 
-    for (final label in ['All', 'Verified', 'Fake', 'Duplicate', 'Review', 'Error']) {
+    for (final label in [
+      'All',
+      'Verified',
+      'Fake',
+      'Duplicate',
+      'Review',
+      'Error'
+    ]) {
       expect(find.text(label), findsOneWidget, reason: 'missing $label chip');
     }
   });
 
-  testWidgets('tapping a status reports it, tapping All clears', (tester) async {
+  testWidgets('tapping a status reports it, tapping All clears',
+      (tester) async {
     VerificationStatus? toggled;
     var cleared = 0;
 
