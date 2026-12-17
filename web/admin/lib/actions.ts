@@ -456,3 +456,39 @@ export async function updatePaymentInstructions(formData: FormData): Promise<voi
     ),
   );
 }
+
+
+export async function updateAppVersionPolicy(formData: FormData): Promise<void> {
+  const returnTo = safeReturnPath(formData.get('returnTo'), '/settings');
+
+  const readPlatform = (prefix: 'android' | 'ios') => ({
+    latestVersion: String(formData.get(prefix + '_latestVersion') ?? '').trim(),
+    minSupportedVersion: String(formData.get(prefix + '_minSupportedVersion') ?? '').trim(),
+    latestBuildNumber: Number(String(formData.get(prefix + '_latestBuildNumber') ?? '0').trim() || '0'),
+    minSupportedBuildNumber: Number(String(formData.get(prefix + '_minSupportedBuildNumber') ?? '0').trim() || '0'),
+    updateUrl: String(formData.get(prefix + '_updateUrl') ?? '').trim(),
+    releaseNotes: String(formData.get(prefix + '_releaseNotes') ?? '').trim(),
+    releaseNotesAm: String(formData.get(prefix + '_releaseNotesAm') ?? '').trim(),
+    updateMode: String(formData.get(prefix + '_updateMode') ?? 'optional').trim(),
+    enabled: String(formData.get(prefix + '_enabled') ?? '') === 'true',
+  });
+
+  const payload = {
+    android: readPlatform('android'),
+    ios: readPlatform('ios'),
+  };
+
+  const result = await mutate('/admin/config/app-version', payload, 'PATCH');
+  if (!result.ok) {
+    redirect(withMessage(returnTo, 'error', result.message));
+  }
+
+  revalidatePath('/settings');
+  redirect(
+    withMessage(
+      returnTo,
+      'notice',
+      'App version policy saved. Mobile clients will see the new update rule on their next launch.',
+    ),
+  );
+}

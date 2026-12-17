@@ -15,6 +15,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AppConfigService } from '../config/config.service';
 
 export const PAYMENT_SETTINGS_KEY = 'payment.instructions';
+export const APP_VERSION_POLICY_KEY = 'app.version_policy';
 
 export interface PaymentInstructions {
   accountName: string;
@@ -25,6 +26,44 @@ export interface PaymentInstructions {
 
 export interface PaymentInstructionsView extends PaymentInstructions {
   source: 'db' | 'env';
+  updatedAt: string | null;
+}
+
+export type AppUpdateMode = 'force' | 'optional' | 'useful';
+
+export interface AppPlatformVersionPolicy {
+  /** Latest published version name, e.g. "1.2.0" */
+  latestVersion: string;
+  /** Minimum supported version name; anything below is a forced update */
+  minSupportedVersion: string;
+  /** Latest published build number (monotonic integer) */
+  latestBuildNumber: number;
+  /** Minimum supported build number; anything below is a forced update */
+  minSupportedBuildNumber: number;
+  /** Store or download URL for this platform */
+  updateUrl: string;
+  /** Release notes shown to the user (English) */
+  releaseNotes: string;
+  /** Release notes shown to the user (Amharic, optional) */
+  releaseNotesAm: string;
+  /**
+   * How to prompt when the app is below latest but still supported:
+   * - force: blocking prompt (cannot dismiss)
+   * - optional: dismissible prompt ("Update" / "Later")
+   * - useful: soft nudge ("A useful update is available")
+   */
+  updateMode: AppUpdateMode;
+  /** Whether update checks are active for this platform */
+  enabled: boolean;
+}
+
+export interface AppVersionPolicy {
+  android: AppPlatformVersionPolicy;
+  ios: AppPlatformVersionPolicy;
+}
+
+export interface AppVersionPolicyView extends AppVersionPolicy {
+  source: 'db' | 'default';
   updatedAt: string | null;
 }
 
@@ -203,6 +242,110 @@ export class PlatformConfigService {
     });
 
     const next = await this.getPaymentInstructions();
+    return { next, previous };
+  }
+
+  private defaultAppVersionPolicy(): AppVersionPolicy {
+    return {
+      android: {
+        latestVersion: '1.0.0',
+        minSupportedVersion: '1.0.0',
+        latestBuildNumber: 1,
+        minSupportedBuildNumber: 1,
+        updateUrl: '',
+        releaseNotes: '',
+        releaseNotesAm: '',
+        updateMode: 'optional',
+        enabled: true,
+      },
+      ios: {
+        latestVersion: '1.0.0',
+        minSupportedVersion: '1.0.0',
+        latestBuildNumber: 1,
+        minSupportedBuildNumber: 1,
+        updateUrl: '',
+        releaseNotes: '',
+        releaseNotesAm: '',
+        updateMode: 'optional',
+        enabled: true,
+      },
+    };
+  }
+
+  private normalizePlatformPolicy(
+    raw: Partial<AppPlatformVersionPolicy> | undefined,
+    fallback: AppPlatformVersionPolicy,
+  ): AppPlatformVersionPolicy {
+    const mode = raw?.updateMode;
+    const updateMode: AppUpdateMode =
+      mode === 'force' || mode === 'optional' || mode === 'useful' ? mode : fallback.updateMode;
+    const toInt = (v: unknown, fb: number) => {
+      const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fb;
+    };
+    const toStr = (v: unknown, fb: string) =>
+      typeof v === 'string' ? v.trim() : fb;
+
+    const latestBuildNumber = toInt(raw?.latestBuildNumber, fallback.latestBuildNumber);
+    const minSupportedBuildNumber = Math.min(
+      toInt(raw?.minSupportedBuildNumber, fallback.minSupportedBuildNumber),
+      latestBuildNumber,
+    );
+
+    return {
+      latestVersion: toStr(raw?.latestVersion, fallback.latestVersion) || fallback.latestVersion,
+      minSupportedVersion:
+        toStr(raw?.minSupportedVersion, fallback.minSupportedVersion) || fallback.minSupportedVersion,
+      latestBuildNumber,
+      minSupportedBuildNumber,
+      updateUrl: toStr(raw?.updateUrl, fallback.updateUrl),
+      releaseNotes: toStr(raw?.releaseNotes, fallback.releaseNotes),
+      releaseNotesAm: toStr(raw?.releaseNotesAm, fallback.releaseNotesAm),
+      updateMode,
+      enabled: typeof raw?.enabled === 'boolean' ? raw.enabled : fallback.enabled,
+    };
+  }
+
+  async getAppVersionPolicy(): Promise<AppVersionPolicyView> {
+    const row = await this.prisma.platformSetting.findUnique({
+      where: { key: APP_VERSION_POLICY_KEY },
+    });
+    const defaults = this.defaultAppVersionPolicy();
+    const stored = (row?.value ?? {}) as Partial<AppVersionPolicy>;
+
+    return {
+      android: this.normalizePlatformPolicy(stored.android, defaults.android),
+      ios: this.normalizePlatformPolicy(stored.ios, defaults.ios),
+      source: row ? 'db' : 'default',
+      updatedAt: row ? row.updatedAt.toISOString() : null,
+    };
+  }
+
+  async setAppVersionPolicy(
+    input: AppVersionPolicy,
+    actorUserId: string,
+  ): Promise<{ next: AppVersionPolicyView; previous: AppVersionPolicyView }> {
+    const previous = await this.getAppVersionPolicy();
+    const defaults = this.defaultAppVersionPolicy();
+    const normalized: AppVersionPolicy = {
+      android: this.normalizePlatformPolicy(input.android, defaults.android),
+      ios: this.normalizePlatformPolicy(input.ios, defaults.ios),
+    };
+
+    await this.prisma.platformSetting.upsert({
+      where: { key: APP_VERSION_POLICY_KEY },
+      create: {
+        key: APP_VERSION_POLICY_KEY,
+        value: normalized as unknown as Prisma.InputJsonValue,
+        updatedByUserId: actorUserId,
+      },
+      update: {
+        value: normalized as unknown as Prisma.InputJsonValue,
+        updatedByUserId: actorUserId,
+      },
+    });
+
+    const next = await this.getAppVersionPolicy();
     return { next, previous };
   }
 }

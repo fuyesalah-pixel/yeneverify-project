@@ -709,6 +709,27 @@ export interface PaymentInstructions {
   updatedAt: string | null;
 }
 
+export type AppUpdateMode = 'force' | 'optional' | 'useful';
+
+export interface AppPlatformVersionPolicy {
+  latestVersion: string;
+  minSupportedVersion: string;
+  latestBuildNumber: number;
+  minSupportedBuildNumber: number;
+  updateUrl: string;
+  releaseNotes: string;
+  releaseNotesAm: string;
+  updateMode: AppUpdateMode;
+  enabled: boolean;
+}
+
+export interface AppVersionPolicy {
+  android: AppPlatformVersionPolicy;
+  ios: AppPlatformVersionPolicy;
+  source: 'db' | 'default';
+  updatedAt: string | null;
+}
+
 export interface Agent {
   id: string;
   name: string;

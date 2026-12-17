@@ -36,6 +36,7 @@ import { StorageService } from '../storage/storage.service';
 import {
   PlatformConfigService,
   type PaymentInstructions,
+  type AppVersionPolicy,
 } from '../platform-config/platform-config.service';
 import { TransactionProjector } from '../verification/verifications/transaction-projector';
 import { newId } from '../common/utils/id.util';
@@ -3246,6 +3247,36 @@ export class AdminService {
         telebirrPhoneNumber: next.telebirrPhoneNumber,
         instructionsNote: next.instructionsNote,
       },
+    });
+
+    return next;
+  }
+
+  async getAppVersionPolicy() {
+    return this.platform.getAppVersionPolicy();
+  }
+
+  async updateAppVersionPolicy(input: {
+    policy: AppVersionPolicy;
+    actorUserId: string;
+    ip?: string;
+    userAgent?: string;
+  }) {
+    const { next, previous } = await this.platform.setAppVersionPolicy(
+      input.policy,
+      input.actorUserId,
+    );
+
+    this.audit.log({
+      actorType: 'ADMIN',
+      actorUserId: input.actorUserId,
+      action: 'admin.config.app_version.updated',
+      targetType: 'platform_setting',
+      ip: input.ip,
+      userAgent: input.userAgent,
+      metadata: { key: 'app.version_policy' },
+      before: previous as unknown as Record<string, unknown>,
+      after: next as unknown as Record<string, unknown>,
     });
 
     return next;

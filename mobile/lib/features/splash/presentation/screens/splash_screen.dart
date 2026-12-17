@@ -10,6 +10,8 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/update/app_update_service.dart';
+import '../../../../core/update/update_prompt.dart';
 import '../../../../core/widgets/brand/brand_background.dart';
 import '../../../../core/widgets/brand/brand_logo.dart';
 import '../../../auth/domain/auth_notifier.dart';
@@ -39,13 +41,22 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   Timer? _brandTimer;
   Timer? _safetyNetTimer;
+  late final Future<AppUpdateDecision?> _updateCheck;
+  bool _updateGateResolved = false;
+  bool _blockedByForceUpdate = false;
 
   @override
   void initState() {
     super.initState();
 
+    _updateCheck = ref
+        .read(appUpdateServiceProvider)
+        .check()
+        .timeout(const Duration(seconds: 4), onTimeout: () => null)
+        .catchError((_) => null);
+
     _safetyNetTimer = Timer(_safetyNetDuration, () {
-      if (!mounted) return;
+      if (!mounted || _blockedByForceUpdate) return;
       final status =
           ref.read(authProvider).valueOrNull?.status ?? AuthStatus.unknown;
       if (status == AuthStatus.unknown) {
@@ -70,8 +81,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     });
   }
 
-  void _navigateFor(AuthStatus status) {
-    if (!mounted) return;
+  Future<void> _navigateFor(AuthStatus status) async {
+    if (!mounted || _blockedByForceUpdate) return;
 
     final target = switch (status) {
       AuthStatus.unauthenticated => Routes.login,
@@ -81,9 +92,28 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       AuthStatus.unknown => null,
     };
 
-    if (target != null) {
-      context.go(target);
+    if (target == null) return;
+
+    // Run the version gate once per launch. Force updates block navigation;
+    // optional/useful updates are shown but do not prevent sign-in.
+    if (!_updateGateResolved) {
+      _updateGateResolved = true;
+      final decision = await _updateCheck;
+      if (!mounted) return;
+      if (decision != null && decision.shouldPrompt) {
+        if (decision.isBlocking) {
+          _blockedByForceUpdate = true;
+          await showUpdatePrompt(context, decision);
+          return;
+        }
+        // Show non-blocking prompt but continue to the app after dismissal.
+        await showUpdatePrompt(context, decision);
+        if (!mounted) return;
+      }
     }
+
+    if (!mounted || _blockedByForceUpdate) return;
+    context.go(target);
   }
 
   @override

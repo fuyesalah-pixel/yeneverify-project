@@ -318,6 +318,24 @@ const UpdatePaymentsDtoSchema = z.object({
 });
 type UpdatePaymentsDto = z.infer<typeof UpdatePaymentsDtoSchema>;
 
+const AppPlatformVersionPolicySchema = z.object({
+  latestVersion: z.string().trim().min(1).max(32),
+  minSupportedVersion: z.string().trim().min(1).max(32),
+  latestBuildNumber: z.coerce.number().int().min(0).max(1000000),
+  minSupportedBuildNumber: z.coerce.number().int().min(0).max(1000000),
+  updateUrl: z.string().trim().max(500).default(''),
+  releaseNotes: z.string().trim().max(2000).default(''),
+  releaseNotesAm: z.string().trim().max(2000).default(''),
+  updateMode: z.enum(['force', 'optional', 'useful']),
+  enabled: z.boolean().default(true),
+});
+
+const UpdateAppVersionPolicyDtoSchema = z.object({
+  android: AppPlatformVersionPolicySchema,
+  ios: AppPlatformVersionPolicySchema,
+});
+type UpdateAppVersionPolicyDto = z.infer<typeof UpdateAppVersionPolicyDtoSchema>;
+
 function parseFingerprint(value: string): string {
   if (!FINGERPRINT_PATTERN.test(value)) {
     throw new BadRequestException('fingerprint must be a 64-character hex digest.');
@@ -1142,6 +1160,40 @@ export class AdminController {
   ) {
     return this.admin.updateConfigPayments({
       payment: dto,
+      actorUserId: admin.id,
+      ip,
+      userAgent: req.headers['user-agent'],
+    });
+  }
+
+  /** Mobile app version/update policy (admin only). */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Get('config/app-version')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Mobile app version policy (admin only)' })
+  @ApiResponse({ status: 200, description: 'Per-platform version policy' })
+  async getAppVersionPolicy() {
+    return this.admin.getAppVersionPolicy();
+  }
+
+  /** Update mobile app version/update policy. Writes an ADMIN audit entry. */
+  @UseGuards(JwtAuthGuard)
+  @AdminOnly()
+  @Patch('config/app-version')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Update mobile app version policy (admin only)' })
+  @ApiResponse({ status: 200, description: 'Saved version policy and audit entry' })
+  async updateAppVersionPolicy(
+    @CurrentUser() admin: AuthUser,
+    @Body(new ZodValidationPipe(UpdateAppVersionPolicyDtoSchema)) dto: UpdateAppVersionPolicyDto,
+    @Ip() ip: string,
+    @Req() req: Request,
+  ) {
+    return this.admin.updateAppVersionPolicy({
+      policy: dto,
       actorUserId: admin.id,
       ip,
       userAgent: req.headers['user-agent'],
