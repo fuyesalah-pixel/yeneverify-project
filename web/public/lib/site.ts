@@ -24,6 +24,32 @@ export const site = {
       abi: 'arm64-v8a (most modern Android phones)',
       sizeLabel: '45 MB',
     },
+    downloads: [
+      {
+        id: 'arm64-v8a',
+        label: 'Most Android phones (64-bit)',
+        abi: 'arm64-v8a',
+        url: '/downloads/yene-verify-1.0.0-arm64-v8a.apk',
+        sizeLabel: '45 MB',
+        recommended: true,
+      },
+      {
+        id: 'armeabi-v7a',
+        label: 'Older Android phones (32-bit)',
+        abi: 'armeabi-v7a',
+        url: '/downloads/yene-verify-1.0.0-armeabi-v7a.apk',
+        sizeLabel: '39 MB',
+        recommended: false,
+      },
+      {
+        id: 'x86_64',
+        label: 'Chromebook / emulator (x86_64)',
+        abi: 'x86_64',
+        url: '/downloads/yene-verify-1.0.0-x86_64.apk',
+        sizeLabel: '47 MB',
+        recommended: false,
+      },
+    ],
   },
 };
 

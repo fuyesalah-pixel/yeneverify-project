@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import type { ComponentType } from 'react';
@@ -39,13 +39,14 @@ import { CountUp, Reveal } from '@/components/motion';
 import { HomeScreen } from '@/components/app-screens';
 import { BankBadge, CheckList, IconTile, SectionHeading } from '@/components/ui';
 import { VerificationDemo } from '@/components/verification-demo';
+import { SmartDownload } from '@/components/smart-download';
 import { banks, generalFaqs, securityPoints, useCases, verdicts } from '@/lib/content';
 import { allowanceLabel, formatPrice, mainPlans, planBadges, planBlurbs } from '@/lib/plans';
 import { faqJsonLd, pageMetadata } from '@/lib/seo';
 import { site } from '@/lib/site';
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Yene Verify — Verify Ethiopian bank payments in seconds',
+  title: 'Yene Verify â€” Verify Ethiopian bank payments in seconds',
   description: site.description,
   path: '/',
   absoluteTitle: true,
@@ -140,8 +141,8 @@ export default function HomePage() {
 
             <Reveal delay={160}>
               <p className="lede mt-6 max-w-xl">
-                Snap the customer’s receipt. Yene Verify checks it against official CBE, Telebirr, Awash, Dashen,
-                Abyssinia, M-Pesa and Zemen records — then gives you a clear verdict and a permanent audit trail.
+                Snap the customerâ€™s receipt. Yene Verify checks it against official CBE, Telebirr, Awash, Dashen,
+                Abyssinia, M-Pesa and Zemen records â€” then gives you a clear verdict and a permanent audit trail.
               </p>
             </Reveal>
 
@@ -198,7 +199,7 @@ export default function HomePage() {
                 </span>
                 <div>
                   <p className="text-[11px] font-semibold leading-tight text-ink">Audit log saved</p>
-                  <p className="mt-0.5 text-[10px] leading-tight text-ink-muted">Staff · branch · time</p>
+                  <p className="mt-0.5 text-[10px] leading-tight text-ink-muted">Staff Â· branch Â· time</p>
                 </div>
               </div>
 
@@ -274,7 +275,7 @@ export default function HomePage() {
                 n: '01',
                 Icon: AlertTriangleIcon,
                 title: 'Fakes that look real',
-                body: 'Edited screenshots and forwarded confirmations slip past busy staff — especially at rush hour.',
+                body: 'Edited screenshots and forwarded confirmations slip past busy staff â€” especially at rush hour.',
               },
               {
                 n: '02',
@@ -286,7 +287,7 @@ export default function HomePage() {
                 n: '03',
                 Icon: FileTextIcon,
                 title: 'No trail for disputes',
-                body: 'When a payment is questioned later, the evidence is buried in someone’s gallery or chat history.',
+                body: 'When a payment is questioned later, the evidence is buried in someoneâ€™s gallery or chat history.',
               },
             ].map((item, index) => (
               <Reveal key={item.title} delay={index * 80}>
@@ -311,7 +312,7 @@ export default function HomePage() {
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-200/70">The gap</p>
                   <p className="mt-2 max-w-2xl text-lg font-semibold leading-7 tracking-tight sm:text-xl">
-                    Yene Verify closes the space between “it looks paid” and “it is paid.”
+                    Yene Verify closes the space between â€œit looks paidâ€ and â€œit is paid.â€
                   </p>
                 </div>
                 <Link href="/how-it-works" className="btn btn-light shrink-0">
@@ -339,7 +340,7 @@ export default function HomePage() {
                   <span className="text-gradient">not the back office.</span>
                 </>
               }
-              description="Every feature exists to answer one question fast: can I hand over the goods? Capture, check, decide — with the proof kept for later."
+              description="Every feature exists to answer one question fast: can I hand over the goods? Capture, check, decide â€” with the proof kept for later."
             />
           </Reveal>
 
@@ -402,16 +403,16 @@ export default function HomePage() {
                   </IconTile>
                   <span className="chip">Duplicate detection</span>
                 </div>
-                <h3 className="mt-5 text-xl font-semibold tracking-tight text-ink">The same receipt can’t be used twice</h3>
+                <h3 className="mt-5 text-xl font-semibold tracking-tight text-ink">The same receipt canâ€™t be used twice</h3>
                 <p className="mt-2 max-w-md text-sm leading-6 text-ink-soft">
-                  Every verified reference is stored against your account. Reused receipts are flagged automatically —
+                  Every verified reference is stored against your account. Reused receipts are flagged automatically â€”
                   across tills and branches.
                 </p>
 
                 <div className="relative mt-6 h-[136px]">
                   <div className="absolute left-3 top-2 w-44 rotate-[-5deg] rounded-xl border border-line bg-white p-3 shadow-sm">
                     <div className="flex items-center justify-between">
-                      <span className="text-[9px] font-semibold text-ink">CBE · 1,250.00 ETB</span>
+                      <span className="text-[9px] font-semibold text-ink">CBE Â· 1,250.00 ETB</span>
                       <span className="rounded bg-brand-50 px-1.5 py-0.5 text-[7px] font-bold text-brand-700">VERIFIED</span>
                     </div>
                     <div className="mt-2 space-y-1">
@@ -422,14 +423,14 @@ export default function HomePage() {
                   </div>
                   <div className="absolute right-0 top-10 w-48 rotate-[4deg] rounded-xl border border-amber-200 bg-amber-50/70 p-3 shadow-lift">
                     <div className="flex items-center justify-between">
-                      <span className="text-[9px] font-semibold text-ink">CBE · 1,250.00 ETB</span>
+                      <span className="text-[9px] font-semibold text-ink">CBE Â· 1,250.00 ETB</span>
                       <span className="rounded bg-amber-500 px-1.5 py-0.5 text-[7px] font-bold text-white">DUPLICATE</span>
                     </div>
                     <div className="mt-2 space-y-1">
                       <div className="h-1 w-3/4 rounded bg-ink/10" />
                       <div className="h-1 w-1/2 rounded bg-ink/10" />
                     </div>
-                    <p className="mt-2 font-mono text-[7px] text-amber-800/70">FT24305983477 · used before</p>
+                    <p className="mt-2 font-mono text-[7px] text-amber-800/70">FT24305983477 Â· used before</p>
                   </div>
                   <span className="absolute bottom-1 left-6 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[9px] font-semibold text-amber-700 shadow-sm">
                     <AlertTriangleIcon className="h-3 w-3" />
@@ -446,12 +447,12 @@ export default function HomePage() {
                   <UsersIcon className="h-5 w-5" />
                 </IconTile>
                 <h3 className="mt-4 text-base font-semibold text-ink">Branches & staff</h3>
-                <p className="mt-2 text-sm leading-6 text-ink-soft">Invite staff, set roles, and keep each branch’s checks separate but visible.</p>
+                <p className="mt-2 text-sm leading-6 text-ink-soft">Invite staff, set roles, and keep each branchâ€™s checks separate but visible.</p>
                 <div className="mt-5 space-y-2">
                   {[
-                    ['Selam · Main', 'Owner', 'bg-brand-600'],
-                    ['Dawit · Bole', 'Staff', 'bg-brand-400'],
-                    ['Marta · Piassa', 'Staff', 'bg-amber-400'],
+                    ['Selam Â· Main', 'Owner', 'bg-brand-600'],
+                    ['Dawit Â· Bole', 'Staff', 'bg-brand-400'],
+                    ['Marta Â· Piassa', 'Staff', 'bg-amber-400'],
                   ].map(([name, role, color]) => (
                     <div key={name} className="flex items-center justify-between rounded-xl border border-line bg-brand-paper/70 px-2.5 py-2">
                       <span className="flex items-center gap-2 text-[10px] font-medium text-ink">
@@ -471,7 +472,7 @@ export default function HomePage() {
             <Reveal delay={80} className="lg:col-span-2">
               <article className="card card-hover group h-full p-6">
                 <IconTile>
-                  <span className="text-base font-semibold">↗</span>
+                  <span className="text-base font-semibold">â†—</span>
                 </IconTile>
                 <h3 className="mt-4 text-base font-semibold text-ink">Analytics that mean something</h3>
                 <p className="mt-2 text-sm leading-6 text-ink-soft">Verification volume, verdict mix and trends by day, branch and bank.</p>
@@ -486,7 +487,7 @@ export default function HomePage() {
                     />
                   ))}
                 </div>
-                <p className="mt-2 text-[9px] font-medium text-ink-muted">Last 9 days · main branch</p>
+                <p className="mt-2 text-[9px] font-medium text-ink-muted">Last 9 days Â· main branch</p>
               </article>
             </Reveal>
 
@@ -529,7 +530,7 @@ export default function HomePage() {
                 </div>
                 <h3 className="mt-5 text-xl font-semibold tracking-tight text-ink">When the bank record is unclear, we say so</h3>
                 <p className="mt-2 text-sm leading-6 text-ink-soft">
-                  A slow or missing bank response never becomes a fake “Verified.” Yene Verify returns Needs Review with
+                  A slow or missing bank response never becomes a fake â€œVerified.â€ Yene Verify returns Needs Review with
                   the reference and details your team needs to finish the check.
                 </p>
                 <div className="mt-5 flex items-center gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-3">
@@ -537,7 +538,7 @@ export default function HomePage() {
                     <EyeIcon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold text-blue-950">Needs review · Dashen Bank</p>
+                    <p className="text-[11px] font-semibold text-blue-950">Needs review Â· Dashen Bank</p>
                     <p className="truncate text-[10px] text-blue-900/60">Reference found, amount could not be confirmed automatically.</p>
                   </div>
                   <ArrowRightIcon className="ml-auto h-4 w-4 shrink-0 text-blue-700" />
@@ -600,7 +601,7 @@ export default function HomePage() {
                 step: '01',
                 Icon: ScanIcon,
                 title: 'Capture',
-                body: 'Photograph the customer’s payment confirmation or upload it from your gallery.',
+                body: 'Photograph the customerâ€™s payment confirmation or upload it from your gallery.',
               },
               {
                 step: '02',
@@ -612,7 +613,7 @@ export default function HomePage() {
                 step: '03',
                 Icon: ShieldCheckIcon,
                 title: 'Decide',
-                body: 'Get Verified, Fake, Duplicate or Needs Review — with the proof attached and logged.',
+                body: 'Get Verified, Fake, Duplicate or Needs Review â€” with the proof attached and logged.',
               },
             ].map((item, index) => (
               <Reveal key={item.step} delay={index * 90}>
@@ -690,14 +691,14 @@ export default function HomePage() {
             <Reveal>
               <SectionHeading
                 tone="dark"
-                eyebrow="Who it’s for"
+                eyebrow="Who itâ€™s for"
                 title={
                   <>
                     For Ethiopian businesses that take payments.
                     <span className="text-gradient-light"> Every day.</span>
                   </>
                 }
-                description="If a customer says “I already paid,” Yene Verify gives your team a fast, consistent answer."
+                description="If a customer says â€œI already paid,â€ Yene Verify gives your team a fast, consistent answer."
               />
             </Reveal>
             <Reveal delay={120}>
@@ -795,9 +796,9 @@ export default function HomePage() {
                 </div>
                 <div className="mt-2 space-y-1.5">
                   {[
-                    ['CBE · FT2430…', 'Verified', 'bg-brand-400'],
-                    ['Telebirr · DEV…', 'Verified', 'bg-brand-400'],
-                    ['CBE · FT2430…', 'Duplicate', 'bg-amber-400'],
+                    ['CBE Â· FT2430â€¦', 'Verified', 'bg-brand-400'],
+                    ['Telebirr Â· DEVâ€¦', 'Verified', 'bg-brand-400'],
+                    ['CBE Â· FT2430â€¦', 'Duplicate', 'bg-amber-400'],
                   ].map(([ref, state, dot]) => (
                     <div key={ref + state} className="flex items-center justify-between rounded-lg bg-white/[0.04] px-2.5 py-1.5 text-[9px]">
                       <span className="flex items-center gap-1.5 font-mono text-brand-100/70">
@@ -918,7 +919,7 @@ export default function HomePage() {
                   <span className="text-gradient-light">Trust the payment, not the screenshot.</span>
                 </h2>
                 <p className="mt-5 text-sm leading-7 text-brand-100/70 sm:text-base">
-                  The Android app is ready for early testers. Install the build straight from this page — no Play Store
+                  The Android app is ready for early testers. Install the build straight from this page â€” no Play Store
                   needed. Join the early-access list too and we will email you when the store release lands.
                 </p>
 
@@ -930,23 +931,12 @@ export default function HomePage() {
                   </span>
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-2 text-[11px] font-medium text-brand-100/60">
                     <SmartphoneIcon className="h-4 w-4" />
-                    iOS · planned
+                    iOS Â· planned
                   </span>
                 </div>
 
                 <div className="mt-6">
-                  <a
-                    href={site.app.apk.url}
-                    download
-                    className="btn btn-light group w-full justify-center sm:w-auto"
-                  >
-                    <DownloadIcon className="h-4 w-4" />
-                    Download for Android
-                  </a>
-                  <p className="mt-2.5 text-[11px] leading-5 text-brand-100/60">
-                    Direct APK · {site.app.apk.sizeLabel} · v{site.app.version} · {site.app.apk.abi}. Android may ask
-                    you to allow installs from your browser the first time. If updating, uninstall the old Yene Verify app first (old builds used a different signature).
-                  </p>
+                  <SmartDownload downloads={site.app.downloads} version={site.app.version} />
                 </div>
 
                 <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.05] p-4">
@@ -973,10 +963,10 @@ export default function HomePage() {
                   <div className="absolute -bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-brand-night/80 px-3.5 py-2 shadow-lift backdrop-blur-md">
                     <Image src="/mark-color.svg" alt="" width={620} height={620} className="h-5 w-5" />
                     <p className="whitespace-nowrap text-[10px] font-semibold text-white">
-                      Yene Verify · v{site.app.version}
+                      Yene Verify Â· v{site.app.version}
                     </p>
                     <span className="h-1 w-1 rounded-full bg-brand-lime" aria-hidden="true" />
-                    <p className="whitespace-nowrap text-[10px] text-brand-100/70">Free plan · 10 checks</p>
+                    <p className="whitespace-nowrap text-[10px] text-brand-100/70">Free plan Â· 10 checks</p>
                   </div>
                 </div>
               </div>
