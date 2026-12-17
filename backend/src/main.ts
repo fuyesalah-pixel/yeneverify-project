@@ -42,7 +42,7 @@ async function bootstrap(): Promise<void> {
   app.setGlobalPrefix(cfg.runtime.apiPrefix, {
     // 'health/(.*)' keeps every health subpath (readiness + /health/ocr) off
     // the versioned prefix; listing paths individually 404s new ones.
-    exclude: ['health', 'health/(.*)', 'docs', 'version', '/'],
+    exclude: ['health', 'health/(.*)', 'docs', 'version', 'version/(.*)', '/'],
   });
 
   app.enableVersioning({
