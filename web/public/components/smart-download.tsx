@@ -36,8 +36,10 @@ function detectAbi(): string | null {
   if (/x86_64|x64|amd64/i.test(ua)) return 'x86_64';
   if (/\bi686\b|\bx86\b/i.test(ua)) return 'x86_64';
 
-  // Android but unknown ABI: most modern phones are arm64.
-  if (/Android/i.test(ua)) return 'arm64-v8a';
+  // Unknown Android device: prefer the most compatible 32-bit ARM build.
+  // armeabi-v7a installs on both 32-bit and 64-bit ARM phones, while arm64-v8a
+  // fails on 32-bit-only devices (common on budget Samsung/MediaTek models).
+  if (/Android/i.test(ua)) return 'armeabi-v7a';
 
   return null;
 }
@@ -139,7 +141,7 @@ export function SmartDownload({
               </a>
             ))}
             <p className="text-[10px] leading-4 text-brand-100/50">
-              Tip: If you’re not sure, try “Most Android phones (64-bit)” first. If it says “not compatible”, install the “Older Android phones (32-bit)” version.
+              Tip: If one version says “not compatible”, try the other. The “Most compatible” (32-bit) version works on almost all Android phones, including Samsung budget models.
             </p>
           </div>
         )}

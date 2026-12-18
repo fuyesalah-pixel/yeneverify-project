@@ -20,25 +20,25 @@ export const site = {
     appStoreUrl: null as string | null,
     earlyAccess: true,
     apk: {
-      url: '/downloads/yene-verify-1.0.0-arm64-v8a.apk',
-      abi: 'arm64-v8a (most modern Android phones)',
-      sizeLabel: '45 MB',
+      url: '/downloads/yene-verify-1.0.0-armeabi-v7a.apk',
+      abi: 'armeabi-v7a (most compatible)',
+      sizeLabel: '39 MB',
     },
     downloads: [
       {
-        id: 'arm64-v8a',
-        label: 'Most Android phones (64-bit)',
-        abi: 'arm64-v8a',
-        url: '/downloads/yene-verify-1.0.0-arm64-v8a.apk',
-        sizeLabel: '45 MB',
-        recommended: true,
-      },
-      {
         id: 'armeabi-v7a',
-        label: 'Older Android phones (32-bit)',
+        label: 'Most compatible (recommended)',
         abi: 'armeabi-v7a',
         url: '/downloads/yene-verify-1.0.0-armeabi-v7a.apk',
         sizeLabel: '39 MB',
+        recommended: true,
+      },
+      {
+        id: 'arm64-v8a',
+        label: 'Modern Android phones (64-bit, faster)',
+        abi: 'arm64-v8a',
+        url: '/downloads/yene-verify-1.0.0-arm64-v8a.apk',
+        sizeLabel: '45 MB',
         recommended: false,
       },
       {
