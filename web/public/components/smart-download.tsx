@@ -114,6 +114,9 @@ export function SmartDownload({
         Recommended for your device: <span className="font-medium text-brand-100/80">{recommended.abi}</span> · {recommended.sizeLabel} · v{version}. Android may ask
         you to allow installs from your browser the first time. If updating, uninstall the old Yene Verify app first (old builds used a different signature).
       </p>
+      <p className="mt-1.5 text-[10px] leading-4 text-brand-100/45">
+        Downloaded file should be about {recommended.sizeLabel}. If you get “problem parsing the package”, delete the downloaded file and download again — the first file was likely incomplete.
+      </p>
 
       <div className="mt-3">
         <button

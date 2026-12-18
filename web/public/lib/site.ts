@@ -1,4 +1,4 @@
-export const site = {
+﻿export const site = {
   name: 'Yene Verify',
   legalName: 'Yene Verify',
   url: 'https://verify.togttrading.com',
@@ -20,7 +20,7 @@ export const site = {
     appStoreUrl: null as string | null,
     earlyAccess: true,
     apk: {
-      url: '/downloads/yene-verify-1.0.0-armeabi-v7a.apk',
+      url: '/downloads/yene-verify-1.0.0-armeabi-v7a.apk?v=2',
       abi: 'armeabi-v7a (most compatible)',
       sizeLabel: '39 MB',
     },
@@ -29,7 +29,7 @@ export const site = {
         id: 'armeabi-v7a',
         label: 'Most compatible (recommended)',
         abi: 'armeabi-v7a',
-        url: '/downloads/yene-verify-1.0.0-armeabi-v7a.apk',
+        url: '/downloads/yene-verify-1.0.0-armeabi-v7a.apk?v=2',
         sizeLabel: '39 MB',
         recommended: true,
       },
@@ -37,7 +37,7 @@ export const site = {
         id: 'arm64-v8a',
         label: 'Modern Android phones (64-bit, faster)',
         abi: 'arm64-v8a',
-        url: '/downloads/yene-verify-1.0.0-arm64-v8a.apk',
+        url: '/downloads/yene-verify-1.0.0-arm64-v8a.apk?v=2',
         sizeLabel: '45 MB',
         recommended: false,
       },
@@ -45,7 +45,7 @@ export const site = {
         id: 'x86_64',
         label: 'Chromebook / emulator (x86_64)',
         abi: 'x86_64',
-        url: '/downloads/yene-verify-1.0.0-x86_64.apk',
+        url: '/downloads/yene-verify-1.0.0-x86_64.apk?v=2',
         sizeLabel: '47 MB',
         recommended: false,
       },
