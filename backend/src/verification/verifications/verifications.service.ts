@@ -128,14 +128,12 @@ export class VerificationsService {
     const requestId = input.requestId ?? input.verificationId;
 
     // ── Stage 0: QR hints (v1.8.4) ──
-    // A scanned payload is a HINT, never a verdict: the adapter still
-    // performs the lookup. When it names a registered bank AND a
-    // reference-shaped value, OCR is skipped entirely.
+    // QR is tried first. OCR/text is also used as fallback when QR routing fails.
     const qr = verification.qrContent
       ? resolveQrHints(verification.qrContent, verification.qrType)
       : null;
 
-    // ── Stage 1: OCR (cached from a prior partial run when present) ──
+    // ── Stage 1: OCR/text (cached/client first; server OCR only when needed) ──
     let ocrText = verification.ocrRawText;
     let ocrSource: 'cached' | 'client' | 'server' | null = ocrText ? 'cached' : null;
     const state: DetectionStageResult = {
@@ -144,106 +142,78 @@ export class VerificationsService {
       referenceNormalized: null,
     };
 
+    const ensureOcrText = async (): Promise<string | null> => {
+      if (ocrText) return ocrText;
+      const clientOcr = usableClientOcr(
+        verification.clientOcrText,
+        verification.clientOcrConfidence?.toNumber(),
+      );
+      if (clientOcr) {
+        ocrText = clientOcr.text;
+        state.ocrConfidence = clientOcr.confidence;
+        ocrSource = 'client';
+        await this.repo.persistOcr(verification.id, clientOcr.text, clientOcr.confidence);
+        return ocrText;
+      }
+      if (verification.receipt) {
+        const bytes = await this.storage.getObject(verification.receipt.storageKey);
+        const ocr = await this.ocr.recognize(bytes, verification.receipt.mimeType);
+        if (!ocr.text) throw new Error('empty result');
+        ocrText = ocr.text;
+        ocrSource = 'server';
+        state.ocrConfidence = ocr.confidence;
+        await this.repo.persistOcr(verification.id, ocrText, ocr.confidence);
+        return ocrText;
+      }
+      return null;
+    };
+
     let adapter: BankAdapter | null = null;
     let detectionConfidence: number | null = null;
+    let qrPrimary = false;
 
     if (qr?.reference && qr.bankCode) {
       try {
         adapter = this.registry.get(qr.bankCode);
         detectionConfidence = 1;
+        qrPrimary = true;
         this.logger.log(
-          `Verification ${verification.id} QR hint type=${qr.contentType} bank=${qr.bankCode} — OCR skipped (request ${requestId})`,
+          `Verification ${verification.id} QR hint type=${qr.contentType} bank=${qr.bankCode} — trying QR first (request ${requestId})`,
         );
       } catch {
-        // No adapter ships for that bank yet: fall back to OCR routing.
         adapter = null;
       }
     }
 
-    if (!ocrText && !adapter) {
-      // On-device OCR (ML Kit) is preferred when it clears the
-      // confidence floor: it already ran on the phone, so skipping the
-      // server provider removes the 14–48 s Tesseract wait.
-      const clientOcr = usableClientOcr(
-        verification.clientOcrText,
-        verification.clientOcrConfidence?.toNumber(),
-      );
-
-      if (clientOcr) {
-        ocrText = clientOcr.text;
-        state.ocrConfidence = clientOcr.confidence;
-        ocrSource = 'client';
-        // Canonicalize immediately so a retry never re-runs anything.
-        await this.repo.persistOcr(verification.id, clientOcr.text, clientOcr.confidence);
-      } else if (verification.receipt) {
-        try {
-          const bytes = await this.storage.getObject(verification.receipt.storageKey);
-          const ocr = await this.ocr.recognize(bytes, verification.receipt.mimeType);
-          ocrText = ocr.text;
-          ocrSource = 'server';
-          state.ocrConfidence = ocr.confidence;
-          if (!ocrText) {
-            throw new Error('empty result');
-          }
-          // Persist early so a later retry never re-runs OCR.
-          await this.repo.persistOcr(verification.id, ocrText, ocr.confidence);
-        } catch (err) {
-          return this.finalize(input, startedAt, {
-            status: 'ERROR',
-            errorCode: 'VERIFICATION_OCR_FAILED',
-            errorMessage: 'Could not extract text from the receipt image.',
-            metadata: { stage: 'ocr', reason: err instanceof Error ? err.message : 'unknown' },
-          });
-        }
-      } else {
-        // Text-only submissions have no image to re-read. A hint below the
-        // confidence floor is not enough to route to a bank adapter.
+    if (!adapter) {
+      try {
+        await ensureOcrText();
+      } catch (err) {
         return this.finalize(input, startedAt, {
           status: 'ERROR',
           errorCode: 'VERIFICATION_OCR_FAILED',
-          errorMessage: 'Text-only submission did not contain usable OCR text.',
-          metadata: { stage: 'ocr', reason: 'no usable client OCR and no receipt image' },
+          errorMessage: 'Could not extract text from the receipt image.',
+          metadata: { stage: 'ocr', reason: err instanceof Error ? err.message : 'unknown' },
+        });
+      }
+      if (!ocrText) {
+        return this.finalize(input, startedAt, {
+          status: 'ERROR',
+          errorCode: 'VERIFICATION_OCR_FAILED',
+          errorMessage: 'Could not read the receipt text clearly enough. Please upload a clearer image.',
+          metadata: { stage: 'ocr', reason: 'client_ocr_unusable', source: 'client' },
         });
       }
     }
 
-    // ── Stage 2: bank detection (QR first, then OCR text) ──
     if (!adapter) {
-      let detection = this.registry.detectBest(ocrText ?? '');
-
-      // On-device OCR is fast, but it can miss the bank's field
-      // signature (a logo-only header, a jumbled column layout).
-      // Before failing the verification, re-read the image with the
-      // server provider and retry detection once.
-      if (!detection && ocrSource === 'client' && verification.receipt) {
-        try {
-          const bytes = await this.storage.getObject(verification.receipt.storageKey);
-          const ocr = await this.ocr.recognize(bytes, verification.receipt.mimeType);
-          if (ocr.text && ocr.text !== ocrText) {
-            ocrText = ocr.text;
-            ocrSource = 'server';
-            state.ocrConfidence = ocr.confidence;
-            await this.repo.persistOcr(verification.id, ocr.text, ocr.confidence);
-            detection = this.registry.detectBest(ocr.text);
-            this.logger.log(
-              `Verification ${verification.id} client OCR missed the bank — server OCR retry ${detection ? `→ ${detection.adapter.bankCode}` : 'also failed'} (request ${requestId})`,
-            );
-          }
-        } catch {
-          // Keep the original OCR text; the detect error below is final.
-        }
-      }
-
+      const detection = this.registry.detectBest(ocrText ?? '');
       if (!detection) {
         return this.finalize(input, startedAt, {
           status: 'ERROR',
-          errorCode: 'VERIFICATION_BANK_NOT_DETECTED',
-          errorMessage: 'Could not identify the bank from the receipt.',
-          metadata: {
-            stage: 'detect',
-            ocrSource,
-            ocrTextLength: ocrText?.length ?? 0,
-          },
+          errorCode: 'BANK_NOT_DETECTED',
+          errorMessage: 'Could not determine which bank issued this receipt.',
+          metadata: { stage: 'detect' },
         });
       }
       adapter = detection.adapter;
@@ -251,134 +221,114 @@ export class VerificationsService {
     }
     state.bankCode = adapter.bankCode as DetectionStageResult['bankCode'];
 
-    // ── Stage 3: reference extraction (QR wins when present) ──
-    const reference = qr?.reference ?? adapter.extractReference(ocrText ?? '');
-    if (!reference) {
-      return this.finalize(input, startedAt, {
-        status: 'ERROR',
-        bankCode: adapter.bankCode as never,
-        errorCode: 'BANK_REFERENCE_NOT_FOUND',
-        errorMessage: 'No transaction reference could be extracted from this receipt.',
-        metadata: { stage: 'extract', detectionConfidence },
-      });
-    }
-    const referenceNormalized = normalizeReference(reference);
-    state.referenceNormalized = referenceNormalized;
-
-    // ── Stage 4: adapter call (supplementary = OCR guesses + merchant config) ──
-    const merchant = await this.prisma.merchant.findUnique({
-      where: { id: input.merchantId },
-      select: { verificationAccounts: true },
-    });
-    const ocrSupplementary = adapter.extractSupplementary?.(ocrText ?? '') ?? {};
-    const configuredSupplementary = buildSupplementaryData(
-      adapter.bankCode,
-      merchant?.verificationAccounts,
-    );
-    const adapterInput: VerifyInput = {
-      reference,
-      referenceNormalized,
-      // Merchant-configured accounts win over OCR-derived guesses;
-      // the QR receipt URL is adapter-routing data, never a guess.
-      supplementary: {
-        ...ocrSupplementary,
-        ...configuredSupplementary,
-        ...(qr?.url ? { qrUrl: qr.url } : {}),
-      },
-      rawOcrText: ocrText ?? '',
-      merchantId: input.merchantId,
-      requestId,
-    };
-
-    this.logger.log(
-      `Verification ${verification.id} → ${adapter.bankCode} ref=${referenceNormalized} (request ${requestId})`,
-    );
-
-    let adapterResult;
-    try {
-      adapterResult = await adapter.verify(adapterInput);
-    } catch (err) {
-      adapterResult = {
-        status: 'ERROR' as const,
-        errorCode: 'BANK_ADAPTER_ERROR',
-        errorMessage: 'The bank adapter failed unexpectedly.',
-        retryable: true,
-        metadata: { stage: 'adapter', reason: err instanceof Error ? err.message : 'unknown' },
+    const attempt = async (
+      attemptAdapter: BankAdapter,
+      attemptReference: string,
+      attemptSource: 'qr' | 'ocr',
+    ): Promise<{ outcome: VerdictOutcome; state: DetectionStageResult }> => {
+      const localState: DetectionStageResult = {
+        ocrConfidence: state.ocrConfidence,
+        bankCode: attemptAdapter.bankCode as DetectionStageResult['bankCode'],
+        referenceNormalized: null,
       };
-    }
+      const referenceNormalized = normalizeReference(attemptReference);
+      localState.referenceNormalized = referenceNormalized;
 
-    // ── Stage 4b: confusable-character recovery (0↔O, 1↔I, 5↔S, 2↔Z) ──
-    // OCR misreads one character and the bank answers "not found" for a
-    // receipt that exists. Before that FAKE becomes final, re-ask the bank
-    // with the plausible spellings; only the bank's VERIFIED answer wins.
-    let effectiveReference = referenceNormalized;
-    const variantRecovery = await recoverWithReferenceVariants({
-      adapter,
-      input: adapterInput,
-      result: adapterResult,
-    });
-    if (variantRecovery.matchedVariant) {
-      adapterResult = variantRecovery.result;
-      effectiveReference = variantRecovery.matchedVariant;
-      state.referenceNormalized = effectiveReference;
+      const merchant = await this.prisma.merchant.findUnique({
+        where: { id: input.merchantId },
+        select: { verificationAccounts: true },
+      });
+      const ocrSupplementary = attemptAdapter.extractSupplementary?.(ocrText ?? '') ?? {};
+      const configuredSupplementary = buildSupplementaryData(
+        attemptAdapter.bankCode,
+        merchant?.verificationAccounts,
+      );
+      const adapterInput: VerifyInput = {
+        reference: attemptReference,
+        referenceNormalized,
+        supplementary: {
+          ...ocrSupplementary,
+          ...configuredSupplementary,
+          ...(qr?.url ? { qrUrl: qr.url } : {}),
+        },
+        rawOcrText: ocrText ?? '',
+        merchantId: input.merchantId,
+        requestId,
+      };
+
       this.logger.log(
-        `Verification ${verification.id} reference variant matched bank=${adapter.bankCode} after ${variantRecovery.triedVariants.length} attempt(s) (request ${requestId})`,
+        `Verification ${verification.id} → ${attemptAdapter.bankCode} ref=${referenceNormalized} source=${attemptSource} (request ${requestId})`,
       );
-    } else if (variantRecovery.triedVariants.length > 0) {
-      adapterResult = variantRecovery.result;
-    }
 
-    // ── Stage 5: duplicate resolution (VERIFIED, real banks only) ──
-    // duplicate_fingerprints.bankCode is a NOT NULL DB enum: TEST_BANK
-    // outcomes (test stubs) can never be recorded, checked for, or hit-
-    // escalated — skipping consistently keeps VERIFIED as their verdict.
-    let duplicate = null;
-    let blockedFingerprint: string | null = null;
-    if (adapterResult.status === 'VERIFIED' && DB_BANK_CODES.has(adapter.bankCode)) {
-      // The bank-confirmed spelling keys the fingerprint: a variant match is
-      // the same receipt as any later scan that reads it correctly.
-      const fingerprint = this.duplicates.computeFingerprint(
-        adapter.bankCode as never,
-        effectiveReference,
-      );
-      const existing = await this.duplicates.check(fingerprint);
-      if (existing?.blockedAt) {
-        // Admin blocklist: skip hit escalation and fail the receipt outright.
-        blockedFingerprint = fingerprint;
-      } else if (existing) {
-        // Escalate the counter for the admin dashboard before finalizing.
-        await this.duplicates.incrementHits(fingerprint);
-        duplicate = existing;
-      } else {
-        await this.duplicates.record(fingerprint, {
-          firstVerificationId: verification.id,
-          firstMerchantId: input.merchantId,
-          bankCode: adapter.bankCode as never,
-          bankReference: effectiveReference,
-        });
+      let adapterResult;
+      try {
+        adapterResult = await attemptAdapter.verify(adapterInput);
+      } catch (err) {
+        adapterResult = {
+          status: 'ERROR' as const,
+          errorCode: 'BANK_ADAPTER_ERROR',
+          errorMessage: 'The bank adapter failed unexpectedly.',
+          retryable: true,
+          metadata: { stage: 'adapter', reason: err instanceof Error ? err.message : 'unknown' },
+        };
       }
-    }
 
-    const outcome: VerdictOutcome = blockedFingerprint
-      ? {
-          status: 'FAKE',
-          bankCode: adapter.bankCode as never,
-          errorCode: 'VERIFICATION_FINGERPRINT_BLOCKED',
-          errorMessage: 'This receipt has been blocked by an administrator.',
-          metadata: { blockedFingerprint: true, fingerprint: blockedFingerprint },
+      let effectiveReference = referenceNormalized;
+      const variantRecovery = await recoverWithReferenceVariants({
+        adapter: attemptAdapter,
+        input: adapterInput,
+        result: adapterResult,
+      });
+      if (variantRecovery.matchedVariant) {
+        adapterResult = variantRecovery.result;
+        effectiveReference = variantRecovery.matchedVariant;
+        localState.referenceNormalized = effectiveReference;
+      } else if (variantRecovery.triedVariants.length > 0) {
+        adapterResult = variantRecovery.result;
+      }
+
+      let duplicate = null;
+      let blockedFingerprint: string | null = null;
+      if (adapterResult.status === 'VERIFIED' && DB_BANK_CODES.has(attemptAdapter.bankCode)) {
+        const fingerprint = this.duplicates.computeFingerprint(
+          attemptAdapter.bankCode as never,
+          effectiveReference,
+        );
+        const existing = await this.duplicates.check(fingerprint);
+        if (existing?.blockedAt) {
+          blockedFingerprint = fingerprint;
+        } else if (existing) {
+          await this.duplicates.incrementHits(fingerprint);
+          duplicate = existing;
+        } else {
+          await this.duplicates.record(fingerprint, {
+            firstVerificationId: verification.id,
+            firstMerchantId: input.merchantId,
+            bankCode: attemptAdapter.bankCode as never,
+            bankReference: effectiveReference,
+          });
         }
-      : resolveVerdict({
-          adapterResult,
-          adapterBankCode: adapter.bankCode as never,
-          duplicate,
-          errorContext: null,
-        });
-    outcome.referenceNormalized = effectiveReference;
-    // Persisted alongside bankCode so the status endpoint shows it.
-    outcome.bankReference ??= effectiveReference;
-    if (qr || ocrSource) {
+      }
+
+      const outcome: VerdictOutcome = blockedFingerprint
+        ? {
+            status: 'FAKE',
+            bankCode: attemptAdapter.bankCode as never,
+            errorCode: 'VERIFICATION_FINGERPRINT_BLOCKED',
+            errorMessage: 'This receipt has been blocked by an administrator.',
+            metadata: { blockedFingerprint: true, fingerprint: blockedFingerprint },
+          }
+        : resolveVerdict({
+            adapterResult,
+            adapterBankCode: attemptAdapter.bankCode as never,
+            duplicate,
+            errorContext: null,
+          });
+      outcome.referenceNormalized = effectiveReference;
+      outcome.bankReference ??= effectiveReference;
       outcome.metadata = {
         ...outcome.metadata,
+        verificationRoute: attemptSource,
         ...(qr
           ? {
               qr: {
@@ -391,6 +341,93 @@ export class VerificationsService {
           : {}),
         ...(ocrSource ? { ocr: { source: ocrSource, confidence: state.ocrConfidence } } : {}),
       };
+      return { outcome, state: localState };
+    };
+
+    let outcome: VerdictOutcome;
+    if (qrPrimary && qr?.reference && adapter) {
+      const qrAttempt = await attempt(adapter, qr.reference, 'qr');
+      outcome = qrAttempt.outcome;
+      state.bankCode = qrAttempt.state.bankCode;
+      state.referenceNormalized = qrAttempt.state.referenceNormalized;
+
+      const qrFailed = outcome.status === 'ERROR' || outcome.status === 'FAKE';
+      if (qrFailed) {
+        try {
+          await ensureOcrText();
+        } catch {
+          // Keep QR outcome when OCR fallback is unavailable.
+        }
+        if (ocrText) {
+          const detection = this.registry.detectBest(ocrText);
+          const ocrAdapter = detection?.adapter ?? null;
+          const ocrReference = ocrAdapter ? ocrAdapter.extractReference(ocrText) : null;
+          const differentRoute =
+            !!ocrAdapter &&
+            !!ocrReference &&
+            (ocrAdapter.bankCode !== adapter.bankCode ||
+              normalizeReference(ocrReference) !== normalizeReference(qr.reference));
+          if (ocrAdapter && ocrReference && differentRoute) {
+            this.logger.warn(
+              `Verification ${verification.id} QR route failed (${outcome.status}); falling back to OCR/text route bank=${ocrAdapter.bankCode} (request ${requestId})`,
+            );
+            const ocrAttempt = await attempt(ocrAdapter, ocrReference, 'ocr');
+            outcome = ocrAttempt.outcome;
+            state.bankCode = ocrAttempt.state.bankCode;
+            state.referenceNormalized = ocrAttempt.state.referenceNormalized;
+            outcome.metadata = {
+              ...outcome.metadata,
+              fallbackFromQr: {
+                qrBank: adapter.bankCode,
+                qrReference: normalizeReference(qr.reference),
+                qrStatus: qrAttempt.outcome.status,
+              },
+            };
+          }
+        }
+      }
+    } else {
+      const ocrTextReady = await ensureOcrText().catch((err) => {
+        throw err;
+      });
+      if (!ocrTextReady) {
+        return this.finalize(input, startedAt, {
+          status: 'ERROR',
+          errorCode: 'VERIFICATION_OCR_FAILED',
+          errorMessage: 'Could not read the receipt text clearly enough. Please upload a clearer image.',
+          metadata: { stage: 'ocr', reason: 'client_ocr_unusable', source: 'client' },
+        });
+      }
+      const detection = this.registry.detectBest(ocrText ?? '');
+      if (!detection) {
+        return this.finalize(input, startedAt, {
+          status: 'ERROR',
+          errorCode: 'BANK_NOT_DETECTED',
+          errorMessage: 'Could not determine which bank issued this receipt.',
+          metadata: { stage: 'detect' },
+        });
+      }
+      adapter = detection.adapter;
+      detectionConfidence = detection.confidence;
+      state.bankCode = adapter.bankCode as DetectionStageResult['bankCode'];
+      const reference = qr?.reference ?? adapter.extractReference(ocrText ?? '');
+      if (!reference) {
+        return this.finalize(input, startedAt, {
+          status: 'ERROR',
+          bankCode: adapter.bankCode as never,
+          errorCode: 'BANK_REFERENCE_NOT_FOUND',
+          errorMessage: 'No transaction reference could be extracted from this receipt.',
+          metadata: { stage: 'extract', detectionConfidence },
+        });
+      }
+      const ocrAttempt = await attempt(adapter, reference, 'ocr');
+      outcome = ocrAttempt.outcome;
+      state.bankCode = ocrAttempt.state.bankCode;
+      state.referenceNormalized = ocrAttempt.state.referenceNormalized;
+    }
+
+    if (detectionConfidence != null) {
+      outcome.metadata = { ...outcome.metadata, detectionConfidence };
     }
 
     return this.finalize(input, startedAt, outcome, state);

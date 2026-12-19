@@ -30,8 +30,12 @@ export class PlanLimitSubMerchantsError extends AppError {
 }
 
 export class InvalidInviteError extends AppError {
-  constructor(details?: Record<string, unknown>) {
-    super(ERROR_CODES.AUTH_INVITE_INVALID, 'This invite is invalid.', 400, details);
+  constructor(messageOrDetails?: string | Record<string, unknown>, details?: Record<string, unknown>) {
+    if (typeof messageOrDetails === 'string') {
+      super(ERROR_CODES.AUTH_INVITE_INVALID, messageOrDetails, 400, details);
+    } else {
+      super(ERROR_CODES.AUTH_INVITE_INVALID, 'This invite is invalid.', 400, messageOrDetails);
+    }
   }
 }
 

@@ -1,4 +1,4 @@
-'use server';
+﻿'use server';
 
 // Server actions for the admin console. Each one posts to the backend with the
 // admin's own token, then redirects back to the page that submitted the form
@@ -124,7 +124,7 @@ export async function adjustUserCredits(formData: FormData): Promise<void> {
   revalidatePath('/users');
   revalidatePath('/reports');
 
-  const summary = `${signed > 0 ? 'Added' : 'Removed'} ${Math.abs(signed)} credit(s) — balance now ${Number(result.data.newBalance).toLocaleString('en-GB')}.`;
+  const summary = `${signed > 0 ? 'Added' : 'Removed'} ${Math.abs(signed)} credit(s) â€” balance now ${Number(result.data.newBalance).toLocaleString('en-GB')}.`;
   redirect(withMessage(returnTo, 'notice', summary));
 }
 
@@ -197,7 +197,7 @@ export async function adjustCredits(formData: FormData): Promise<void> {  const 
   revalidatePath('/credits/adjust');
   revalidatePath(`/users`);
 
-  const summary = `${signed > 0 ? 'Added' : 'Removed'} ${Math.abs(signed)} credit(s) — balance now ${result.data.newBalance}.`;
+  const summary = `${signed > 0 ? 'Added' : 'Removed'} ${Math.abs(signed)} credit(s) â€” balance now ${result.data.newBalance}.`;
   const destination = returnTo.includes('/credits/adjust')
     ? withMessage(
         withMessage(returnTo, 'notice', summary),
@@ -209,7 +209,7 @@ export async function adjustCredits(formData: FormData): Promise<void> {  const 
   redirect(destination);
 }
 
-// ── Phase C: broadcast notifications ────────────────────────────────────────
+// â”€â”€ Phase C: broadcast notifications â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const BROADCAST_TYPES = ['info', 'warning', 'system'] as const;
 
@@ -260,12 +260,12 @@ export async function sendNotification(formData: FormData): Promise<void> {
   const { targetLabel, rowsWritten, recipientCount } = result.data;
   const summary =
     rowsWritten === recipientCount
-      ? `Sent to ${rowsWritten} recipient(s) — ${targetLabel}.`
-      : `Sent to ${rowsWritten} of ${recipientCount} recipient(s) — ${targetLabel}. The rest failed and are logged.`;
+      ? `Sent to ${rowsWritten} recipient(s) â€” ${targetLabel}.`
+      : `Sent to ${rowsWritten} of ${recipientCount} recipient(s) â€” ${targetLabel}. The rest failed and are logged.`;
   redirect(withMessage(returnTo, 'notice', summary));
 }
 
-// ── Phase C: verification review ────────────────────────────────────────────
+// â”€â”€ Phase C: verification review â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export async function reviewVerificationDecision(formData: FormData): Promise<void> {
   const verificationId = String(formData.get('verificationId') ?? '');
@@ -305,9 +305,9 @@ export async function reviewVerificationDecision(formData: FormData): Promise<vo
   );
 }
 
-// ── Phase D: fraud ──────────────────────────────────────────────────────────
+// â”€â”€ Phase D: fraud â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-// ── Public website leads ────────────────────────────────────────────────────
+// â”€â”€ Public website leads â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export async function removeWaitlistLead(formData: FormData): Promise<void> {
   const id = String(formData.get('leadId') ?? '').trim();
@@ -404,7 +404,7 @@ export async function blockReceiptFingerprint(formData: FormData): Promise<void>
       'notice',
       result.data.alreadyBlocked
         ? 'That fingerprint was already blocked.'
-        : 'Fingerprint blocked — future verifications of this receipt will be rejected as FAKE.',
+        : 'Fingerprint blocked â€” future verifications of this receipt will be rejected as FAKE.',
     ),
   );
 }
@@ -429,7 +429,7 @@ export async function updateFeatureFlag(formData: FormData): Promise<void> {
   }
 
   revalidatePath('/settings');
-  redirect(withMessage(returnTo, 'notice', `Saved ${key} — now ${enabled ? 'enabled' : 'disabled'}.`));
+  redirect(withMessage(returnTo, 'notice', `Saved ${key} â€” now ${enabled ? 'enabled' : 'disabled'}.`));
 }
 
 export async function updatePaymentInstructions(formData: FormData): Promise<void> {
@@ -452,7 +452,7 @@ export async function updatePaymentInstructions(formData: FormData): Promise<voi
     withMessage(
       returnTo,
       'notice',
-      'Payment instructions saved — merchants see the new destinations on their next billing session.',
+      'Payment instructions saved â€” merchants see the new destinations on their next billing session.',
     ),
   );
 }
@@ -492,3 +492,35 @@ export async function updateAppVersionPolicy(formData: FormData): Promise<void> 
     ),
   );
 }
+
+
+export async function createAgent(formData: FormData): Promise<void> {
+  const returnTo = safeReturnPath(formData.get('returnTo'), '/agents');
+  const name = String(formData.get('name') ?? '').trim();
+  const code = String(formData.get('code') ?? '').trim().toUpperCase();
+  const phone = String(formData.get('phone') ?? '').trim();
+  const email = String(formData.get('email') ?? '').trim();
+  const notes = String(formData.get('notes') ?? '').trim();
+
+  if (!name || !code) {
+    redirect(withMessage(returnTo, 'error', 'Name and code are required.'));
+  }
+
+  const result = await mutate('/admin/agents', {
+    name,
+    code,
+    phone: phone || undefined,
+    email: email || undefined,
+    notes: notes || undefined,
+    isActive: true,
+  });
+
+  if (!result.ok) {
+    redirect(withMessage(returnTo, 'error', result.message));
+  }
+
+  revalidatePath('/agents');
+  redirect(withMessage(returnTo, 'notice', `Agent ${code} created.`));
+}
+
+

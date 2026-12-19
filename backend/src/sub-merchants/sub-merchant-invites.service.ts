@@ -101,9 +101,10 @@ export class SubMerchantInvitesService {
           select: { id: true, fullName: true, role: true },
         });
     if (!invitee) {
-      throw new InvalidInviteError({
-        reason: email ? 'no_account_for_email' : 'no_account_for_phone',
-      });
+      throw new InvalidInviteError(
+        'This user is not registered on Yene Verify yet. Invite them to download the app first, then try again.',
+        { reason: email ? 'no_account_for_email' : 'no_account_for_phone' },
+      );
     }
     if (invitee.role === 'ADMIN') {
       throw new InvalidInviteError({ reason: 'admin_cannot_be_invited' });

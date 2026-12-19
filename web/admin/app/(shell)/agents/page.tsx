@@ -4,8 +4,11 @@ import type { AgentsResponse } from '@/lib/types';
 import { formatRelative } from '@/lib/format';
 import { Badge, EmptyRow, TABLE_HEAD, TABLE_CELL } from '@/components/ui';
 import { Pagination } from '@/components/pagination';
+import { FlashToast } from '@/components/flash-toast';
+import { createAgent } from '@/lib/actions';
 
 export const metadata = { title: 'Agents' };
+export const dynamic = 'force-dynamic';
 
 export default async function AgentsPage({
   searchParams,
@@ -21,6 +24,7 @@ export default async function AgentsPage({
   if (search) qs.set('search', search);
 
   const result = await loadPageData<AgentsResponse>(`/admin/agents?${qs.toString()}`, '/agents');
+  const returnTo = search ? `/agents?search=${encodeURIComponent(search)}` : '/agents';
 
   return (
     <main className="page">
@@ -31,6 +35,41 @@ export default async function AgentsPage({
             Create agent codes for people who refer users. Users enter the code at registration.
           </p>
         </div>
+      </div>
+
+      <FlashToast notice={searchParams.notice} error={searchParams.error} />
+
+      <div className="mt-5 rounded-2xl border border-line bg-white p-4">
+        <h2 className="text-sm font-semibold text-ink">Add agent</h2>
+        <p className="mt-1 text-xs text-ink-soft">Create a referral code. The code is stored in uppercase and must be unique.</p>
+        <form action={createAgent} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <input type="hidden" name="returnTo" value={returnTo} />
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-ink-soft">Name *</span>
+            <input name="name" required placeholder="Agent name" className="h-9 w-full rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand" />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-ink-soft">Code *</span>
+            <input name="code" required placeholder="e.g. ABEL01" className="h-9 w-full rounded-lg border border-line bg-white px-3 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-brand" />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-ink-soft">Phone</span>
+            <input name="phone" placeholder="+251..." className="h-9 w-full rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand" />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-ink-soft">Email</span>
+            <input name="email" type="email" placeholder="agent@example.com" className="h-9 w-full rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand" />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="mb-1 block text-xs font-medium text-ink-soft">Notes</span>
+            <input name="notes" placeholder="Optional note" className="h-9 w-full rounded-lg border border-line bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand" />
+          </label>
+          <div className="flex items-end">
+            <button type="submit" className="h-9 rounded-lg bg-brand px-4 text-sm font-medium text-white hover:bg-brand-dark transition">
+              Create agent
+            </button>
+          </div>
+        </form>
       </div>
 
       <form method="GET" action="/agents" className="mt-5 flex flex-wrap gap-2">
@@ -88,8 +127,8 @@ export default async function AgentsPage({
                       <td className={TABLE_CELL}>
                         <span className="font-mono text-xs bg-gray-100 px-2 py-0.5 rounded">{a.code}</span>
                       </td>
-                      <td className={TABLE_CELL}>{a.phone || '—'}</td>
-                      <td className={TABLE_CELL}>{a.email || '—'}</td>
+                      <td className={TABLE_CELL}>{a.phone || '-'}</td>
+                      <td className={TABLE_CELL}>{a.email || '-'}</td>
                       <td className={TABLE_CELL}>
                         <Badge tone={a.isActive ? 'green' : 'slate'}>{a.isActive ? 'Yes' : 'No'}</Badge>
                       </td>
@@ -115,11 +154,6 @@ export default async function AgentsPage({
           )}
         </>
       )}
-
-      <div className="mt-6 rounded-2xl border border-line bg-white p-4">
-        <h2 className="text-sm font-semibold text-ink">Create agent (quick)</h2>
-        <p className="text-xs text-ink-soft mt-1">Use the API or add a form later. For now, create via API: POST /api/v1/admin/agents</p>
-      </div>
     </main>
   );
 }
