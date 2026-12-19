@@ -1,5 +1,5 @@
-// ============================================================
-// Yene Verify — NotificationsService (Step 15)
+﻿// ============================================================
+// Yene Verify â€” NotificationsService (Step 15)
 //
 // The SINGLE CHOKE POINT for notification creation. Every code
 // path that wants a user to know something writes through
@@ -12,10 +12,10 @@
 // Contracts:
 //   - push NEVER throws and NEVER blocks the caller
 //   - row-creation failure DOES throw (tx-aware callers rely on
-//     it to invalidate the surrounding transaction — its
+//     it to invalidate the surrounding transaction â€” its
 //     rollback removes the notification with the state change)
 //   - a dead token (FcmTokenInvalidError) revokes that device
-//     once — FCM says it can never succeed again
+//     once â€” FCM says it can never succeed again
 //   - a notification counts as pushed when AT LEAST ONE device
 //     delivered; the row records either pushedAt or pushError
 // ============================================================
@@ -40,7 +40,7 @@ export interface NotifyInput {
   data?: Record<string, unknown>;
   /** Override only for deliberately in-app-only rows (default: PUSH). */
   channel?: NotificationChannel;
-  /** Participate in the caller's transaction for ROW CREATION only —
+  /** Participate in the caller's transaction for ROW CREATION only â€”
    *  the push always runs after creation, fire-and-forget (its
    *  bookkeeping updates simply queue behind the transaction's row
    *  lock and land after commit). */
@@ -76,8 +76,10 @@ export class NotificationsService {
     @Inject(FCM_PROVIDER) private readonly fcmProvider: FcmProvider,
   ) {}
 
-  // ── Creation ──────────────────────────────────────────────────────────
+  // â”€â”€ Creation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   async notify(input: NotifyInput): Promise<NotifyResult> {
+    // Verification result notifications are in-app only (no push).
+    const shouldPush = input.type !== 'VERIFICATION_RESULT';
     const row = await this.repo.create(
       {
         userId: input.userId,
@@ -94,12 +96,13 @@ export class NotificationsService {
       `notification.created userId=${input.userId} merchantId=${input.merchantId ?? '-'} type=${input.type}`,
     );
 
-    if (((input.channel ?? 'PUSH') as NotificationChannel) !== 'PUSH') {
+    if (!shouldPush) {
+      await this.repo.markPushError(row.id, 'in_app_only').catch(() => undefined);
       return { notificationId: row.id, row };
     }
 
     // Fire-and-forget from creation. Nothing here can delay or fail
-    // the caller — every rejection inside is caught and logged.
+    // the caller â€” every rejection inside is caught and logged.
     void this.pushToUserDevices(row, input.userId).catch((err: unknown) => {
       this.logger.error(
         `notification.fanout.unexpected notificationId=${row.id} error=${err instanceof Error ? err.message : String(err)}`,
@@ -167,7 +170,7 @@ export class NotificationsService {
     }
   }
 
-  // ── In-app inbox queries ─────────────────────────────────────────────
+  // â”€â”€ In-app inbox queries â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   list(
     userId: string,
     query: {
@@ -198,7 +201,7 @@ export class NotificationsService {
     return this.repo.markAllRead(userId);
   }
 
-  // ── Push fan-out ─────────────────────────────────────────────────────
+  // â”€â”€ Push fan-out â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   private async pushToUserDevices(row: NotificationRow, userId: string): Promise<void> {
     const devices = await this.repo.findPushTargets(userId);
     if (devices.length === 0) {
@@ -263,7 +266,7 @@ export class NotificationsService {
   }
 }
 
-/** FCM data payloads accept strings only — flatten safely. */
+/** FCM data payloads accept strings only â€” flatten safely. */
 function stringifyData(data: Record<string, unknown> | null): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(data ?? {})) {
@@ -272,3 +275,6 @@ function stringifyData(data: Record<string, unknown> | null): Record<string, str
   }
   return out;
 }
+
+
+

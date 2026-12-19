@@ -77,6 +77,18 @@ class SubMerchantsApi {
     });
   }
 
+  Future<ApiResult<void>> acceptInvite(String inviteId) {
+    return _guard(() async {
+      await _dio.post<Map<String, dynamic>>('/sub-merchants/invites/$inviteId/accept');
+    });
+  }
+
+  Future<ApiResult<void>> declineInvite(String inviteId) {
+    return _guard(() async {
+      await _dio.post<Map<String, dynamic>>('/sub-merchants/invites/$inviteId/decline');
+    });
+  }
+
   Future<ApiResult<T>> _guard<T>(Future<T> Function() call) async {
     try {
       return Success(await call());

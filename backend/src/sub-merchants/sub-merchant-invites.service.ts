@@ -267,9 +267,29 @@ export class SubMerchantInvitesService {
     userAgent?: string,
   ): Promise<{ subMerchantId: string; merchantId: string }> {
     const claims = this.verifyInviteToken(token);
+    return this.acceptInviteByIdInternal(userId, claims.sub, ip, userAgent);
+  }
 
+  /**
+   * Accept an invite by id (authenticated invitee). No SMS/code needed.
+   */
+  async acceptInviteById(
+    userId: string,
+    inviteId: string,
+    ip?: string,
+    userAgent?: string,
+  ): Promise<{ subMerchantId: string; merchantId: string }> {
+    return this.acceptInviteByIdInternal(userId, inviteId, ip, userAgent);
+  }
+
+  private async acceptInviteByIdInternal(
+    userId: string,
+    inviteId: string,
+    ip?: string,
+    userAgent?: string,
+  ): Promise<{ subMerchantId: string; merchantId: string }> {
     const sub = await this.prisma.subMerchant.findFirst({
-      where: { id: claims.sub, deletedAt: null },
+      where: { id: inviteId, deletedAt: null },
       include: { user: { select: { id: true, phone: true, fullName: true } } },
     });
     if (!sub) {
@@ -281,7 +301,7 @@ export class SubMerchantInvitesService {
     if (sub.status !== 'INVITED') {
       throw new InvalidInviteError();
     }
-    // The invite window: 15-minute token, but also expire stale rows.
+    // Expire stale invite rows.
     if (sub.invitedAt && Date.now() - sub.invitedAt.getTime() > 7 * 24 * 60 * 60 * 1000) {
       await this.prisma.subMerchant.update({ where: { id: sub.id }, data: { status: 'REMOVED' } });
       throw new InviteExpiredError();
@@ -295,7 +315,7 @@ export class SubMerchantInvitesService {
       );
     }
 
-    const merchantId = claims.mid;
+    const merchantId = sub.merchantId;
 
     const merchant = await this.prisma.merchant.findUnique({
       where: { id: merchantId },
@@ -354,8 +374,6 @@ export class SubMerchantInvitesService {
   /**
    * Decline an invite (token-only; possession of the token authorizes).
    * Idempotent: declining twice returns success.
-   * Marks the row REMOVED, audits, and writes a SUB_MERCHANT_DECLINED
-   * notification for the merchant owner.
    */
   async declineInvite(
     token: string,
@@ -363,20 +381,43 @@ export class SubMerchantInvitesService {
     userAgent?: string,
   ): Promise<{ declined: boolean }> {
     const claims = this.verifyInviteToken(token);
+    return this.declineInviteByIdInternal(claims.sub, undefined, ip, userAgent);
+  }
 
+  /**
+   * Decline an invite by id (authenticated invitee). No SMS/code needed.
+   */
+  async declineInviteById(
+    userId: string,
+    inviteId: string,
+    ip?: string,
+    userAgent?: string,
+  ): Promise<{ declined: boolean }> {
+    return this.declineInviteByIdInternal(inviteId, userId, ip, userAgent);
+  }
+
+  private async declineInviteByIdInternal(
+    inviteId: string,
+    userId: string | undefined,
+    ip?: string,
+    userAgent?: string,
+  ): Promise<{ declined: boolean }> {
     const sub = await this.prisma.subMerchant.findFirst({
-      where: { id: claims.sub },
+      where: { id: inviteId },
       select: {
         id: true,
         status: true,
         merchantId: true,
+        userId: true,
         user: { select: { fullName: true, phone: true } },
       },
     });
-    // Idempotent: a valid token whose invite row is already gone
-    // (declined/revoked/removed) is treated as declined.
+    // Idempotent: a valid invite row is already gone
     if (!sub) {
       return { declined: true };
+    }
+    if (userId && sub.userId !== userId) {
+      throw new InvalidInviteError('This invite was sent to a different Yene Verify account. Please sign in with the invited account.', { reason: 'account_mismatch' });
     }
     if (sub.status === 'ACTIVE') {
       throw new InviteConsumedError();
@@ -393,7 +434,6 @@ export class SubMerchantInvitesService {
     await this.prisma.$transaction(async (tx) => {
       await tx.subMerchant.delete({ where: { id: sub.id } });
       if (merchant) {
-        // Same transaction rule as the joined row above.
         await this.notifications.notify({
           userId: merchant.ownerUserId,
           merchantId: sub.merchantId,
@@ -401,7 +441,6 @@ export class SubMerchantInvitesService {
           title: 'Invite declined',
           body: `${this.maskPhone(sub.user.phone)} declined your invite.`,
           data: { subMerchantId: sub.id, phoneMasked: this.maskPhone(sub.user.phone) },
-          // Same transaction rule as the joined row above.
           tx,
         });
       }

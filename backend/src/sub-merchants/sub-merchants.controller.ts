@@ -182,6 +182,22 @@ export class SubMerchantsController {
     return this.invitesService.acceptInvite(user.id, dto.token, ip, req.headers['user-agent']);
   }
 
+  // Authenticated invitee accepts by invite ID from in-app notification (no code/SMS).
+  @SkipOnboarding()
+  @SkipTenant()
+  @Post('invites/:id/accept')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Accept a sub-merchant invite by id (authenticated invitee)' })
+  async acceptById(
+    @CurrentUser() user: AuthedUser,
+    @Param('id') inviteId: string,
+    @Ip() ip: string,
+    @Req() req: Request,
+  ) {
+    return this.invitesService.acceptInviteById(user.id, inviteId, ip, req.headers['user-agent']);
+  }
+
   @Public()
   @SkipOnboarding()
   @SkipTenant()
@@ -197,6 +213,22 @@ export class SubMerchantsController {
     @Req() req: Request,
   ) {
     return this.invitesService.declineInvite(dto.token, ip, req.headers['user-agent']);
+  }
+
+  // Authenticated invitee declines by invite ID from in-app notification (no code/SMS).
+  @SkipOnboarding()
+  @SkipTenant()
+  @Post('invites/:id/decline')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Decline a sub-merchant invite by id (authenticated invitee)' })
+  async declineById(
+    @CurrentUser() user: AuthedUser,
+    @Param('id') inviteId: string,
+    @Ip() ip: string,
+    @Req() req: Request,
+  ) {
+    return this.invitesService.declineInviteById(user.id, inviteId, ip, req.headers['user-agent']);
   }
 
   // ── helpers ─────────────────────────────────────────────────────────────

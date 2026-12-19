@@ -115,7 +115,7 @@ class _InviteSubMerchantScreenState
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              l10n.teamInviteAcceptHint,
+              'They will get an in-app notification to accept or decline. No SMS code needed.',
               textAlign: TextAlign.center,
               style: AppTypography.bodySmall.copyWith(
                 color: context.colors.textSecondary,
@@ -136,7 +136,7 @@ class _InviteSubMerchantScreenState
                   );
                 },
                 icon: const Icon(Icons.link_rounded, size: 18),
-                label: Text(l10n.teamShareInviteLink),
+                label: const Text('Copy invite link (optional)'),
               ),
             ],
             const SizedBox(height: AppSpacing.lg),

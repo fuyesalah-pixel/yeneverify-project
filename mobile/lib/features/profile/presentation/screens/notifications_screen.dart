@@ -9,6 +9,7 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/network/api_result.dart';
 import '../../../dashboard/data/notifications_api.dart';
 import '../../../dashboard/presentation/providers/dashboard_provider.dart';
+import '../../../sub_merchants/data/sub_merchants_api.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -68,6 +69,23 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     ref.invalidate(dashboardProvider);
   }
 
+  Future<void> _respondInvite(Map<String, dynamic> item, {required bool accept}) async {
+    final data = (item['data'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
+    final inviteId = data['subMerchantId'] as String?;
+    if (inviteId == null || inviteId.isEmpty) return;
+    final api = ref.read(subMerchantsApiProvider);
+    final res = accept ? await api.acceptInvite(inviteId) : await api.declineInvite(inviteId);
+    if (!mounted) return;
+    switch (res) {
+      case Success():
+        await _markRead(item);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(accept ? 'Invitation accepted.' : 'Invitation declined.')));
+      case Failure(:final error):
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message.isNotEmpty ? error.message : 'Action failed. Please try again.')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -114,6 +132,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   itemBuilder: (context, index) {
                     final item = _items[index];
                     final unread = item['readAt'] == null;
+                    final type = item['type']?.toString();
+                    final isInvite = type == 'SUB_MERCHANT_INVITED' && unread;
                     return ListTile(
                       title: Text(item['title'] ?? '',
                           style: AppTypography.bodyMedium.copyWith(
@@ -129,6 +149,21 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                               style: AppTypography.bodySmall.copyWith(
                                 color: colors.textSecondary,
                               )),
+                          if (isInvite) ...[
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                TextButton(
+                                  onPressed: () => _respondInvite(item, accept: true),
+                                  child: const Text('Accept'),
+                                ),
+                                TextButton(
+                                  onPressed: () => _respondInvite(item, accept: false),
+                                  child: const Text('Decline'),
+                                ),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: 4),
                           Text(item['createdAt'] ?? '',
                               style: AppTypography.labelSmall.copyWith(
@@ -142,11 +177,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         color:
                             unread ? colors.primaryAction : colors.textDisabled,
                       ),
-                      trailing: unread
+                      trailing: unread && !isInvite
                           ? Icon(Icons.mark_email_read_outlined,
                               size: 20, color: colors.textSecondary)
                           : null,
-                      onTap: unread ? () => _markRead(item) : null,
+                      onTap: unread && !isInvite ? () => _markRead(item) : null,
                     );
                   },
                 ),
