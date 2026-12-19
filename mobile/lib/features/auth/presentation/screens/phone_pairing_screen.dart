@@ -1,11 +1,10 @@
-// Optional profile completion screen — shown only as a fallback when
-// auto-onboarding a new Google user needs manual input (e.g. conflict).
-// Collects an optional phone + name, then calls POST /auth/google/onboard.
+// Optional profile completion screen - shown only as a fallback when
+// auto-onboarding a new Google user needs manual input.
+// Collects optional name/phone, then calls POST /auth/google/onboard.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:yene_verify/l10n/app_localizations.dart';
 
-import '../../../../core/network/api_error.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -28,6 +27,14 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _prefilledName = false;
   bool _cameFromAgent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(googleAuthProvider.notifier).clearError();
+    });
+  }
 
   @override
   void dispose() {
@@ -102,7 +109,6 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
                       hint: l10n.phoneHint,
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
-                      errorText: googleAuth.error?.userFacingMessage(l10n),
                       validator: (v) {
                         final value = (v ?? '').trim();
                         if (value.isEmpty) return null; // optional
@@ -111,6 +117,11 @@ class _PhonePairingScreenState extends ConsumerState<PhonePairingScreen> {
                         }
                         return null;
                       },
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Optional. You can add or change this later in settings.',
+                      style: AppTypography.bodySmall.copyWith(color: colors.textSecondary),
                     ),
                     const SizedBox(height: AppSpacing.lg),
                     CheckboxListTile(

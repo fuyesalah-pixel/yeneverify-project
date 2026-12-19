@@ -524,3 +524,46 @@ export async function createAgent(formData: FormData): Promise<void> {
 }
 
 
+
+export async function updateAgent(formData: FormData): Promise<void> {
+  const agentId = String(formData.get('agentId') ?? '').trim();
+  const returnTo = safeReturnPath(formData.get('returnTo'), '/agents');
+  const name = String(formData.get('name') ?? '').trim();
+  const code = String(formData.get('code') ?? '').trim().toUpperCase();
+  const phone = String(formData.get('phone') ?? '').trim();
+  const email = String(formData.get('email') ?? '').trim();
+  const notes = String(formData.get('notes') ?? '').trim();
+  const isActiveRaw = String(formData.get('isActive') ?? '').trim();
+
+  if (!agentId) redirect(withMessage(returnTo, 'error', 'Missing agent id.'));
+  if (!name || !code) redirect(withMessage(returnTo, 'error', 'Name and code are required.'));
+
+  const payload: Record<string, unknown> = {
+    name,
+    code,
+    phone: phone || null,
+    email: email || null,
+    notes: notes || null,
+  };
+  if (isActiveRaw === 'true') payload.isActive = true;
+  if (isActiveRaw === 'false') payload.isActive = false;
+
+  const result = await mutate(`/admin/agents/${agentId}`, payload, 'PATCH');
+  if (!result.ok) redirect(withMessage(returnTo, 'error', result.message));
+
+  revalidatePath('/agents');
+  redirect(withMessage(returnTo, 'notice', `Agent ${code} updated.`));
+}
+
+export async function toggleAgentActive(formData: FormData): Promise<void> {
+  const agentId = String(formData.get('agentId') ?? '').trim();
+  const returnTo = safeReturnPath(formData.get('returnTo'), '/agents');
+  const next = String(formData.get('next') ?? '').trim();
+  if (!agentId || (next !== 'true' && next !== 'false')) {
+    redirect(withMessage(returnTo, 'error', 'Invalid agent action.'));
+  }
+  const result = await mutate(`/admin/agents/${agentId}`, { isActive: next === 'true' }, 'PATCH');
+  if (!result.ok) redirect(withMessage(returnTo, 'error', result.message));
+  revalidatePath('/agents');
+  redirect(withMessage(returnTo, 'notice', next === 'true' ? 'Agent activated.' : 'Agent deactivated.'));
+}

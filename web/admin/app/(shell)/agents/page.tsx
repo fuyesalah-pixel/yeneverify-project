@@ -6,6 +6,7 @@ import { Badge, EmptyRow, TABLE_HEAD, TABLE_CELL } from '@/components/ui';
 import { Pagination } from '@/components/pagination';
 import { FlashToast } from '@/components/flash-toast';
 import { createAgent } from '@/lib/actions';
+import { AgentActions } from '@/components/agent-actions';
 
 export const metadata = { title: 'Agents' };
 export const dynamic = 'force-dynamic';
@@ -112,11 +113,12 @@ export default async function AgentsPage({
                   <th className={TABLE_HEAD}>Active</th>
                   <th className={TABLE_HEAD}>Referred</th>
                   <th className={TABLE_HEAD}>Created</th>
+                  <th className={TABLE_HEAD}>Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
                 {result.data.items.length === 0 ? (
-                  <EmptyRow colSpan={7}>No agents found.</EmptyRow>
+                  <EmptyRow colSpan={8}>No agents found.</EmptyRow>
                 ) : (
                   result.data.items.map((a) => (
                     <tr key={a.id} className="hover:bg-brand-mist/40">
@@ -134,6 +136,9 @@ export default async function AgentsPage({
                       </td>
                       <td className={TABLE_CELL}>{a.referredCount}</td>
                       <td className={TABLE_CELL}>{formatRelative(a.createdAt)}</td>
+                      <td className={TABLE_CELL}>
+                        <AgentActions agent={a} returnTo={returnTo} />
+                      </td>
                     </tr>
                   ))
                 )}

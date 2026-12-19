@@ -169,12 +169,12 @@ class GoogleAuthNotifier extends Notifier<GoogleAuthState> {
               await _completeAuth(onboardResult.data, skipPin: true);
               return account;
             case Failure<AuthResponse>():
-              // Fall back to the optional pairing screen so the user can
-              // retry or provide a phone/name manually if needed.
+              // Fallback to optional profile completion screen (no scary error;
+              // auto-onboard may fail for recoverable reasons like missing name).
               state = state.copyWith(
                 status: GoogleAuthStatus.pairingPhone,
                 requiresPairing: true,
-                error: onboardResult.error,
+                clearError: true,
               );
               return account;
           }

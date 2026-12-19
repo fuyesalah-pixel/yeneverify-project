@@ -184,7 +184,10 @@ export class SubMerchantInvitesService {
   /**
    * Resend an invite: rotate the token and extend its window.
    */
-  async resendInvite(merchantId: string, inviteId: string): Promise<{ smsSent: boolean }> {
+  async resendInvite(
+    merchantId: string,
+    inviteId: string,
+  ): Promise<{ smsSent: boolean; inviteToken: string; inviteUrl: string; expiresAt: Date }> {
     const sub = await this.prisma.subMerchant.findFirst({
       where: { id: inviteId, merchantId, deletedAt: null },
       select: { id: true, status: true, invitedAt: true },
@@ -208,6 +211,9 @@ export class SubMerchantInvitesService {
       data: { invitedAt: new Date() },
     });
 
+    const inviteToken = this.signInviteToken(sub.id, merchantId);
+    const inviteUrl = `${this.config.app.url}/invite/${inviteToken}`;
+
     this.audit.log({
       actorType: 'USER',
       action: 'sub_merchant.invite_resent',
@@ -216,7 +222,7 @@ export class SubMerchantInvitesService {
       metadata: { merchantId },
     });
 
-    return { smsSent: true };
+    return { smsSent: false, inviteToken, inviteUrl, expiresAt: this.inviteExpiry() };
   }
 
   /**
@@ -283,7 +289,10 @@ export class SubMerchantInvitesService {
 
     // Authenticated caller must be the invited account.
     if (sub.userId !== userId) {
-      throw new InvalidInviteError({ reason: 'phone_mismatch' });
+      throw new InvalidInviteError(
+        'This invite was sent to a different Yene Verify account. Please sign in with the invited account.',
+        { reason: 'account_mismatch' },
+      );
     }
 
     const merchantId = claims.mid;
