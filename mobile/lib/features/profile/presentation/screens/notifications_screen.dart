@@ -82,7 +82,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(accept ? 'Invitation accepted.' : 'Invitation declined.')));
       case Failure(:final error):
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message.isNotEmpty ? error.message : 'Action failed. Please try again.')));
+        final msg = (error.message ?? '').trim();
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg.isNotEmpty ? msg : 'Action failed. Please try again.')));
     }
   }
 
