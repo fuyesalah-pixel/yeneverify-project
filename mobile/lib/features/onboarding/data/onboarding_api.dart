@@ -41,6 +41,24 @@ class OnboardingApi {
     );
   }
 
+  /// POST /sub-merchants/invites/:id/accept - authenticated, no SMS code.
+  Future<ApiResult<AcceptInviteResponse>> acceptInviteById(String inviteId) {
+    return _post<AcceptInviteResponse>(
+      '/sub-merchants/invites/$inviteId/accept',
+      data: const <String, dynamic>{},
+      fromJson: AcceptInviteResponse.fromJson,
+    );
+  }
+
+  /// POST /sub-merchants/invites/:id/decline - authenticated, no SMS code.
+  Future<ApiResult<bool>> declineInviteById(String inviteId) {
+    return _post<bool>(
+      '/sub-merchants/invites/$inviteId/decline',
+      data: const <String, dynamic>{},
+      fromJson: (json) => json['declined'] as bool? ?? true,
+    );
+  }
+
   Future<ApiResult<T>> _post<T>(
     String path, {
     required T Function(Map<String, dynamic>) fromJson,

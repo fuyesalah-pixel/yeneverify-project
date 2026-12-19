@@ -56,28 +56,27 @@ class InviteNotifier extends AutoDisposeAsyncNotifier<InviteState> {
   }
 
   /// Returns null on success, the typed error otherwise.
-  Future<ApiError?> accept() async {
+  Future<ApiError?> accept(String inviteId) async {
     final current = _current;
     if (current == null || current.isBusy) return null;
 
-    final token = current.inviteToken.trim();
-    if (token.isEmpty) {
+    final id = inviteId.trim();
+    if (id.isEmpty) {
       const error = ApiError(
         code: 'AUTH_INVITE_INVALID',
-        message: 'Enter the invite code from your SMS.',
+        message: 'Invite not found. Please refresh and try again.',
       );
       _update(current.copyWith(error: error));
       return error;
     }
 
     _update(current.copyWith(
-      inviteToken: token,
       isAccepting: true,
       clearError: true,
     ));
 
     final result =
-        await ref.read(onboardingRepositoryProvider).acceptInvite(token);
+        await ref.read(onboardingRepositoryProvider).acceptInviteById(id);
     final latest = _current ?? current;
 
     switch (result) {
@@ -91,28 +90,27 @@ class InviteNotifier extends AutoDisposeAsyncNotifier<InviteState> {
   }
 
   /// Returns null on success, the typed error otherwise.
-  Future<ApiError?> decline() async {
+  Future<ApiError?> decline(String inviteId) async {
     final current = _current;
     if (current == null || current.isBusy) return null;
 
-    final token = current.inviteToken.trim();
-    if (token.isEmpty) {
+    final id = inviteId.trim();
+    if (id.isEmpty) {
       const error = ApiError(
         code: 'AUTH_INVITE_INVALID',
-        message: 'Enter the invite code from your SMS.',
+        message: 'Invite not found. Please refresh and try again.',
       );
       _update(current.copyWith(error: error));
       return error;
     }
 
     _update(current.copyWith(
-      inviteToken: token,
       isDeclining: true,
       clearError: true,
     ));
 
     final result =
-        await ref.read(onboardingRepositoryProvider).declineInvite(token);
+        await ref.read(onboardingRepositoryProvider).declineInviteById(id);
     final latest = _current ?? current;
 
     switch (result) {

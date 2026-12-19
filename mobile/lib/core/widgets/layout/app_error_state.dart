@@ -4,38 +4,15 @@ import '../../theme/app_spacing.dart';
 import '../../theme/app_typography.dart';
 import '../buttons/app_button.dart';
 
-/// # AppErrorState
-///
-/// Full-screen or inline error state with icon, human-readable message,
-/// and a single retry CTA.
-///
-/// ## Design rules
-/// - Never show raw error messages, stack traces, or server codes to the user.
-/// - Always provide a retry action where applicable.
-/// - Use [AppColors.error] only for the icon — not the entire background.
-///
-/// ## When to use
-/// - Network failures loading a list or screen.
-/// - Bank adapter returning [VerificationStatus.error].
-/// - Unexpected app errors (caught by error boundary).
-///
-/// ## When NOT to use
-/// - Form validation errors — use [AppTextField] `errorText` for those.
-/// - Toast-level errors — use [AppSnackbar].
-///
-/// ## Example
-/// ```dart
-/// AppErrorState(
-///   message: context.l10n.networkError,
-///   onRetry: () => ref.refresh(transactionsProvider),
-/// )
-/// ```
-class AppErrorState extends StatelessWidget {
+/// Full-screen or inline error state with icon, message, and retry CTA.
+/// Supports async retry so the button shows loading and actually re-runs.
+class AppErrorState extends StatefulWidget {
   const AppErrorState({
     super.key,
     required this.message,
     this.retryLabel,
     this.onRetry,
+    this.onRetryAsync,
     this.compact = false,
     this.icon,
   });
@@ -43,15 +20,37 @@ class AppErrorState extends StatelessWidget {
   final String message;
   final String? retryLabel;
   final VoidCallback? onRetry;
+  final Future<void> Function()? onRetryAsync;
   final bool compact;
-
-  /// Override the icon. Defaults to a warning triangle.
   final IconData? icon;
+
+  @override
+  State<AppErrorState> createState() => _AppErrorStateState();
+}
+
+class _AppErrorStateState extends State<AppErrorState> {
+  bool _retrying = false;
+
+  Future<void> _handleRetry() async {
+    if (_retrying) return;
+    final asyncFn = widget.onRetryAsync;
+    if (asyncFn != null) {
+      setState(() => _retrying = true);
+      try {
+        await asyncFn();
+      } finally {
+        if (mounted) setState(() => _retrying = false);
+      }
+      return;
+    }
+    widget.onRetry?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final vPad = compact ? AppSpacing.xxl : AppSpacing.giant;
+    final vPad = widget.compact ? AppSpacing.xxl : AppSpacing.giant;
+    final canRetry = widget.onRetry != null || widget.onRetryAsync != null;
 
     return Center(
       child: Padding(
@@ -70,24 +69,25 @@ class AppErrorState extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                icon ?? Icons.warning_amber_rounded,
+                widget.icon ?? Icons.warning_amber_rounded,
                 size: 36,
                 color: colors.error,
               ),
             ),
-            SizedBox(height: compact ? AppSpacing.lg : AppSpacing.xl),
+            SizedBox(height: widget.compact ? AppSpacing.lg : AppSpacing.xl),
             Text(
-              message,
+              widget.message,
               style: AppTypography.bodyLarge.copyWith(
                 color: colors.textPrimary,
               ),
               textAlign: TextAlign.center,
             ),
-            if (onRetry != null) ...[
-              SizedBox(height: compact ? AppSpacing.lg : AppSpacing.xxl),
+            if (canRetry) ...[
+              SizedBox(height: widget.compact ? AppSpacing.lg : AppSpacing.xxl),
               AppButton(
-                label: retryLabel ?? 'Try again',
-                onPressed: onRetry,
+                label: widget.retryLabel ?? 'Try again',
+                onPressed: _retrying ? null : _handleRetry,
+                isLoading: _retrying,
                 variant: AppButtonVariant.secondary,
                 size: AppButtonSize.md,
               ),

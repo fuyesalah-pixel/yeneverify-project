@@ -143,3 +143,10 @@ backend/src/ocr/providers/mock-fixtures.json
 
 # Phone test screenshots (artifacts)
 .phone-shot*.png
+
+# Android release signing
+mobile/android/key.properties
+mobile/android/app/*.jks
+mobile/android/keystore/
+*.jks
+

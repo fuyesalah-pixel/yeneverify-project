@@ -19,6 +19,10 @@ abstract interface class OnboardingRepository {
   Future<ApiResult<AcceptInviteResponse>> acceptInvite(String token);
 
   Future<ApiResult<bool>> declineInvite(String token);
+
+  Future<ApiResult<AcceptInviteResponse>> acceptInviteById(String inviteId);
+
+  Future<ApiResult<bool>> declineInviteById(String inviteId);
 }
 
 class HttpOnboardingRepository implements OnboardingRepository {
@@ -56,6 +60,24 @@ class HttpOnboardingRepository implements OnboardingRepository {
     if (result is Success<bool>) {
       // Declining deletes the INVITED row; for a MERCHANT account this
       // re-exposes the merchant-profile step.
+      await _ref.read(authProvider.notifier).refreshOnboardingStatus();
+    }
+    return result;
+  }
+
+  @override
+  Future<ApiResult<AcceptInviteResponse>> acceptInviteById(String inviteId) async {
+    final result = await _api.acceptInviteById(inviteId);
+    if (result is Success<AcceptInviteResponse>) {
+      await _ref.read(authProvider.notifier).refreshOnboardingStatus();
+    }
+    return result;
+  }
+
+  @override
+  Future<ApiResult<bool>> declineInviteById(String inviteId) async {
+    final result = await _api.declineInviteById(inviteId);
+    if (result is Success<bool>) {
       await _ref.read(authProvider.notifier).refreshOnboardingStatus();
     }
     return result;

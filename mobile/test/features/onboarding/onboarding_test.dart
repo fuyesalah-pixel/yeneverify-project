@@ -95,6 +95,21 @@ class _FakeOnboardingRepository implements OnboardingRepository {
     onDecline?.call();
     return const Success(true);
   }
+
+  @override
+  Future<ApiResult<AcceptInviteResponse>> acceptInviteById(String inviteId) async {
+    acceptedToken = inviteId;
+    return const Success(
+      AcceptInviteResponse(subMerchantId: 'sub-1', merchantId: 'm-1'),
+    );
+  }
+
+  @override
+  Future<ApiResult<bool>> declineInviteById(String inviteId) async {
+    declinedToken = inviteId;
+    onDecline?.call();
+    return const Success(true);
+  }
 }
 
 class _FakeCheckoutNotifier extends CheckoutNotifier {

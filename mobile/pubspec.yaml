@@ -1,12 +1,12 @@
-name: yene_verify
+﻿name: yene_verify
 description: Verify any Ethiopian bank payment. In seconds.
 publish_to: none
-version: 1.0.0+1
+version: 1.0.1+2
 
 dependency_overrides:
   # Downgraded so the iOS/macOS implementation stays pre-objective_c: the
   # 2.6 native-asset hook fails on this machine (Dart SDK path contains
-  # spaces — "flutter sdk", "hp 840 g8") and breaks ALL builds/tests.
+  # spaces â€” "flutter sdk", "hp 840 g8") and breaks ALL builds/tests.
   # TODO(baglog#29): remove when hook runs don't trigger on Windows hosts.
   path_provider_foundation: 2.4.1
 
@@ -140,3 +140,4 @@ flutter:
         # Android's system Noto Sans Ethiopic covers bold fallback.
         - asset: assets/fonts/NotoSansEthiopic.ttf
           weight: 400
+

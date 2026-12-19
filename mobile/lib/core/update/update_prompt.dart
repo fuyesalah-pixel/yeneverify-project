@@ -1,7 +1,29 @@
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../env/app_env.dart';
 import 'app_update_service.dart';
+
+/// Returns an ABI-compatible APK URL so updates install directly (no Play
+/// Store, no manual ABI pick). Falls back to the configured URL for iOS/web.
+Future<String> resolvedUpdateUrl(String configuredUrl) async {
+  final url = configuredUrl.trim();
+  if (url.isEmpty) return '${AppEnv.apiBaseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '')}/download';
+  if (!Uri.tryParse(url)!.hasScheme) return url;
+  try {
+    final info = await DeviceInfoPlugin().androidInfo;
+    final abis = info.supportedAbis.map((a) => a.toLowerCase()).toList();
+    final apk = abis.contains('arm64-v8a')
+        ? 'yene-verify-1.0.0-arm64-v8a.apk'
+        : (abis.contains('armeabi-v7a') ? 'yene-verify-1.0.0-armeabi-v7a.apk' : 'yene-verify-1.0.0-x86_64.apk');
+    final uri = Uri.parse(url);
+    final origin = '${uri.scheme}://${uri.authority}';
+    return '$origin/downloads/$apk?v=4';
+  } catch (_) {
+    return url;
+  }
+}
 
 /// Shows the appropriate update prompt. Returns when the dialog is dismissed
 /// (only possible for non-force updates).
@@ -85,22 +107,7 @@ class _UpdateDialog extends StatelessWidget {
             ),
           FilledButton(
             onPressed: () async {
-              final url = policy.updateUrl.trim();
-              if (url.isEmpty) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Please update Yene Verify from your app store.',
-                      ),
-                    ),
-                  );
-                }
-                if (!isForce && context.mounted) {
-                  Navigator.of(context).pop();
-                }
-                return;
-              }
+              final url = await resolvedUpdateUrl(policy.updateUrl);
               final uri = Uri.tryParse(url);
               if (uri != null) {
                 await launchUrl(uri, mode: LaunchMode.externalApplication);

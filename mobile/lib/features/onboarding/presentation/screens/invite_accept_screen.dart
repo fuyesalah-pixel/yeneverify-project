@@ -1,7 +1,7 @@
-// Sub-merchant invite accept/decline (Step 22A).
+// Sub-merchant invite accept/decline.
 //
-// The token is not exposed by /onboarding/status, so the user pastes the code
-// from the SMS. Deep links are backlog.
+// No SMS/code. The invite is identified by pendingInvite.id from onboarding
+// status and accepted/declined with one tap using authenticated endpoints.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,7 +15,6 @@ import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/buttons/app_button.dart';
 import '../../../../core/widgets/feedback/app_dialog.dart';
 import '../../../../core/widgets/feedback/app_snackbar.dart';
-import '../../../../core/widgets/inputs/app_text_field.dart';
 import '../../../../core/widgets/layout/app_card.dart';
 import '../../../auth/domain/auth_notifier.dart';
 import '../providers/invite_provider.dart';
@@ -30,8 +29,10 @@ class InviteAcceptScreen extends ConsumerWidget {
     final auth = ref.watch(authProvider).valueOrNull;
     final invite = auth?.pendingInvite;
     final merchantName = invite?.merchantName ?? '';
+    final inviteId = invite?.id ?? '';
+    final branchLabel = invite?.branchLabel;
     final state = ref.watch(inviteProvider).valueOrNull ?? const InviteState();
-    final canSubmit = state.inviteToken.trim().isNotEmpty && !state.isBusy;
+    final canSubmit = inviteId.isNotEmpty && !state.isBusy;
 
     return Scaffold(
       appBar: AppBar(automaticallyImplyLeading: false),
@@ -63,10 +64,10 @@ class InviteAcceptScreen extends ConsumerWidget {
                       l10n.inviteBody(merchantName),
                       style: AppTypography.bodyMedium,
                     ),
-                    if (invite?.branchLabel != null) ...[
+                    if (branchLabel != null) ...[
                       const SizedBox(height: AppSpacing.sm),
                       Text(
-                        l10n.inviteBranch(invite!.branchLabel!),
+                        l10n.inviteBranch(branchLabel),
                         style: AppTypography.bodySmall.copyWith(
                           color: colors.textSecondary,
                         ),
@@ -83,21 +84,37 @@ class InviteAcceptScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.xxxl),
-              AppTextField(
-                label: l10n.inviteCodeLabel,
-                hint: l10n.inviteCodeHint,
-                textInputAction: TextInputAction.done,
-                errorText: state.error == null
-                    ? null
-                    : _errorMessage(l10n, state.error!, merchantName),
-                onChanged: ref.read(inviteProvider.notifier).updateToken,
+              AppCard(
+                child: Row(
+                  children: [
+                    Icon(Icons.lock_outline_rounded,
+                        size: 20, color: colors.primaryAction),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'No SMS code needed. Your account is already verified — just accept or decline.',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              if (state.error != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  _errorMessage(l10n, state.error!, merchantName),
+                  style: AppTypography.bodySmall.copyWith(color: colors.error),
+                  textAlign: TextAlign.center,
+                ),
+              ],
               const SizedBox(height: AppSpacing.xxxl),
               AppButton(
                 label: l10n.acceptInvite,
                 isLoading: state.isAccepting,
                 onPressed: canSubmit
-                    ? () => _accept(context, ref, merchantName)
+                    ? () => _accept(context, ref, merchantName, inviteId)
                     : null,
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -107,7 +124,7 @@ class InviteAcceptScreen extends ConsumerWidget {
                 isLoading: state.isDeclining,
                 onPressed: state.isBusy
                     ? null
-                    : () => _decline(context, ref, merchantName),
+                    : () => _decline(context, ref, merchantName, inviteId),
               ),
             ],
           ),
@@ -120,8 +137,9 @@ class InviteAcceptScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     String merchantName,
+    String inviteId,
   ) async {
-    final error = await ref.read(inviteProvider.notifier).accept();
+    final error = await ref.read(inviteProvider.notifier).accept(inviteId);
     if (!context.mounted) return;
 
     if (error == null) {
@@ -135,6 +153,7 @@ class InviteAcceptScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     String merchantName,
+    String inviteId,
   ) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await AppDialog.confirm(
@@ -147,7 +166,7 @@ class InviteAcceptScreen extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
-    final error = await ref.read(inviteProvider.notifier).decline();
+    final error = await ref.read(inviteProvider.notifier).decline(inviteId);
     if (!context.mounted) return;
 
     if (error == null) {
