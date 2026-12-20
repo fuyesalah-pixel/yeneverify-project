@@ -295,7 +295,11 @@ export class SubMerchantInvitesService {
     if (!sub) {
       throw new InvalidInviteError();
     }
+    // Idempotent: if already accepted by this same user, treat as success.
     if (sub.status === 'ACTIVE') {
+      if (sub.userId === userId) {
+        return { subMerchantId: sub.id, merchantId: sub.merchantId };
+      }
       throw new InviteConsumedError();
     }
     if (sub.status !== 'INVITED') {
