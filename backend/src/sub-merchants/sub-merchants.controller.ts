@@ -108,7 +108,7 @@ export class SubMerchantsController {
   ) {
     const item = await this.service.getById(this.requireMerchantId(tenant), id);
     if (!item) {
-      return null; // controller-level 404 mapping stays envelope-friendly
+      throw new AppError(ERROR_CODES.SUB_MERCHANT_NOT_FOUND, 'Team member not found.', 404);
     }
     return item;
   }

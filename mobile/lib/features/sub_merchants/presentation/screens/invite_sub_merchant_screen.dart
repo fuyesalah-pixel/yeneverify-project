@@ -30,42 +30,52 @@ class InviteSubMerchantScreen extends ConsumerStatefulWidget {
 class _InviteSubMerchantScreenState
     extends ConsumerState<InviteSubMerchantScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController();
+  final _contact = TextEditingController();
   final _name = TextEditingController();
   final _branch = TextEditingController();
   bool _submitting = false;
-  String? _emailError;
+  String? _contactError;
 
   @override
   void initState() {
     super.initState();
-    _email.addListener(_onEmailChanged);
+    _contact.addListener(_onChanged);
   }
 
   @override
   void dispose() {
-    _email
-      ..removeListener(_onEmailChanged)
+    _contact
+      ..removeListener(_onChanged)
       ..dispose();
     _name.dispose();
     _branch.dispose();
     super.dispose();
   }
 
-  void _onEmailChanged() {
-    if (_emailError != null) setState(() => _emailError = null);
+  void _onChanged() {
+    if (_contactError != null) setState(() => _contactError = null);
     setState(() {});
   }
 
-  bool get _canSubmit => !_submitting && normalizeEmail(_email.text) != null;
+  String? _normalizedEmail() => normalizeEmail(_contact.text);
+  String? _normalizedPhone() {
+    final raw = _contact.text.trim().replaceAll(' ', '');
+    if (raw.isEmpty) return null;
+    final digits = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (RegExp(r'^\+?[0-9]{9,15}$').hasMatch(digits) && !digits.contains('@')) return digits;
+    return null;
+  }
+
+  bool get _canSubmit => !_submitting && (_normalizedEmail() != null || _normalizedPhone() != null);
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final email = normalizeEmail(_email.text);
-    if (email == null) {
-      setState(() => _emailError = l10n.teamEmailInvalid);
+    final email = _normalizedEmail();
+    final phone = email == null ? _normalizedPhone() : null;
+    if (email == null && phone == null) {
+      setState(() => _contactError = 'Enter a valid email or phone number.');
       return;
     }
 
@@ -73,6 +83,7 @@ class _InviteSubMerchantScreenState
     final result = await ref.read(subMerchantsProvider.notifier).invite(
           InviteRequest(
             email: email,
+            phone: phone,
             name: _name.text,
             branchLabel: _branch.text,
           ),
@@ -82,7 +93,7 @@ class _InviteSubMerchantScreenState
 
     switch (result) {
       case Success<InviteResponse>(:final data):
-        await _showSuccess(data, email);
+        await _showSuccess(data, email ?? phone ?? '');
       case Failure<InviteResponse>(:final error):
         await _showError(error);
     }
@@ -171,7 +182,7 @@ class _InviteSubMerchantScreenState
           variant: AppSnackbarVariant.warning,
         );
       case 'VALIDATION_FAILED':
-        setState(() => _emailError = l10n.teamEmailInvalid);
+        setState(() => _contactError = 'Enter a valid email or phone number.');
       default:
         AppSnackbar.show(
           context,
@@ -203,24 +214,28 @@ class _InviteSubMerchantScreenState
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              l10n.teamInviteSubtitle,
+              'Enter their Yene Verify email or phone number. They must already have an account.',
               style: AppTypography.bodyMedium.copyWith(
                 color: colors.textSecondary,
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
             AppTextField(
-              label: l10n.teamEmailLabel,
-              hint: l10n.teamEmailHint,
-              controller: _email,
+              label: 'Email or phone number',
+              hint: 'name@example.com or +2519...',
+              controller: _contact,
               keyboardType: TextInputType.emailAddress,
               textCapitalization: TextCapitalization.none,
-              autofillHints: const [AutofillHints.email],
+              autofillHints: const [AutofillHints.email, AutofillHints.telephoneNumber],
               textInputAction: TextInputAction.next,
-              errorText: _emailError,
-              validator: (value) => normalizeEmail(value ?? '') == null
-                  ? l10n.teamEmailInvalid
-                  : null,
+              errorText: _contactError,
+              validator: (value) {
+                final v = (value ?? '').trim();
+                if (normalizeEmail(v) != null) return null;
+                final digits = v.replaceAll(' ', '');
+                if (RegExp(r'^\+?[0-9]{9,15}$').hasMatch(digits)) return null;
+                return 'Enter a valid email or phone number.';
+              },
             ),
             const SizedBox(height: AppSpacing.lg),
             AppTextField(

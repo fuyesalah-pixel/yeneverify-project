@@ -208,39 +208,48 @@ export class SubMerchantsService {
   async remove(merchantId: string, id: string): Promise<void> {
     const sub = await this.prisma.subMerchant.findFirst({
       where: { id, merchantId, deletedAt: null },
+      select: { id: true, userId: true, status: true, merchantId: true },
     });
 
     if (!sub) {
       throw new SubMerchantNotFoundError();
     }
 
-    if (sub.status === 'INVITED') {
-      // Pending invite: hard-delete so the phone/user can be re-invited
-      // (userId is @unique on sub_merchants, a soft-deleted row would block it).
-      await this.prisma.subMerchant.delete({ where: { id: sub.id } });
-    } else {
-      await this.prisma.$transaction(async (tx) => {
-        await tx.subMerchant.update({
-          where: { id },
-          data: { deletedAt: new Date(), status: 'REMOVED' },
-        });
-        await tx.session.updateMany({
-          where: { userId: sub.userId },
-          data: { revokedAt: new Date() },
-        });
-        await tx.device.updateMany({
-          where: { userId: sub.userId },
-          data: { revokedAt: new Date() },
-        });
+    await this.prisma.$transaction(async (tx) => {
+      // Hard-delete the row so the user can be re-invited later.
+      // (userId is @unique on sub_merchants.)
+      await tx.subMerchant.delete({ where: { id: sub.id } });
+
+      // Revoke access immediately.
+      await tx.session.updateMany({
+        where: { userId: sub.userId },
+        data: { revokedAt: new Date() },
       });
-    }
+      await tx.device.updateMany({
+        where: { userId: sub.userId },
+        data: { revokedAt: new Date() },
+      });
+
+      // If the user is not an owner/admin and has no other active membership,
+      // return them to normal MERCHANT role so they are not stuck.
+      const otherActive = await tx.subMerchant.count({
+        where: { userId: sub.userId, status: 'ACTIVE', deletedAt: null, id: { not: sub.id } },
+      });
+      if (otherActive === 0) {
+        const user = await tx.user.findUnique({ where: { id: sub.userId }, select: { role: true } });
+        const ownsMerchant = await tx.merchant.count({ where: { ownerUserId: sub.userId, deletedAt: null } });
+        if (user?.role === 'SUB_MERCHANT' && ownsMerchant === 0) {
+          await tx.user.update({ where: { id: sub.userId }, data: { role: 'MERCHANT' } });
+        }
+      }
+    });
 
     this.audit.log({
       actorType: 'USER',
       action: 'sub_merchant.removed',
       targetType: 'sub_merchant',
       targetId: id,
-      metadata: { merchantId },
+      metadata: { merchantId, previousStatus: sub.status, userId: sub.userId },
     });
   }
 
