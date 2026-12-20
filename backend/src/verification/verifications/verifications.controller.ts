@@ -138,6 +138,19 @@ export class VerificationsController {
 
   // ── GET /verifications/:id ────────────────────────────────────────────
 
+  @Get('summary')
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Verification totals (today/7d/30d) and per-sub-merchant breakdown' })
+  async summary(
+    @CurrentUser() user: AuthUser,
+    @CurrentTenant() tenant: { merchantId: string } | undefined,
+  ) {
+    return this.service.summary({
+      user,
+      merchantId: this.merchantId(tenant),
+    });
+  }
+
   @Get(':id')
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Get a verification’s status and result' })

@@ -60,3 +60,9 @@ The in-app update gate (`mobile/lib/core/update/*`) checks `GET /version/app` an
 
 - `AppErrorState` supports `onRetryAsync` and shows a loading state while retrying.
 - Skeletons live in `mobile/lib/core/widgets/layout/app_loading_skeleton.dart`.
+
+## 4) Verification summary (merchant)
+- GET /api/v1/verifications/summary
+- Returns today/7d/30d verified totals (amount minor units) + failed/pending counts, per-sub-merchant 30d breakdown, and recent verifications with verifiedBy.
+- Merchants see all team members; sub-merchants see their own scope.
+

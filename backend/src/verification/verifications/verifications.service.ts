@@ -696,6 +696,136 @@ export class VerificationsService {
    * DUPLICATE are definitive — retrying them would hammer the bank
    * with a receipt that is already known (fake) or resolved.
    */
+  /**
+   * Merchant-facing summary for "how much today / this week / this month"
+   * and per-sub-merchant totals. Counts VERIFIED verifications only for
+   * amount totals; also returns failed/pending counts for context.
+   */
+  async summary(input: { user: AuthUser; merchantId: string }) {
+    const now = new Date();
+    const startOfToday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const start7 = new Date(startOfToday.getTime() - 6 * 24 * 60 * 60 * 1000);
+    const start30 = new Date(startOfToday.getTime() - 29 * 24 * 60 * 60 * 1000);
+
+    const baseWhere = {
+      merchantId: input.merchantId,
+      ...(input.user.role === 'SUB_MERCHANT' ? { verifiedByUserId: input.user.id } : {}),
+    };
+
+    const [today, last7, last30, byMember, recent] = await Promise.all([
+      this.prisma.verification.groupBy({
+        by: ['status'],
+        where: { ...baseWhere, createdAt: { gte: startOfToday } },
+        _count: { _all: true },
+        _sum: { amountMinor: true },
+      }),
+      this.prisma.verification.groupBy({
+        by: ['status'],
+        where: { ...baseWhere, createdAt: { gte: start7 } },
+        _count: { _all: true },
+        _sum: { amountMinor: true },
+      }),
+      this.prisma.verification.groupBy({
+        by: ['status'],
+        where: { ...baseWhere, createdAt: { gte: start30 } },
+        _count: { _all: true },
+        _sum: { amountMinor: true },
+      }),
+      input.user.role === 'MERCHANT'
+        ? this.prisma.verification.groupBy({
+            by: ['verifiedByUserId', 'status'],
+            where: { ...baseWhere, createdAt: { gte: start30 } },
+            _count: { _all: true },
+            _sum: { amountMinor: true },
+          })
+        : Promise.resolve([] as any[]),
+      this.prisma.verification.findMany({
+        where: baseWhere,
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        select: {
+          id: true, status: true, amountMinor: true, bankCode: true, bankReference: true,
+          createdAt: true, verifiedByUserId: true,
+          verifiedBy: { select: { fullName: true, phone: true } },
+        },
+      }),
+    ]);
+
+    const pack = (rows: any[]) => {
+      let verifiedCount = 0, failedCount = 0, pendingCount = 0, verifiedAmountMinor = 0n;
+      for (const r of rows) {
+        const count = r._count?._all ?? 0;
+        const amount = BigInt(r._sum?.amountMinor ?? 0);
+        if (r.status === 'VERIFIED') { verifiedCount += count; verifiedAmountMinor += amount; }
+        else if (r.status === 'FAKE') { failedCount += count; }
+        else { pendingCount += count; }
+      }
+      return {
+        verifiedCount,
+        verifiedAmountMinor: verifiedAmountMinor.toString(),
+        failedCount,
+        pendingCount,
+      };
+    };
+
+    const memberMap = new Map<string, any>();
+    for (const r of byMember as any[]) {
+      const key = r.verifiedByUserId as string;
+      const entry = memberMap.get(key) ?? { userId: key, verifiedCount: 0, verifiedAmountMinor: 0n, failedCount: 0, pendingCount: 0 };
+      const count = r._count?._all ?? 0;
+      const amount = BigInt(r._sum?.amountMinor ?? 0);
+      if (r.status === 'VERIFIED') { entry.verifiedCount += count; entry.verifiedAmountMinor += amount; }
+      else if (r.status === 'FAKE') { entry.failedCount += count; }
+      else { entry.pendingCount += count; }
+      memberMap.set(key, entry);
+    }
+    const memberIds = [...memberMap.keys()];
+    const members = memberIds.length
+      ? await this.prisma.subMerchant.findMany({
+          where: { merchantId: input.merchantId, userId: { in: memberIds } },
+          select: { userId: true, branchLabel: true, status: true, user: { select: { fullName: true, phone: true } } },
+        })
+      : [];
+    const memberInfo = new Map(members.map((m) => [m.userId, m]));
+    const bySubMerchant = [...memberMap.values()].map((m) => {
+      const info = memberInfo.get(m.userId);
+      const phone = info?.user.phone ?? null;
+      const phoneMasked = phone
+        ? (phone.startsWith('+251') && phone.length > 6 ? `+251*****${phone.slice(-2)}` : phone)
+        : null;
+      return {
+        userId: m.userId,
+        name: info?.user.fullName ?? null,
+        phoneMasked,
+        branchLabel: info?.branchLabel ?? null,
+        status: info?.status ?? null,
+        verifiedCount: m.verifiedCount,
+        verifiedAmountMinor: m.verifiedAmountMinor.toString(),
+        failedCount: m.failedCount,
+        pendingCount: m.pendingCount,
+      };
+    }).sort((a, b) => {
+      const diff = BigInt(b.verifiedAmountMinor) - BigInt(a.verifiedAmountMinor);
+      return diff > 0n ? 1 : diff < 0n ? -1 : 0;
+    });
+
+    return {
+      today: pack(today as any[]),
+      last7Days: pack(last7 as any[]),
+      last30Days: pack(last30 as any[]),
+      bySubMerchant,
+      recent: recent.map((v) => ({
+        id: v.id,
+        status: v.status,
+        amountMinor: v.amountMinor?.toString() ?? null,
+        bankCode: v.bankCode,
+        bankReference: v.bankReference,
+        createdAt: v.createdAt.toISOString(),
+        verifiedBy: { id: v.verifiedByUserId, name: v.verifiedBy?.fullName ?? null },
+      })),
+    };
+  }
+
   async retry(input: {
     user: AuthUser;
     merchantId: string;
