@@ -73,8 +73,8 @@ services:
         condition: service_started
     labels:
       - traefik.enable=true
-      - traefik.docker.network=yene-internal
-      - traefik.http.routers.yene-web.rule=Host(`yeneverify.kiyar.store`)
+      - traefik.docker.network=yene-verify_yene-internal
+      - traefik.http.routers.yene-web.rule=Host(`yeneverify.kiyar.store`) || Host(`www.yeneverify.kiyar.store`)
       - traefik.http.routers.yene-web.entrypoints=websecure
       - traefik.http.routers.yene-web.tls=true
       - traefik.http.routers.yene-web.tls.certresolver=tls-letsencrypt
