@@ -1,12 +1,12 @@
 ﻿export const site = {
   name: 'Yene Verify',
   legalName: 'Yene Verify',
-  url: 'https://verify.togttrading.com',
+  url: 'https://yeneverify.kiyar.store',
   tagline: 'Verify any Ethiopian bank payment. In seconds.',
   description:
     'Verify CBE, Telebirr, Awash, Dashen, Abyssinia, M-Pesa, and Zemen payment receipts instantly. Detect duplicates and fake receipts for Ethiopian businesses.',
-  supportEmail: 'support@mekatanker.shop',
-  founderEmail: 'founder@yeneverify.com',
+  supportEmail: 'hello@kiyar.store',
+  founderEmail: 'hello@kiyar.store',
   location: 'Addis Ababa, Ethiopia',
   copyrightYear: 2026,
   app: {

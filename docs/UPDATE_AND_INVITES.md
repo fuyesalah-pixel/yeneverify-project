@@ -34,7 +34,7 @@ The in-app update gate (`mobile/lib/core/update/*`) checks `GET /version/app` an
        "minSupportedVersion": "1.0.0",
        "latestBuildNumber": 2,
        "minSupportedBuildNumber": 1,
-       "updateUrl": "https://verify.togttrading.com",
+       "updateUrl": "https://yeneverify.kiyar.store",
        "releaseNotes": "Invite fixes and in-app updates.",
        "releaseNotesAm": "",
        "updateMode": "useful",

@@ -21,9 +21,9 @@ import { faqJsonLd, pageMetadata } from '@/lib/seo';
 import { site } from '@/lib/site';
 
 export const metadata: Metadata = pageMetadata({
-  title: 'Contact — support@mekatanker.shop',
+  title: `Contact — ${site.supportEmail}`,
   description:
-    'Get in touch with Yene Verify. Support: support@mekatanker.shop. Join the launch waitlist for the Ethiopian payment verification app.',
+    `Get in touch with Yene Verify. Support: ${site.supportEmail}. Join the launch waitlist for the Ethiopian payment verification app.`,
   path: '/contact',
   keywords: ['Yene Verify contact', 'payment verification support Ethiopia'],
 });

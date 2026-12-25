@@ -73,11 +73,12 @@ services:
         condition: service_started
     labels:
       - traefik.enable=true
-      - traefik.http.routers.yene-web.rule=Host(`verify.togttrading.com`)
+      - traefik.docker.network=yene-internal
+      - traefik.http.routers.yene-web.rule=Host(`yeneverify.kiyar.store`)
       - traefik.http.routers.yene-web.entrypoints=websecure
       - traefik.http.routers.yene-web.tls=true
-      - traefik.http.routers.yene-web.tls.certresolver=letsencrypt
-      - traefik.http.services.yene-web.loadbalancer.server.port=3101
+      - traefik.http.routers.yene-web.tls.certresolver=tls-letsencrypt
+      - traefik.http.services.yene-web.loadbalancer.server.port=3000
 
   web-admin:
     build:

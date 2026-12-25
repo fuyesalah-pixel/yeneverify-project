@@ -1,6 +1,6 @@
 # Yene Verify — Public Site Content Plan
 
-Source of truth for all copy on `mekatanker.shop` (Phase 2+). Keep in `web/public/docs/`. Edited in the repo as TypeScript constants — no CMS.
+Source of truth for all copy on `yeneverify.kiyar.store` (Phase 2+). Keep in `web/public/docs/`. Edited in the repo as TypeScript constants — no CMS.
 
 Brand: Wise-style luxury fintech. Green `#16A34A` / accent `#00D54B`, Inter, 8pt grid, minimal + confident, Ethiopian context (ETB, CBE, Telebirr, etc.). No stock photos, no hype words ("revolutionary", "game-changing"). Bilingual EN primary, Amharic staged.
 
@@ -31,7 +31,7 @@ Sections (top to bottom):
 - Pricing (summary): heading "Simple plans, ETB pricing"; tier cards Free / Premium / Business / Business Pro from packages data; "Contact us → API Integration" row.
 - Download (required, #download): heading "Get notified when we launch"; subhead "Yene Verify is preparing for Google Play. Leave your email and we'll tell you when it's live." WaitlistForm (email input + submit). States: idle / submitting / success ("Thanks! We'll be in touch.") / error. Android device mockup placeholder. Note: Play Store submission pending (Step 27) — primary state is coming-soon + email list.
 - FAQ (summary): heading "Questions"; 6-8 Q&A (How does verification work? Does it work with all Ethiopian banks? Is my data safe? Do I need a special phone? How much does it cost? Can my employees use it? What happens if a receipt is fake? How do I get support?).
-- Footer: logo + tagline "Verify Ethiopian bank payments in seconds."; columns Product (How it works, Pricing) / Company (About, Contact) / Support (Terms, Privacy); language switcher; contact support@mekatanker.shop; social links (only real ones — Telegram, LinkedIn, X if confirmed); "© 2026 Yene Verify. Made in Ethiopia."
+- Footer: logo + tagline "Verify Ethiopian bank payments in seconds."; columns Product (How it works, Pricing) / Company (About, Contact) / Support (Terms, Privacy); language switcher; contact hello@kiyar.store; social links (only real ones — Telegram, LinkedIn, X if confirmed); "© 2026 Yene Verify. Made in Ethiopia."
 
 Assets needed (Phase 2):
 - Hero phone screenshot: verdict screen VERIFIED (Fuad's phone, hi-res).
@@ -88,10 +88,10 @@ Assets: Fuad photo (optional, real — no stock).
 5. /contact
 ------------------------------------------------------------------
 Purpose: Lead capture + support. Form + support email + waitlist mention.
-Sections: hero "Contact us", support email support@mekatanker.shop, contact form (name, business, email, message), waitlist note ("joining the launch list"), office/location note (Addis Ababa, Ethiopia).
+Sections: hero "Contact us", support email hello@kiyar.store, contact form (name, business, email, message), waitlist note ("joining the launch list"), office/location note (Addis Ababa, Ethiopia).
 CTA: form submit → placeholder (Phase 3: form handler); "Join waitlist" → /#download.
-SEO title: "Contact Yene Verify — support@mekatanker.shop"
-SEO desc: "Get in touch with Yene Verify. Support: support@mekatanker.shop. Join the launch waitlist for the Ethiopian payment verification app."
+SEO title: "Contact Yene Verify — hello@kiyar.store"
+SEO desc: "Get in touch with Yene Verify. Support: hello@kiyar.store. Join the launch waitlist for the Ethiopian payment verification app."
 Assets: none.
 
 ------------------------------------------------------------------

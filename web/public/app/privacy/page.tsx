@@ -11,7 +11,7 @@ export default function Page() {
       <p><strong>Effective date:</strong> 2026-11-08. This placeholder will be replaced with reviewed privacy text in Phase 3.</p>
       <p>We collect information needed to operate verification services, such as account details, receipt data submitted for verification, and service usage logs.</p>
       <p>We use reasonable safeguards to protect data and do not sell personal information. Data handling details, retention, and rights will be documented in the final policy.</p>
-      <p>Contact: <a href="mailto:support@mekatanker.shop">support@mekatanker.shop</a>.</p>
+      <p>Contact: <a href="mailto:hello@kiyar.store">hello@kiyar.store</a>.</p>
     </main>
   );
 }
