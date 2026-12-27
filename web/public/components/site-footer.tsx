@@ -102,14 +102,20 @@ export function SiteFooter() {
               </p>
             </div>
 
-            <div className="flex w-fit items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5">
+            <a
+              href="https://kiyar.store/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-fit items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] px-3.5 py-2.5 transition hover:border-white/20 hover:bg-white/[0.08]"
+              aria-label="Developed by Kiyar Tech"
+            >
               <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-brand-200/50">Developed by</span>
               <span className="h-6 w-px bg-white/10" aria-hidden="true" />
               <Image src="/kiyar-tech-mark.svg" alt="" width={64} height={64} className="h-7 w-7" />
               <span className="text-[13px] font-bold uppercase leading-none tracking-[0.1em] text-white">
                 Kiyar <span className="font-semibold text-brand-100/55">Tech</span>
               </span>
-            </div>
+            </a>
           </div>
         </div>
       </div>
